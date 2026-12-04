@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# HiveServer2'ye beeline: scripts/hive.sh -e "SELECT ..."  |  scripts/hive.sh -f infra/hive/contract.hql
+set -e
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+C=seismic-hiveserver2-1
+args=()
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" == "-f" ]]; then
+    docker cp "$ROOT/$2" "$C:/tmp/$(basename "$2")" >/dev/null
+    args+=(-f "/tmp/$(basename "$2")"); shift 2
+  else args+=("$1"); shift; fi
+done
+docker exec "$C" beeline -u jdbc:hive2://localhost:10000 --silent=true --outputformat=table "${args[@]}" 2>&1 \
+  | grep -vE '^SLF4J|Failed to create directory|No such file or directory|^\s*$'

@@ -1,0 +1,98 @@
+package edu.hpdp.seismicpulse.common;
+
+import org.apache.avro.Schema;
+import org.apache.avro.generic.GenericRecord;
+import org.apache.flink.api.common.functions.MapFunction;
+import org.apache.flink.api.common.serialization.BulkWriter;
+import org.apache.flink.connector.file.sink.FileSink;
+import org.apache.flink.core.fs.Path;
+import org.apache.flink.core.io.SimpleVersionedSerializer;
+import org.apache.flink.formats.avro.AvroWriters;
+import org.apache.flink.formats.avro.typeutils.GenericRecordAvroTypeInfo;
+import org.apache.flink.formats.parquet.avro.AvroParquetWriters;
+import org.apache.flink.streaming.api.datastream.DataStream;
+import org.apache.flink.streaming.api.functions.sink.filesystem.BucketAssigner;
+import org.apache.flink.streaming.api.functions.sink.filesystem.OutputFileConfig;
+import org.apache.flink.streaming.api.functions.sink.filesystem.bucketassigners.SimpleVersionedStringSerializer;
+import org.apache.flink.streaming.api.functions.sink.filesystem.rollingpolicies.OnCheckpointRollingPolicy;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+/**
+ * Sözleşme tablosuna yazan FileSink. Live → Avro, bounded → Parquet; dizin {@code OUT/<mode>/<tablo>/},
+ * Hive partition'ları {@code <prefix>/dt=YYYY-MM-DD} (dt, event zamanından, UTC).
+ *
+ * Bulk format'lar yalnızca checkpoint'te kapanır: dosya sayısı ≈ koşu süresi / checkpoint aralığı × alt görev × bucket.
+ * Dosya adları part-&lt;uuid&gt;-&lt;n&gt;; her koşu kendi run_id kolonunu taşır, dosyalar koşular arasında paylaşılmaz.
+ */
+public final class ContractSink {
+    private ContractSink() {}
+
+    /**
+     * @param records    sözleşmenin Avro şemasındaki kayıtlar ({@link Contract#typeInfo})
+     * @param partitions dt'den önceki Hive partition'ları, örn. "rule_version=v1" ya da
+     *                   "model_name=eew_magnitude/model_version=v1"; yoksa ""
+     * @param dtField    dt'nin hesaplandığı ms alanı
+     */
+    public static void write(DataStream<GenericRecord> records, RunConfig cfg, String table, String partitions,
+                             String dtField) {
+        String dir = cfg.tableDir(table);
+        Bucket bucket = new Bucket(partitions, dtField);
+        if (cfg.live()) {
+            Schema avro = Contract.avro(table);
+            records.sinkTo(sink(dir, AvroWriters.forGenericRecord(avro), bucket, ".avro"))
+                    .name(table + "-avro").uid(table + "-sink");
+        } else {
+            Schema pq = Contract.parquet(table);
+            records.map(new ToParquet(pq.toString())).returns(new GenericRecordAvroTypeInfo(pq)).name(table + "-to-parquet")
+                    .sinkTo(sink(dir, AvroParquetWriters.forGenericRecord(pq), bucket, ".parquet"))
+                    .name(table + "-parquet").uid(table + "-sink");
+        }
+    }
+
+    static FileSink<GenericRecord> sink(String dir, BulkWriter.Factory<GenericRecord> writer, Bucket bucket, String suffix) {
+        return FileSink.forBulkFormat(new Path(dir), writer)
+                .withBucketAssigner(bucket)
+                .withRollingPolicy(OnCheckpointRollingPolicy.build())
+                .withOutputFileConfig(OutputFileConfig.builder().withPartSuffix(suffix).build())
+                .build();
+    }
+
+    static final class ToParquet implements MapFunction<GenericRecord, GenericRecord> {
+        private final String schemaJson;
+        private transient Schema schema;
+
+        ToParquet(String schemaJson) {
+            this.schemaJson = schemaJson;
+        }
+
+        @Override
+        public GenericRecord map(GenericRecord r) {
+            if (schema == null) schema = new Schema.Parser().parse(schemaJson);
+            return Contract.toParquet(r, schema);
+        }
+    }
+
+    /** {@code <partitions>/dt=YYYY-MM-DD}. */
+    static final class Bucket implements BucketAssigner<GenericRecord, String> {
+        private final String prefix;
+        private final String dtField;
+
+        Bucket(String partitions, String dtField) {
+            this.prefix = partitions == null || partitions.isEmpty() ? "" : partitions + "/";
+            this.dtField = dtField;
+        }
+
+        @Override
+        public String getBucketId(GenericRecord r, Context ctx) {
+            long ms = (Long) r.get(dtField);
+            return prefix + "dt=" + Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate();
+        }
+
+        @Override
+        public SimpleVersionedSerializer<String> getSerializer() {
+            return SimpleVersionedStringSerializer.INSTANCE;
+        }
+    }
+}

@@ -1,0 +1,66 @@
+package edu.hpdp.seismicpulse.common;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.ListOffsetsResult;
+import org.apache.kafka.clients.admin.OffsetSpec;
+import org.apache.kafka.common.TopicPartition;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.TreeMap;
+import java.util.concurrent.ExecutionException;
+
+/**
+ * Kaynak offset'leri job başlamadan önce Kafka'dan okunur ve sabitlenir:
+ * bounded koşu bu son offset'lerde durur (spec §5: "end offsets recorded at start") ve her ikisi
+ * experiment_runs.source_offsets'e yazılır.
+ */
+public final class SourceOffsets {
+    private SourceOffsets() {}
+
+    /** ts verilmişse Kafka timestamp'i ts'ye eşit/büyük ilk offset (yoksa son offset), verilmemişse earliest/latest. */
+    public static Map<TopicPartition, Long> resolve(String bootstrap, String topic, Long tsMs, boolean latestIfNoTs)
+            throws ExecutionException, InterruptedException {
+        Properties p = new Properties();
+        p.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrap);
+        try (Admin admin = Admin.create(p)) {
+            var desc = admin.describeTopics(List.of(topic)).allTopicNames().get().get(topic);
+            Map<TopicPartition, OffsetSpec> spec = new HashMap<>();
+            Map<TopicPartition, OffsetSpec> latest = new HashMap<>();
+            desc.partitions().forEach(pi -> {
+                TopicPartition tp = new TopicPartition(topic, pi.partition());
+                spec.put(tp, tsMs != null ? OffsetSpec.forTimestamp(tsMs)
+                        : latestIfNoTs ? OffsetSpec.latest() : OffsetSpec.earliest());
+                latest.put(tp, OffsetSpec.latest());
+            });
+            Map<TopicPartition, ListOffsetsResult.ListOffsetsResultInfo> got = admin.listOffsets(spec).all().get();
+            Map<TopicPartition, ListOffsetsResult.ListOffsetsResultInfo> end = admin.listOffsets(latest).all().get();
+            Map<TopicPartition, Long> out = new TreeMap<>((a, b) -> Integer.compare(a.partition(), b.partition()));
+            got.forEach((tp, info) -> out.put(tp, info.offset() >= 0 ? info.offset() : end.get(tp).offset()));
+            return out;
+        }
+    }
+
+    /** {"topic": {"start": {"0": 12, ...}, "end": {...} | null}} */
+    public static String json(String topic, Map<TopicPartition, Long> start, Map<TopicPartition, Long> end) {
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put("start", byPartition(start));
+        t.put("end", end == null ? null : byPartition(end));
+        try {
+            return new ObjectMapper().writeValueAsString(Map.of(topic, t));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Map<String, Long> byPartition(Map<TopicPartition, Long> m) {
+        Map<String, Long> out = new LinkedHashMap<>();
+        m.forEach((tp, off) -> out.put(String.valueOf(tp.partition()), off));
+        return out;
+    }
+}

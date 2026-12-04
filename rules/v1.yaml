@@ -1,0 +1,39 @@
+# rule_version v1 — spec'teki referans yöntemlerin eşikleri (Seismic_Pulse_Term_Project.pdf §4).
+# Job jar'ına gömülür (--rule-version v1); böylece code_commit kuralları da sabitler.
+# v2 (deney 3) bu dosyanın kopyasıdır; yalnızca değişen eşik farklıdır.
+rule_version: v1
+
+uc1:                      # istasyon trigger'ları
+  sta_s: 1.0              # STA penceresi (s)
+  lta_s: 30.0             # LTA penceresi (s)
+  on: 4.0                 # STA/LTA > on → TRIGGER_ON
+  off: 1.5                # STA/LTA < off → TRIGGER_OFF
+  gap_reset_s: 1.0        # bundan uzun boşlukta filtre/STA/LTA sıfırlanır
+  warmup_s: 30.0          # sıfırlamadan sonra sessiz kalma süresi
+  health_minute_s: 60     # station_health dakikası
+
+uc2:                      # adaylar ve katalog eşleştirme
+  assoc_window_s: 15.0    # trigger'lar arası en fazla süre
+  assoc_radius_km: 150.0  # ilk tetiklenen istasyona en fazla uzaklık
+  preliminary_at: 3       # 3. istasyonda PRELIMINARY
+  confirmed_at: 4         # 4. istasyonda CONFIRMED
+  match_min_s: 0.0        # ilk trigger, origin_time'dan en az bu kadar sonra
+  match_max_s: 30.0       # ve en fazla bu kadar sonra
+  match_radius_km: 150.0  # ilk istasyon – episantr
+  revision_window_s: 60.0 # revizyonda ±60 s içindeki çiftler yeniden eşleşir
+  unmatched_after_h: 24   # bu sürede katalog yoksa UNMATCHED
+
+uc3:                      # bölge profilleri ve tahmin
+  slot_hours: [0, 6, 12, 18]
+  count_min_mag: 1.5      # n_1d, n_7d, n_30d
+  target_min_mag: 3.0     # n_m3_30d, hours_since_m3, etiket
+  hours_since_cap: 8760
+  horizon_days: 7
+  label_cutoff_days: 14
+  live_from: "2019-07-04T00:00:00Z"   # öncesi is_warmup
+  warmup_from: "2019-06-04T00:00:00Z" # live koşunun katalogdan okumaya başladığı an
+
+uc4:                      # erken büyüklük
+  window_s: 3.0           # P sonrası pencere
+  stations: 3             # ilk 3 istasyonun özellikleri
+  alert_min_mag: 4.0      # M̂ ≥ 4.0 → alert

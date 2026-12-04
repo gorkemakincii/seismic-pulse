@@ -1,0 +1,97 @@
+package edu.hpdp.seismicpulse.common;
+
+import org.apache.avro.JsonProperties;
+import org.apache.avro.LogicalTypes;
+import org.apache.avro.Schema;
+import org.apache.avro.generic.GenericData;
+import org.apache.avro.generic.GenericRecord;
+import org.apache.flink.formats.avro.typeutils.GenericRecordAvroTypeInfo;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Kursun çıktı sözleşmesi (course-assets-v1/contract/avro/*.avsc, jar'a gömülü).
+ *
+ * Live → Avro, şema birebir kursunki (zamanlar epoch ms, BIGINT).
+ * Bounded → Parquet: aynı kolonlar (scorer zamanları ms olarak okur ve tabloyu dizin adıyla bulur) +
+ * spec §7 için her zaman alanının TIMESTAMP ikizi: {@code trigger_event_ms → trigger_event_ts},
+ * {@code emitted_wall_ms → emitted_wall_ts}, {@code event_ms → event_ts}. Sözleşme ek kolona izin verir.
+ */
+public final class Contract {
+    public static final String TRIGGERS = "triggers_avro";
+    public static final String CANDIDATES = "candidates_avro";
+    public static final String STATION_HEALTH = "station_health_avro";
+    public static final String PREDICTIONS = "predictions_avro";
+    public static final List<String> AVRO_TABLES = List.of(TRIGGERS, CANDIDATES, STATION_HEALTH, PREDICTIONS);
+
+    private static final Map<String, Schema> AVRO = new ConcurrentHashMap<>();
+    private static final Map<String, Schema> PARQUET = new ConcurrentHashMap<>();
+
+    private Contract() {}
+
+    public static Schema avro(String table) {
+        return AVRO.computeIfAbsent(table, t -> {
+            try (InputStream in = Contract.class.getClassLoader().getResourceAsStream("contract/" + t + ".avsc")) {
+                if (in == null) throw new IllegalArgumentException("Sözleşme şeması yok: " + t);
+                return new Schema.Parser().parse(in);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    /** Avro şeması + her zaman alanı için timestamp-millis ikizi. */
+    public static Schema parquet(String table) {
+        return PARQUET.computeIfAbsent(table, t -> withTimestamps(avro(t)));
+    }
+
+    public static GenericRecordAvroTypeInfo typeInfo(String table) {
+        return new GenericRecordAvroTypeInfo(avro(table));
+    }
+
+    public static GenericData.Record record(String table) {
+        return new GenericData.Record(avro(table));
+    }
+
+    static boolean isTime(String field) {
+        return field.equals("event_ms") || field.endsWith("_event_ms") || field.endsWith("_wall_ms");
+    }
+
+    static String tsName(String field) {
+        return field.substring(0, field.length() - "_ms".length()) + "_ts";
+    }
+
+    static Schema withTimestamps(Schema avro) {
+        List<Schema.Field> fields = new ArrayList<>();
+        List<Schema.Field> extra = new ArrayList<>();
+        for (Schema.Field f : avro.getFields()) {
+            fields.add(new Schema.Field(f.name(), f.schema(), f.doc(), f.defaultVal()));
+            if (isTime(f.name())) {
+                Schema ts = LogicalTypes.timestampMillis().addToSchema(Schema.create(Schema.Type.LONG));
+                boolean nullable = f.schema().getType() == Schema.Type.UNION;
+                extra.add(nullable
+                        ? new Schema.Field(tsName(f.name()), Schema.createUnion(Schema.create(Schema.Type.NULL), ts), null,
+                        JsonProperties.NULL_VALUE)
+                        : new Schema.Field(tsName(f.name()), ts, null, (Object) null));
+            }
+        }
+        fields.addAll(extra);
+        return Schema.createRecord(avro.getName() + "_parquet", "Bounded Parquet ikizi", avro.getNamespace(), false, fields);
+    }
+
+    /** Avro sözleşme kaydını Parquet ikizine çevirir (ms değerleri TIMESTAMP kolonlarına da kopyalanır). */
+    public static GenericRecord toParquet(GenericRecord r, Schema pq) {
+        GenericData.Record out = new GenericData.Record(pq);
+        for (Schema.Field f : r.getSchema().getFields()) {
+            Object v = r.get(f.name());
+            out.put(f.name(), v);
+            if (isTime(f.name())) out.put(tsName(f.name()), v);
+        }
+        return out;
+    }
+}
