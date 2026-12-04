@@ -37,6 +37,9 @@ public final class Launcher {
     private Launcher() {}
 
     /** Katalog başlangıcı: --catalog-start ya da rules uc3.warmup_from (2019-06-04, spec §3.2). */
+    /** Offset çözümlemesinde jitter payı (deney 2: jitter ≤ 5 s); doğruluk job içindeki start_event_ms süzgecinden gelir. */
+    static final long OFFSET_JITTER_PAD_MS = 10_000;
+
     static long catalogStart(RunConfig cfg, Rules rules) {
         return cfg.catalogStartMs != null ? cfg.catalogStartMs : Instant.parse(rules.s("uc3.warmup_from")).toEpochMilli();
     }
@@ -52,7 +55,10 @@ public final class Launcher {
         Map<String, Map<TopicPartition, Long>> starts = new TreeMap<>(), ends = cfg.bounded() ? new TreeMap<>() : null;
         // Kafka timestamp'i chunk başlangıcı, ama chunk bitişinde (+ jitter) ve o anki heartbeat'ten sonra gönderilir:
         // offset'ler pay bırakılarak çözülür, aralık job içinde start_event_ms'e göre süzülür (Pipeline.inWindow).
-        long pad = rules.l("uc1.max_chunk_ms") + Math.round(rules.d("uc2.agenda_slack_s") * 1000);
+        // Pay jitter'i de kapsamalı (bounded'ın son offset'i: gecikmiş bir chunk, timestamp'i bitiş + pay'dan büyük bir
+        // mesajdan sonra yazılmış olabilir). Ajanda payı artık kanonik girdide 0 olduğu için ayrı, sabit bir pay.
+        long pad = rules.l("uc1.max_chunk_ms") + Math.max(OFFSET_JITTER_PAD_MS,
+                cfg.agendaSlackMs != null ? cfg.agendaSlackMs : Math.round(rules.d("uc2.agenda_slack_s") * 1000));
         // UC3 yalnız katalogla çalışır: --uc 3 tek başınaysa waveform topic'i hiç okunmaz.
         boolean needChunks = cfg.ucs.isEmpty() || cfg.ucs.contains(1) || cfg.ucs.contains(2) || cfg.ucs.contains(4);
         if (needChunks) {

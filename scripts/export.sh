@@ -3,7 +3,8 @@
 # her indirme benzersiz bir geçici dizine).  scripts/export.sh live:region_profiles_pq bounded:predictions_avro ...
 #   argümansız: bütün /seismic
 set -e
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
+export MSYS_NO_PATHCONV=1  # Git Bash (Windows): docker exec yolları çevrilmesin; ROOT zaten C:/... biçimindedir
 OUT="$ROOT/export/seismic"
 mkdir -p "$OUT"
 if [[ $# -eq 0 ]]; then set -- ""; fi

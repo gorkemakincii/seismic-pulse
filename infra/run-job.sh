@@ -6,19 +6,35 @@
 # Ekler: --code-commit (git HEAD, değişiklik varsa -dirty), --replay-speed/--replay-offset-ms (replay_log.jsonl'deki
 # son waveform satırı; REPLAY_LOG ile değiştirilebilir).
 set -e
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
+export MSYS_NO_PATHCONV=1  # Git Bash (Windows): docker exec yolları çevrilmesin; ROOT zaten C:/... biçimindedir
 MODE=$1; RUN_ID=$2; shift 2 || { echo "kullanım: $0 live|bounded RUN_ID [argümanlar]"; exit 2; }
 COMMIT=$(git -C "$ROOT" rev-parse --short=12 HEAD)
 # jar'a giren her şey: kod, kurallar, modeller, statik özellik dosyaları (takip edilmeyen dosyalar dahil)
 [[ -z "$(git -C "$ROOT" status --porcelain -- flink-job/src flink-job/pom.xml rules models features)" ]] || COMMIT="$COMMIT-dirty"
 REPLAY_LOG=${REPLAY_LOG:-$ROOT/replay_log.jsonl}
+# Windows'ta python3 yok (ya da Store yönlendiricisi): önce projenin venv'i
+PY=""; for c in "$ROOT/.venv/Scripts/python.exe" "$ROOT/.venv/bin/python" python3 python; do
+  if "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1; then PY=$c; break; fi
+done
 extra=()
 if [[ -f "$REPLAY_LOG" ]]; then
-  read -r SPEED OFFSET < <(python3 - "$REPLAY_LOG" <<'PY'
+  [[ -n "$PY" ]] || { echo "run-job: python bulunamadı, replay_offset_ms okunamıyor" >&2; exit 2; }
+  # Job'ın okuduğu chunk topic'ine yazan son waveform başlangıç satırı (producer job'dan önce başlatılır, STATUS §4;
+  # kursun producer'ı topic yazmaz → seis.waveform.chunks; py/produce_to.py topic'i ekler). Seçilen satır yazdırılır.
+  TOPIC=seis.waveform.chunks; prev=""
+  for x in "$@"; do [[ "$prev" == --chunks-topic ]] && TOPIC=$x; prev=$x; done
+  read -r SPEED OFFSET < <("$PY" - "$REPLAY_LOG" "$TOPIC" <<'PY' | tr -d '\r'
 import json, sys
 rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
-w = [r for r in rows if r.get("producer") == "waveform" and "replay_offset_ms" in r]
-print(w[-1]["speed"], w[-1]["replay_offset_ms"]) if w else print("", "")
+w = [r for r in rows if r.get("producer") == "waveform" and "replay_offset_ms" in r
+     and r.get("topic", "seis.waveform.chunks") == sys.argv[2]]
+if w:
+    print(f"run-job: replay satırı {w[-1].get('start')}..{w[-1].get('end')} speed={w[-1]['speed']} "
+          f"jitter={w[-1].get('jitter_s')} wall_zero={w[-1].get('wall_zero_ms')}", file=sys.stderr)
+    print(w[-1]["speed"], w[-1]["replay_offset_ms"])
+else:
+    print("", "")
 PY
 )
   [[ -n "$SPEED" ]] && extra+=(--replay-speed "$SPEED" --replay-offset-ms "$OFFSET")

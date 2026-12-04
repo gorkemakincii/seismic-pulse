@@ -63,6 +63,9 @@ aynı özellikleri ve formülü kullanıyor, ve t + 14 g'deki etiket son etiketl
 
 ## Live = bounded (`uc3-bounded-2/reconcile.json`): IDENTICAL
 
+> Not (5 Ara): `uc3-bounded-1` başarısız bir denemeydi (live koşusu `uc3-live-1` hiç satır yazmamıştı; 126 000 satırın
+> hepsi "only_bounded_missing_channel"). 27 MB'lık reconcile.json'u depodan çıkarıldı; geçerli karşılaştırma `uc3-bounded-2`.
+
 | Tablo | Live | Bounded | Aynı |
 |---|---|---|---|
 | region_profiles_pq | 126 000 | 126 000 | 126 000 |

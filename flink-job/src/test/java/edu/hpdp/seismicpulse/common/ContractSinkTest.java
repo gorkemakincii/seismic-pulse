@@ -9,6 +9,7 @@ import org.apache.hadoop.conf.Configuration;
 import org.apache.parquet.avro.AvroParquetReader;
 import org.apache.parquet.hadoop.ParquetReader;
 import org.apache.parquet.hadoop.util.HadoopInputFile;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -83,10 +84,13 @@ class ContractSinkTest {
 
     @Test
     void writesEveryContractTableLiveAndBoundedAndRunRows() throws Exception {
+        // Hadoop'un yerel dosya sistemi Windows'ta winutils.exe ister (HADOOP_HOME); yoksa test Linux'ta (CI / konteyner) koşar.
+        Assumptions.assumeTrue(!System.getProperty("os.name").toLowerCase().startsWith("windows")
+                || System.getenv("HADOOP_HOME") != null, "Windows'ta HADOOP_HOME/winutils yok");
         deleteRecursively(OUT.toFile());
         for (String mode : List.of(RunConfig.LIVE, RunConfig.BOUNDED)) {
             String runId = "smoke-" + mode;
-            RunConfig cfg = RunConfig.parse(new String[]{"--mode", mode, "--run-id", runId, "--out", "file://" + OUT,
+            RunConfig cfg = RunConfig.parse(new String[]{"--mode", mode, "--run-id", runId, "--out", OUT.toUri().toString().replaceAll("/$", ""),
                     "--code-commit", "test", "--replay-speed", "60", "--replay-offset-ms", "100"});
             StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
             env.setParallelism(1);

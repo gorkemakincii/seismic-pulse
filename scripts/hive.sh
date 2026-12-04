@@ -2,7 +2,8 @@
 # HiveServer2'ye beeline: scripts/hive.sh -e "SELECT ..."  |  scripts/hive.sh -f infra/hive/contract.hql
 # --force=true: -f dosyasında bir ifade hata verse de sonrakiler çalışır (hatalar çıktıda görünür).
 set -e
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
+export MSYS_NO_PATHCONV=1  # Git Bash (Windows): docker exec yolları çevrilmesin; ROOT zaten C:/... biçimindedir
 C=seismic-hiveserver2-1
 args=()
 while [[ $# -gt 0 ]]; do

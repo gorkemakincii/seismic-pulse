@@ -1,5 +1,8 @@
 package edu.hpdp.seismicpulse;
 
+import java.util.Map;
+import edu.hpdp.seismicpulse.common.KafkaOut;
+
 import edu.hpdp.seismicpulse.common.Contract;
 import edu.hpdp.seismicpulse.common.ContractSink;
 import edu.hpdp.seismicpulse.common.Msg;
@@ -73,6 +76,7 @@ public final class Pipeline {
         DataStream<GenericRecord> trigRows = triggers.map(t -> t.toAvro(runId))
                 .returns(Contract.typeInfo(Contract.TRIGGERS)).name("triggers-avro");
         ContractSink.write(trigRows, cfg, Contract.TRIGGERS, "rule_version=" + rules.version, "trigger_event_ms");
+        KafkaOut.write(trigRows, cfg, KafkaOut.TRIGGERS, "seed_id", Map.of("rule_version", rules.version), "triggers");
         ContractSink.write(triggers.getSideOutput(Uc1Operator.HEALTH), cfg, Contract.STATION_HEALTH, "", "minute_event_ms");
         DataStream<GenericRecord> late = triggers.getSideOutput(Uc1Operator.TOO_LATE).map(m -> {
             org.apache.avro.generic.GenericData.Record r = Contract.record(Contract.LATE_CHUNKS);
@@ -97,6 +101,7 @@ public final class Pipeline {
                 .returns(Contract.typeInfo(Contract.CANDIDATES))
                 .name("uc2-candidates").uid("uc2-candidates").setParallelism(1).setMaxParallelism(1);
         ContractSink.write(rows, cfg, Contract.CANDIDATES, "rule_version=" + rules.version, "first_trigger_event_ms");
+        KafkaOut.write(rows, cfg, KafkaOut.CANDIDATES, "candidate_id", Map.of("rule_version", rules.version), "candidates");
         return rows;
     }
 
@@ -139,8 +144,11 @@ public final class Pipeline {
                 .name(modelName + "-labels"), cfg, Contract.LABELS, model, "event_ms");
         if (modelVersion == null) return;
         String part = model + "/model_version=" + modelVersion;
-        ContractSink.write(predictions.map(p -> MlRecords.prediction(runId, p)).returns(Contract.typeInfo(Contract.PREDICTIONS))
-                .name(modelName + "-predictions"), cfg, Contract.PREDICTIONS, part, "event_ms");
+        DataStream<GenericRecord> predRows = predictions.map(p -> MlRecords.prediction(runId, p))
+                .returns(Contract.typeInfo(Contract.PREDICTIONS)).name(modelName + "-predictions");
+        ContractSink.write(predRows, cfg, Contract.PREDICTIONS, part, "event_ms");
+        KafkaOut.write(predRows, cfg, KafkaOut.PREDICTIONS, "entity_id",
+                Map.of("model_name", modelName, "model_version", modelVersion), modelName + "-predictions");
         DataStream<GenericRecord> eval = predictions.keyBy(PredictionEvent::joinKey)
                 .connect(labels.keyBy(LabelEvent::joinKey))
                 .process(new DelayedLabelJoin(rules.l("ml.join_retention_days") * 86_400_000L))

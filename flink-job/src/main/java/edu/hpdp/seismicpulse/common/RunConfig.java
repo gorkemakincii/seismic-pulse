@@ -39,6 +39,8 @@ public final class RunConfig implements Serializable {
     public final Set<Integer> ucs;
     public final long latenessMs, checkpointMs, idleMs;
     public final Long agendaSlackMs;
+    /** Live koşu türetilmiş Kafka topic'lerine de yazar (--kafka-out false ile kapatılır). */
+    public final boolean kafkaOut;
     public final Long startMs, endMs, replayOffsetMs, catalogStartMs, catalogEndMs, uc3LiveFromMs;
     public final String codeCommit, replaySpeed, assetsVersion, featureVersion, modelVersions;
     public final Map<String, String> raw;
@@ -75,6 +77,7 @@ public final class RunConfig implements Serializable {
         }
         featureVersion = null;
         modelVersions = a.getOrDefault("model-versions", "");
+        kafkaOut = Boolean.parseBoolean(a.getOrDefault("kafka-out", "true"));
         agendaSlackMs = a.containsKey("agenda-slack-ms") ? Long.parseLong(a.get("agenda-slack-ms")) : null;
         resume = Boolean.parseBoolean(a.getOrDefault("resume", "false"));
     }

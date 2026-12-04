@@ -5,7 +5,8 @@
 # Kursun compose'unda HDFS ve metastore için volume yok: HDFS içeriği ve Hive tabloları SİLİNİR.
 # Kafka verisi (kafka-data volume) korunur. Sonra: Hive DDL'i yeniden kur.
 set -e
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
+export MSYS_NO_PATHCONV=1  # Git Bash (Windows): docker exec yolları çevrilmesin; ROOT zaten C:/... biçimindedir
 "$ROOT/infra/compose.sh" up -d --force-recreate namenode datanode metastore hiveserver2 jobmanager taskmanager
 for i in $(seq 1 60); do
   docker exec seismic-namenode-1 hdfs dfsadmin -report 2>/dev/null | grep -q 'Live datanodes (1)' && break; sleep 3
