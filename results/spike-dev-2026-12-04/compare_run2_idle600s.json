@@ -1,0 +1,33 @@
+{
+ "live_run_id": "spike-live-2",
+ "bounded_run_id": "spike-bounded-2",
+ "live_rows": 95,
+ "bounded_rows": 100,
+ "identical_rows": 95,
+ "differing_values": [],
+ "only_live": [],
+ "only_bounded_unfinalized_tail": [
+  [
+   "CI.CLC..HHZ",
+   1562383140000
+  ],
+  [
+   "CI.JRC2..HHZ",
+   1562383140000
+  ],
+  [
+   "CI.SLA..HHZ",
+   1562383140000
+  ],
+  [
+   "CI.SRT..HHZ",
+   1562383140000
+  ],
+  [
+   "CI.TOW2..HHZ",
+   1562383140000
+  ]
+ ],
+ "only_bounded_unexplained": [],
+ "verdict": "IDENTICAL"
+}

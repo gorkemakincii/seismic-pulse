@@ -7,6 +7,7 @@ COPY --from=hadoop /opt/hadoop /opt/hadoop
 ENV HADOOP_HOME=/opt/hadoop \
     HADOOP_CONF_DIR=/opt/hadoop/etc/hadoop
 COPY core-site.xml hdfs-site.xml /opt/hadoop/etc/hadoop/
-COPY hadoop-entrypoint.sh /hadoop-entrypoint.sh
-RUN chmod +x /hadoop-entrypoint.sh && mkdir -p /opt/flink/usrlib
+# Flink 2.x imajı build'i 'flink' kullanıcısıyla yürütür: chmod yerine COPY --chmod.
+COPY --chmod=755 hadoop-entrypoint.sh /hadoop-entrypoint.sh
+RUN mkdir -p /opt/flink/usrlib
 ENTRYPOINT ["/hadoop-entrypoint.sh"]
