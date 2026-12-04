@@ -110,6 +110,8 @@ Her faz: hedef → işler → **bitti kriteri**. Her fazı ayrı bir Claude Code
 - **Fixture testi önce:** 5 sıralama fixture'ı × L=1 s/5 s → `ordering_expected.json` (trigger zamanları, duplicates, too_late, resets) birebir.
 - Dev tier koşusu + scorer UC1 (precision, recall, trigger latency).
 - **Bitti:** 10/10 fixture vakası geçiyor; dev tier scorer JSON'u kayıtlı.
+- **Durum (4 Ara):** bitti → `results/faz2-dev-2026-12-04/` (10/10 fixture; Dev tier 2019-07-06 precision 0,401 / recall 0,384; live = bounded).
+  UC1, keyBy(partition) tek operatörde: kursun `reference_uc1`'i gibi kararlar partition'ın mesaj sırasına bağlı.
 
 ### Faz 3 — UC2 Adaylar ve katalog eşleştirme (13–15 Ara)
 - Associator: 15 s / 150 km, 3. istasyonda PRELIMINARY, 4.'de CONFIRMED, timer ile DISCARDED.
