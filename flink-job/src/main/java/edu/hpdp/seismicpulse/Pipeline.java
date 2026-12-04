@@ -64,7 +64,7 @@ public final class Pipeline {
                                                 RunConfig cfg, Rules rules) {
         SingleOutputStreamOperator<GenericRecord> rows = triggers.filter(TriggerEvent::isOn).name("trigger-on")
                 .keyBy(t -> 0)
-                .connect(catalog.filter(CatalogMsg::isPublication).name("publications").keyBy(m -> 0))
+                .connect(catalog.filter(CatalogMsg::isPublication).name("publications").setParallelism(1).keyBy(m -> 0))
                 .process(new Uc2Operator(Uc2Params.of(rules), cfg.runId))
                 .returns(Contract.typeInfo(Contract.CANDIDATES))
                 .name("uc2-candidates").uid("uc2-candidates").setParallelism(1).setMaxParallelism(1);

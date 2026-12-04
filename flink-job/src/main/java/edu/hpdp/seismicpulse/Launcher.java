@@ -81,8 +81,10 @@ public final class Launcher {
                     .setDeserializer(new CatalogDeserializer());
             if (cfg.bounded()) cs.setBounded(OffsetsInitializer.offsets(ends.get(cfg.catalogTopic)));
             // Tek partition, available_at sırasıyla yazılır: watermark = görülen en büyük zaman − 1.
+            // Paralellik 1: topic tek partition'lı. Split almayan bir alt görev live'da watermark yaymaz ve
+            // UC2'nin iki girdili watermark'ını (minimum) sonsuza dek tutar (Faz 3'te ölçüldü: live'da 0 aday).
             catalogStream = env.fromSource(cs.build(), WatermarkStrategy.<CatalogMsg>forMonotonousTimestamps()
-                    .withTimestampAssigner((m, ts) -> m.timeMs), cfg.catalogTopic).uid("catalog-source");
+                    .withTimestampAssigner((m, ts) -> m.timeMs), cfg.catalogTopic).uid("catalog-source").setParallelism(1);
         }
 
         Pipeline.build(chunks, catalogStream, cfg, rules);
