@@ -9,6 +9,9 @@ import edu.hpdp.seismicpulse.common.RunConfig;
 import edu.hpdp.seismicpulse.uc1.TriggerEvent;
 import edu.hpdp.seismicpulse.uc1.Uc1Operator;
 import edu.hpdp.seismicpulse.uc1.Uc1Params;
+import edu.hpdp.seismicpulse.uc2.CatalogMsg;
+import edu.hpdp.seismicpulse.uc2.Uc2Operator;
+import edu.hpdp.seismicpulse.uc2.Uc2Params;
 import org.apache.avro.generic.GenericRecord;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
@@ -18,7 +21,7 @@ import org.apache.flink.streaming.api.functions.sink.v2.DiscardingSink;
  * Tek pipeline: live ve bounded aynı grafiği kurar (spec §5 "same code"). Fark yalnızca kaynağın sınırı
  * ve sink biçimi ({@link ContractSink}).
  *
- * UC1 (Faz 2) hazır. UC2 Faz 3, UC3 Faz 4, UC4 Faz 5'te eklenir.
+ * UC1 (Faz 2) ve UC2 (Faz 3) hazır. UC3 Faz 4, UC4 Faz 5'te eklenir.
  */
 public final class Pipeline {
     private Pipeline() {}
@@ -28,12 +31,14 @@ public final class Pipeline {
         return cfg.latenessMs + rules.l("uc1.max_chunk_ms");
     }
 
-    public static void build(DataStream<Msg> chunks, RunConfig cfg, Rules rules) {
+    public static void build(DataStream<Msg> chunks, DataStream<CatalogMsg> catalog, RunConfig cfg, Rules rules) {
         for (int uc : cfg.ucs) {
-            if (uc != 1) throw new UnsupportedOperationException("UC" + uc + " henüz uygulanmadı (bkz. docs/STATUS.md)");
+            if (uc > 2) throw new UnsupportedOperationException("UC" + uc + " henüz uygulanmadı (bkz. docs/STATUS.md)");
         }
+        if (cfg.ucs.contains(2) && !cfg.ucs.contains(1)) throw new IllegalArgumentException("UC2, UC1'in trigger'larını kullanır: --uc 1,2");
         if (cfg.ucs.contains(1)) {
-            uc1(chunks, cfg, rules);
+            DataStream<TriggerEvent> triggers = uc1(chunks, cfg, rules);
+            if (cfg.ucs.contains(2)) uc2(triggers, catalog, cfg, rules);
         } else {
             // Altyapı koşusu: veri okunur, partition saati işler, çıktı yok.
             SingleOutputStreamOperator<Msg> onTime = partitionClock(chunks, cfg.latenessMs);
@@ -52,6 +57,19 @@ public final class Pipeline {
         ContractSink.write(trigRows, cfg, Contract.TRIGGERS, "rule_version=" + rules.version, "trigger_event_ms");
         ContractSink.write(triggers.getSideOutput(Uc1Operator.HEALTH), cfg, Contract.STATION_HEALTH, "", "minute_event_ms");
         return triggers;
+    }
+
+    /** UC2: adaylar + katalog eşleştirme, tek anahtarlı operatör (düşük hacim; event-time ajandası). */
+    public static DataStream<GenericRecord> uc2(DataStream<TriggerEvent> triggers, DataStream<CatalogMsg> catalog,
+                                                RunConfig cfg, Rules rules) {
+        SingleOutputStreamOperator<GenericRecord> rows = triggers.filter(TriggerEvent::isOn).name("trigger-on")
+                .keyBy(t -> 0)
+                .connect(catalog.filter(CatalogMsg::isPublication).name("publications").keyBy(m -> 0))
+                .process(new Uc2Operator(Uc2Params.of(rules), cfg.runId))
+                .returns(Contract.typeInfo(Contract.CANDIDATES))
+                .name("uc2-candidates").uid("uc2-candidates").setParallelism(1).setMaxParallelism(1);
+        ContractSink.write(rows, cfg, Contract.CANDIDATES, "rule_version=" + rules.version, "first_trigger_event_ms");
+        return rows;
     }
 
     /** Heartbeat'ler burada tüketilir; "too late" kararı partition'ın kendi saatine göre verilir (UC1'siz koşular). */

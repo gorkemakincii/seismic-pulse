@@ -49,6 +49,13 @@ public final class Stations implements Serializable {
         return s;
     }
 
+    /** (lat, lon)'un en yakın istasyona uzaklığı (km). */
+    public double minDistanceKm(double lat, double lon) {
+        double best = Double.MAX_VALUE;
+        for (Station s : bySeed.values()) best = Math.min(best, edu.hpdp.seismo.Dsp.distanceKm(s.lat(), s.lon(), lat, lon));
+        return best;
+    }
+
     public int size() {
         return bySeed.size();
     }

@@ -24,6 +24,8 @@ import sys
 TABLES = {
     "triggers_avro": (("seed_id", "kind", "trigger_event_ms"), "seed_id", "trigger_event_ms"),
     "station_health_avro": (("seed_id", "minute_event_ms"), "seed_id", "minute_event_ms"),
+    # durum değişiklikleri (append-only): kuyruk, live'ın tek UC2 operatörünün ulaştığı son olay zamanına göre
+    "candidates_avro": (("candidate_id", "state", "state_event_ms"), None, "state_event_ms"),
 }
 FLOAT_TOL = 1e-9
 
@@ -70,9 +72,12 @@ def compare(live_rows, bounded_rows, key, chan, tfield):
         L[tuple(r[k] for k in key)].append(values(r, key))
     for r in bounded_rows:
         B[tuple(r[k] for k in key)].append(values(r, key))
+    def chan_of(k):
+        return k[key.index(chan)] if chan else "*"
+
     last_live = {}
     for k in L:
-        c, t = k[key.index(chan)], k[key.index(tfield)]
+        c, t = chan_of(k), k[key.index(tfield)]
         last_live[c] = max(last_live.get(c, t), t)
     out = {"live_rows": len(live_rows), "bounded_rows": len(bounded_rows), "identical": 0, "differing_values": [],
            "only_live": [], "only_bounded_tail": [], "only_bounded_unexplained": []}
@@ -85,7 +90,7 @@ def compare(live_rows, bounded_rows, key, chan, tfield):
         elif k in L:
             out["only_live"].append(k)
         else:
-            c, t = k[key.index(chan)], k[key.index(tfield)]
+            c, t = chan_of(k), k[key.index(tfield)]
             (out["only_bounded_tail"] if t > last_live.get(c, -1) else out["only_bounded_unexplained"]).append(k)
     out["verdict"] = "IDENTICAL" if not (out["differing_values"] or out["only_live"] or out["only_bounded_unexplained"]) \
         else "DIFFERENT"

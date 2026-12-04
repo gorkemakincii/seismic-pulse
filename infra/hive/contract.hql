@@ -13,7 +13,8 @@ STORED AS AVRO LOCATION '/seismic/live/triggers_avro/';
 
 CREATE EXTERNAL TABLE IF NOT EXISTS candidates_avro (
   run_id STRING, candidate_id STRING, state STRING, first_trigger_event_ms BIGINT,
-  stations ARRAY<STRING>, catalog_event_id STRING, catalog_version INT)
+  stations ARRAY<STRING>, catalog_event_id STRING, catalog_version INT,
+  state_event_ms BIGINT)  -- ek kolon: durum değişikliğinin olay zamanı
 PARTITIONED BY (rule_version STRING, dt STRING)
 STORED AS AVRO LOCATION '/seismic/live/candidates_avro/';
 
@@ -40,8 +41,8 @@ STORED AS PARQUET LOCATION '/seismic/bounded/triggers_avro/';
 
 CREATE EXTERNAL TABLE IF NOT EXISTS candidates_bounded (
   run_id STRING, candidate_id STRING, state STRING, first_trigger_event_ms BIGINT,
-  stations ARRAY<STRING>, catalog_event_id STRING, catalog_version INT,
-  first_trigger_event_ts TIMESTAMP)
+  stations ARRAY<STRING>, catalog_event_id STRING, catalog_version INT, state_event_ms BIGINT,
+  first_trigger_event_ts TIMESTAMP, state_event_ts TIMESTAMP)
 PARTITIONED BY (rule_version STRING, dt STRING)
 STORED AS PARQUET LOCATION '/seismic/bounded/candidates_avro/';
 

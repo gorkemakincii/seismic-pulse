@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
  * --start ISO --end ISO      kaynakta okunacak event-time aralığı (Kafka timestamp'ine göre); yoksa baştan / live'da sonsuz,
  *                            bounded'da job başlarken kaydedilen son offset'ler
  * --bootstrap kafka:19092    --chunks-topic seis.waveform.chunks   --catalog-topic seis.catalog.feed
+ * --catalog-start ISO        katalog başlangıcı (varsayılan rules uc3.warmup_from = 2019-06-04; UC2/UC3)
  * --out hdfs://namenode:8020/seismic   tablolar OUT/&lt;live|bounded&gt;/&lt;tablo&gt;/ altına (kursun DDL düzeni)
  * --checkpoint-ms 60000      --idle-ms 0 (kapalı)
  * Provenance (infra/run-job.sh doldurur): --code-commit SHA  --replay-speed 60  --replay-offset-ms N
@@ -33,7 +34,7 @@ public final class RunConfig implements Serializable {
     public final String mode, runId, ruleVersion, bootstrap, chunksTopic, catalogTopic, out, group;
     public final Set<Integer> ucs;
     public final long latenessMs, checkpointMs, idleMs;
-    public final Long startMs, endMs, replayOffsetMs;
+    public final Long startMs, endMs, replayOffsetMs, catalogStartMs;
     public final String codeCommit, replaySpeed, assetsVersion, featureVersion, modelVersions;
     public final Map<String, String> raw;
 
@@ -50,6 +51,7 @@ public final class RunConfig implements Serializable {
         idleMs = Long.parseLong(a.getOrDefault("idle-ms", "0"));
         startMs = time(a.get("start"));
         endMs = time(a.get("end"));
+        catalogStartMs = time(a.get("catalog-start"));
         bootstrap = a.getOrDefault("bootstrap", "kafka:19092");
         chunksTopic = a.getOrDefault("chunks-topic", "seis.waveform.chunks");
         catalogTopic = a.getOrDefault("catalog-topic", "seis.catalog.feed");

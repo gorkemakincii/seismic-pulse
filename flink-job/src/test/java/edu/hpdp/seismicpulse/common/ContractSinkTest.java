@@ -43,6 +43,7 @@ class ContractSinkTest {
             case Contract.CANDIDATES -> {
                 r.put("candidate_id", "c1"); r.put("state", "PRELIMINARY"); r.put("first_trigger_event_ms", T);
                 r.put("stations", List.of("CI.CLC..HHZ", "CI.SRT..HHZ", "CI.SLA..HHZ"));
+                r.put("state_event_ms", T + 2000);
             }
             case Contract.STATION_HEALTH -> {
                 r.put("seed_id", "CI.CLC..HHZ"); r.put("minute_event_ms", T); r.put("chunks", 30); r.put("duplicates", 0);

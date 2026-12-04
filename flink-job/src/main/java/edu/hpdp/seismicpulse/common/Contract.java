@@ -34,14 +34,27 @@ public final class Contract {
 
     private Contract() {}
 
+    /**
+     * Kursun şemasına eklediğimiz kolonlar (sözleşme ek kolona izin verir; sözleşme kolonları değişmez).
+     * candidates_avro.state_event_ms: durum değişikliğinin olay zamanı (reconciliation'da kesinleşmemiş kuyruğu ayırır).
+     */
+    static final Map<String, List<String>> EXTRA_LONGS = Map.of(CANDIDATES, List.of("state_event_ms"));
+
     public static Schema avro(String table) {
         return AVRO.computeIfAbsent(table, t -> {
+            Schema course;
             try (InputStream in = Contract.class.getClassLoader().getResourceAsStream("contract/" + t + ".avsc")) {
                 if (in == null) throw new IllegalArgumentException("Sözleşme şeması yok: " + t);
-                return new Schema.Parser().parse(in);
+                course = new Schema.Parser().parse(in);
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
+            List<String> extra = EXTRA_LONGS.getOrDefault(t, List.of());
+            if (extra.isEmpty()) return course;
+            List<Schema.Field> fields = new ArrayList<>();
+            for (Schema.Field f : course.getFields()) fields.add(new Schema.Field(f.name(), f.schema(), f.doc(), f.defaultVal()));
+            for (String x : extra) fields.add(new Schema.Field(x, Schema.create(Schema.Type.LONG), "ek kolon", (Object) null));
+            return Schema.createRecord(course.getName(), course.getDoc(), course.getNamespace(), false, fields);
         });
     }
 

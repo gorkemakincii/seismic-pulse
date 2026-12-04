@@ -49,11 +49,20 @@ public final class SourceOffsets {
 
     /** {"topic": {"start": {"0": 12, ...}, "end": {...} | null}} */
     public static String json(String topic, Map<TopicPartition, Long> start, Map<TopicPartition, Long> end) {
-        Map<String, Object> t = new LinkedHashMap<>();
-        t.put("start", byPartition(start));
-        t.put("end", end == null ? null : byPartition(end));
+        return json(Map.of(topic, start), end == null ? null : Map.of(topic, end));
+    }
+
+    /** Birden çok topic: {"topic": {"start": ..., "end": ...}, ...} */
+    public static String json(Map<String, Map<TopicPartition, Long>> starts, Map<String, Map<TopicPartition, Long>> ends) {
+        Map<String, Object> all = new TreeMap<>();
+        starts.forEach((topic, start) -> {
+            Map<String, Object> t = new LinkedHashMap<>();
+            t.put("start", byPartition(start));
+            t.put("end", ends == null ? null : byPartition(ends.get(topic)));
+            all.put(topic, t);
+        });
         try {
-            return new ObjectMapper().writeValueAsString(Map.of(topic, t));
+            return new ObjectMapper().writeValueAsString(all);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

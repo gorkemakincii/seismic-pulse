@@ -7,6 +7,9 @@ import edu.hpdp.seismicpulse.common.MsgDeserializer;
 import edu.hpdp.seismicpulse.common.Rules;
 import edu.hpdp.seismicpulse.common.RunConfig;
 import edu.hpdp.seismicpulse.common.SourceOffsets;
+import edu.hpdp.seismicpulse.uc2.CatalogDeserializer;
+import edu.hpdp.seismicpulse.uc2.CatalogMsg;
+import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.KafkaSourceBuilder;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
@@ -15,7 +18,9 @@ import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 import org.apache.kafka.common.TopicPartition;
 
+import java.time.Instant;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Live ve bounded koşuların ortak giriş noktası (STREAMING modu, spec §5). Argümanlar: {@link RunConfig}.
@@ -36,13 +41,21 @@ public final class Launcher {
         Rules rules = Rules.load(cfg.ruleVersion);
         ExperimentRuns.ensureNew(cfg);
 
-        Map<TopicPartition, Long> start = SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic, cfg.startMs, false);
-        Map<TopicPartition, Long> end = cfg.bounded()
-                ? SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic, cfg.endMs, true) : null;
         if (cfg.live() && cfg.endMs != null) {
             throw new IllegalArgumentException("--end yalnız bounded koşuda anlamlı");
         }
-        String offsets = SourceOffsets.json(cfg.chunksTopic, start, end);
+        Map<String, Map<TopicPartition, Long>> starts = new TreeMap<>(), ends = cfg.bounded() ? new TreeMap<>() : null;
+        starts.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic, cfg.startMs, false));
+        if (ends != null) ends.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic, cfg.endMs, true));
+        boolean catalog = cfg.ucs.contains(2) || cfg.ucs.contains(3);
+        if (catalog) {
+            // Katalog live'da da bounded'da da aynı yerden başlar (spec §3.2: 2019-06-04, UC3 warm-up); bounded'da
+            // son offset, job başlarken topic'te olan her şey (revizyonlar chunk aralığından sonra da gelir).
+            Long catStart = cfg.catalogStartMs != null ? cfg.catalogStartMs : Instant.parse(rules.s("uc3.warmup_from")).toEpochMilli();
+            starts.put(cfg.catalogTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.catalogTopic, catStart, false));
+            if (ends != null) ends.put(cfg.catalogTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.catalogTopic, null, true));
+        }
+        String offsets = SourceOffsets.json(starts, ends);
 
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
         // Bulk dosyalar her checkpoint'te kapanır; aralık hem dosya sayısını hem recovery süresini belirler.
@@ -52,13 +65,27 @@ public final class Launcher {
                 .setBootstrapServers(cfg.bootstrap)
                 .setTopics(cfg.chunksTopic)
                 .setGroupId(cfg.group)
-                .setStartingOffsets(OffsetsInitializer.offsets(start))
+                .setStartingOffsets(OffsetsInitializer.offsets(starts.get(cfg.chunksTopic)))
                 .setDeserializer(new MsgDeserializer());
-        if (cfg.bounded()) src.setBounded(OffsetsInitializer.offsets(end));
+        if (cfg.bounded()) src.setBounded(OffsetsInitializer.offsets(ends.get(cfg.chunksTopic)));
         DataStream<Msg> chunks = env.fromSource(src.build(),
                 HeartbeatWatermarks.strategy(Pipeline.watermarkLagMs(cfg, rules), cfg.idleMs), cfg.chunksTopic).uid("chunks-source");
 
-        Pipeline.build(chunks, cfg, rules);
+        DataStream<CatalogMsg> catalogStream = null;
+        if (catalog) {
+            KafkaSourceBuilder<CatalogMsg> cs = KafkaSource.<CatalogMsg>builder()
+                    .setBootstrapServers(cfg.bootstrap)
+                    .setTopics(cfg.catalogTopic)
+                    .setGroupId(cfg.group + "-catalog")
+                    .setStartingOffsets(OffsetsInitializer.offsets(starts.get(cfg.catalogTopic)))
+                    .setDeserializer(new CatalogDeserializer());
+            if (cfg.bounded()) cs.setBounded(OffsetsInitializer.offsets(ends.get(cfg.catalogTopic)));
+            // Tek partition, available_at sırasıyla yazılır: watermark = görülen en büyük zaman − 1.
+            catalogStream = env.fromSource(cs.build(), WatermarkStrategy.<CatalogMsg>forMonotonousTimestamps()
+                    .withTimestampAssigner((m, ts) -> m.timeMs), cfg.catalogTopic).uid("catalog-source");
+        }
+
+        Pipeline.build(chunks, catalogStream, cfg, rules);
 
         long startMs = System.currentTimeMillis();
         JobClient job = env.executeAsync("seismic-pulse " + cfg.mode + " " + cfg.runId);
