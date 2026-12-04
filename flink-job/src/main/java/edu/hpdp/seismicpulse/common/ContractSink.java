@@ -14,7 +14,6 @@ import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.functions.sink.filesystem.BucketAssigner;
 import org.apache.flink.streaming.api.functions.sink.filesystem.OutputFileConfig;
 import org.apache.flink.streaming.api.functions.sink.filesystem.bucketassigners.SimpleVersionedStringSerializer;
-import org.apache.flink.streaming.api.functions.sink.filesystem.rollingpolicies.OnCheckpointRollingPolicy;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -23,10 +22,14 @@ import java.time.ZoneOffset;
  * Sözleşme tablosuna yazan FileSink. Live → Avro, bounded → Parquet; dizin {@code OUT/<mode>/<tablo>/},
  * Hive partition'ları {@code <prefix>/dt=YYYY-MM-DD} (dt, event zamanından, UTC).
  *
- * Bulk format'lar yalnızca checkpoint'te kapanır: dosya sayısı ≈ koşu süresi / checkpoint aralığı × alt görev × bucket.
+ * Dosyalar checkpoint'te ve 5 s kayıtsız kalınca kapanır: dosya sayısı ≈ (checkpoint ya da boşta kalma sayısı) × alt
+ * görev × bucket; açık yazıcı sayısı sınırlıdır.
  * Dosya adları part-&lt;uuid&gt;-&lt;n&gt;; her koşu kendi run_id kolonunu taşır, dosyalar koşular arasında paylaşılmaz.
  */
 public final class ContractSink {
+    /** Bu kadar süre kayıt almayan dosya kapanır (bkz. {@link CheckpointOrIdleRollingPolicy}). */
+    static final long IDLE_ROLL_MS = 5_000;
+
     private ContractSink() {}
 
     /**
@@ -54,7 +57,8 @@ public final class ContractSink {
     static FileSink<GenericRecord> sink(String dir, BulkWriter.Factory<GenericRecord> writer, Bucket bucket, String suffix) {
         return FileSink.forBulkFormat(new Path(dir), writer)
                 .withBucketAssigner(bucket)
-                .withRollingPolicy(OnCheckpointRollingPolicy.build())
+                .withRollingPolicy(new CheckpointOrIdleRollingPolicy<>(IDLE_ROLL_MS))
+                .withBucketCheckInterval(1000)
                 .withOutputFileConfig(OutputFileConfig.builder().withPartSuffix(suffix).build())
                 .build();
     }
