@@ -1,7 +1,7 @@
 # Seismic Pulse — Roadmap (tek kişi + Claude Code)
 
 Başlangıç: 3 Aralık 2026 · Teslim + sunum: 30 Aralık 2026 · Kalan: ~27 gün
-Tek otorite: `Seismic_Pulse_Term_Project.pdf`. Paket: `course-assets-v1/course-assets-v1/` (SHA-256 doğrulandı).
+Tek otorite: `Seismic_Pulse_Term_Project.pdf`. **Güncel durum ve eksikler: `docs/STATUS.md`.** Paket: `course-assets-v1/course-assets-v1/` (SHA-256 doğrulandı).
 
 ## 1. Amaç ve öncelik sırası
 
@@ -99,6 +99,9 @@ Her faz: hedef → işler → **bitti kriteri**. Her fazı ayrı bir Claude Code
 - Hive DDL: contract tabloları + bounded Parquet ikizleri + kendi tablolarımız; `MSCK REPAIR` scripti.
 - `score.sh`: HDFS export → scorer → JSON'u `results/<run_id>/` altına koy.
 - **Bitti:** Boş bir job live+bounded koşup experiment_runs'a yazıyor, scorer hata vermeden okuyor.
+- **Durum (4 Ara):** bitti → `results/faz1-dev-2026-12-04/`. Bounded Parquet tabloları sözleşme adıyla `/seismic/bounded/<tablo>/`
+  altında (kursun DDL düzeni; scorer tabloyu dizin adıyla buluyor), sözleşme kolonları ms + ek `*_ts` TIMESTAMP kolonları.
+  `region_profiles_pq` sink'i Faz 4'te. Güncel durum ve eksik listesi: `docs/STATUS.md`.
 
 ### Faz 2 — UC1 İstasyon trigger'ları (9–12 Ara)
 - Station operatörü: reorder buffer (chunk sonu + L geçince bırak), dedupe (seed_id+start), too-late side output (gap sayılır), >1 s boşlukta reset + 30 s sessiz warm-up, bandpass + recursive STA/LTA state'i chunk'tan chunk'a, ON > 4.0 / OFF < 1.5.

@@ -1,0 +1,39 @@
+{
+ "run_id": "dev-f1-live-1",
+ "window": [
+  "2019-07-06T00:00:00Z",
+  "2019-07-07T00:00:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc1": {
+  "triggers": 0,
+  "picks": 25175,
+  "matched": 0,
+  "precision": null,
+  "recall": 0.0,
+  "trigger_minus_pick_ms": {
+   "median": null,
+   "p95": null
+  }
+ },
+ "station_health": {
+  "rows": 0,
+  "duplicates": 0,
+  "chunks_too_late": 0,
+  "gap_seconds": 0
+ },
+ "uc2": {
+  "candidates": 0,
+  "discarded_share": null,
+  "matched_rate": null,
+  "false_candidates_per_day": 0.0,
+  "catalog_recall_m2_5_within_100km": 0.0,
+  "group_matches_agreeing_with_official": null,
+  "time_to_match_s": {
+   "median": null,
+   "p95": null
+  }
+ },
+ "uc3": {},
+ "uc4": {}
+}
