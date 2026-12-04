@@ -12,4 +12,4 @@ while [[ $# -gt 0 ]]; do
   else args+=("$1"); shift; fi
 done
 docker exec "$C" beeline -u jdbc:hive2://localhost:10000 --silent=true --force=true --outputformat=table "${args[@]}" 2>&1 \
-  | grep -vE '^SLF4J|Failed to create directory|No such file or directory|^\s*$'
+  | { grep -vE '^SLF4J|Failed to create directory|No such file or directory|^\s*$' || true; }

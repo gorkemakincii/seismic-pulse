@@ -1,0 +1,81 @@
+{
+ "run_id": "uc4-train-features-3",
+ "model": "eew_magnitude/v1",
+ "coefficients": {
+  "intercept": 4.9137327329539024,
+  "mean_log_pd": 0.5809571533085676,
+  "mean_tauc": 0.07165810962368055,
+  "mean_log_dist": 0.9397903380564571
+ },
+ "uc4_feature_rows": 901,
+ "status": {
+  "COMPLETE": 814,
+  "INCOMPLETE": 87
+ },
+ "events": 491,
+ "training_rows": 427,
+ "excluded": {
+  "later_candidate_same_event": 95,
+  "status_INCOMPLETE": 87,
+  "no_event_within_30s": 169,
+  "p_not_confirmed_1s": 123
+ },
+ "p_mismatch_by_station": {
+  "CI.LMR2..HHZ": 14,
+  "CI.WOR..HHZ": 12,
+  "CI.ISA..HHZ": 11,
+  "CI.SLA..HHZ": 10,
+  "CI.TEH..HHZ": 9,
+  "CI.SPG2..HHZ": 8,
+  "CI.CCC..HHZ": 8,
+  "CI.WBS..HHZ": 7,
+  "CI.EDW2..HHZ": 7,
+  "CI.CLC..HHZ": 7,
+  "CI.JRC2..HHZ": 6,
+  "CI.GSC..HHZ": 5,
+  "CI.LDR..HHZ": 4,
+  "CI.LRL..HHZ": 4,
+  "CI.MPM..HHZ": 4,
+  "CI.ARV..HHZ": 4,
+  "CI.CCA..HHZ": 4,
+  "CI.FOX2..HHZ": 4,
+  "CI.WAS2..HHZ": 4,
+  "CI.SBB2..HHZ": 3,
+  "CI.CWC..HHZ": 3,
+  "CI.DTP..HHZ": 3,
+  "CI.HAR..HHZ": 2,
+  "CI.RRX..HHZ": 1,
+  "CI.SHO..HHZ": 1,
+  "CI.WHF..HHZ": 1,
+  "CI.TOW2..HHZ": 1,
+  "CI.TPO..HHZ": 1,
+  "CI.HYS..HHZ": 1,
+  "CI.WCS2..HHZ": 1,
+  "CI.DAW..HHZ": 1,
+  "CI.WBM..HHZ": 1
+ },
+ "events_without_training_row_by_magnitude": {
+  "M2.5": "45/321",
+  "M3.0": "11/117",
+  "M3.5": "6/40",
+  "M4.0": "2/13"
+ },
+ "metrics": {
+  "train": {
+   "n": 399,
+   "mae": 0.213651738599368,
+   "bias": -5.11982547696814e-16,
+   "mae_m_ge_4": 0.4368852216458204,
+   "bias_m_ge_4": -0.4368852216458204,
+   "n_m_ge_4": 10
+  },
+  "val_2018": {
+   "n": 28,
+   "mae": 0.2418393791941313,
+   "bias": -0.03069980637514607,
+   "mae_m_ge_4": 0.626107191847094,
+   "bias_m_ge_4": -0.626107191847094,
+   "n_m_ge_4": 1
+  }
+ }
+}

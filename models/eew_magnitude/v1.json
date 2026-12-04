@@ -1,0 +1,23 @@
+{
+ "model_name": "eew_magnitude",
+ "model_version": "v1",
+ "type": "linear",
+ "feature_version": "uc4-f1",
+ "features": [
+  "mean_log_pd",
+  "mean_tauc",
+  "mean_log_dist"
+ ],
+ "coefficients": {
+  "intercept": 4.9137327329539024,
+  "mean_log_pd": 0.5809571533085676,
+  "mean_tauc": 0.07165810962368055,
+  "mean_log_dist": 0.9397903380564571
+ },
+ "training": {
+  "run_id": "uc4-train-features-3",
+  "train": "2010-2017",
+  "validate": "2018",
+  "rows": 427
+ }
+}
