@@ -6,7 +6,7 @@ Ortam: bulut konteyneri (4 CPU, 15 GB), `infra/compose.sh` ile Kafka 4.1 + HDFS 
 Ön testler: `mvn test` (SpikePipelineTest 1/1), `pytest seismohelpers/python/tests` (6/6), `scorer/test_scorer.py` (PASSED).
 
 Girdi: Dev tier (CLC, JRC2, SLA, SRT, TOW2), 2019-07-06 03:00–03:20 UTC, `--speed 60`, jitter yok →
-6000 chunk + 14 400 heartbeat (1200 s × 12 partition). Ayrıntı: `replay_log.jsonl`.
+6000 chunk + 14 400 heartbeat (1200 s × 12 partition). Ayrıntı: `producer_replay_log.jsonl` (iki koşunun producer logu).
 
 ## Komutlar
 
