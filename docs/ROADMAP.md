@@ -122,6 +122,8 @@ Her faz: hedef → işler → **bitti kriteri**. Her fazı ayrı bir Claude Code
 - Matcher: referans skor (|Δt|/30 s + d/150 km), greedy 1-1, eşitlikte event_id → candidate_id; revizyonda ±60 s yeniden eşleştir (eski eşleşmeyi geri çek → REVISED); 24 h → UNMATCHED; geç katalog → MATCHED.
 - Kabul: matched rate, false/day, DISCARDED payı, time-to-match; 1 REVISED + 1 UNMATCHED→MATCHED örneği; yoğun bir artçı saatinin replay sonrası aynı olduğu Hive sorgusu.
 - **Bitti:** scorer UC2 çıktısı + 3 örnek sorgu kayıtlı.
+- **Durum (4 Ara):** bitti → `results/faz3-dev-2026-12-04/` (matched rate 0,902; REVISED ve UNMATCHED→MATCHED örnekleri;
+  yoğun saat live = bounded, 1-1). Sorgular: `infra/hive/uc2_acceptance.hql`.
 
 ### Faz 4 — UC3 Bölge profilleri ve tahmin (16–18 Ara)
 - Tüm katalog feed'i (2000→2020) bir kez Kafka'ya; live run 2019-06-04'ten (warm-up) okur: `OffsetsInitializer.timestamp(2019-06-04)`.
