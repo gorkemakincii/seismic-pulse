@@ -93,7 +93,6 @@
 - **Bu bulut ortamında:** elle başlatılan `dockerd` iki kez sonlandı; daemon'u izlenen bir arka plan görevi olarak başlatmak gerekiyor.
 - **Küçük dosyalar:** checkpoint 60 s; 14 günlük live koşuda dosya sayısı ölçülecek, gerekirse compaction (ROADMAP Faz 1 notu).
 - **Disk:** miniSEED cache ~10 GB, Kafka ~10–15 GB (ölçülecek; mesaj sayısı chunker yüzünden ~2× olabilir).
-- **Karar bekleyen:** `.gitignore` hâlâ `Seismic_Pulse_Term_Project.pdf` satırını içeriyor; dosya commit'li olduğu için etkisiz. Silinmesi kullanıcının onayına bağlı.
 
 ## 5. Kaldığın yerden devam
 
