@@ -13,6 +13,7 @@
 | 1 — Ortak altyapı | 7–8 Ara | ✅ Bitti (erken) | `results/faz1-dev-2026-12-04/` |
 | 2 — UC1 istasyon trigger'ları | 9–12 Ara | ✅ Bitti (erken) | `results/faz2-dev-2026-12-04/` |
 | 3 — UC2 adaylar + eşleştirme | 13–15 Ara | ✅ Bitti (erken) | `results/faz3-dev-2026-12-04/` |
+| İnceleme (Faz 0–3) | — | ✅ Bulgular düzeltildi | `results/review-fixes-2026-12-04/` |
 | 4 — UC3 bölge profilleri + tahmin | 16–18 Ara | ⏳ Sıradaki | — |
 | 5 — UC4 erken büyüklük + ML platformu | 19–21 Ara | ☐ | — |
 | 6 — Tam veri + 5 deney | 22–26 Ara | ☐ | — |
@@ -35,9 +36,14 @@
 | Hive | `infra/hive/contract.hql`, `repair.hql`, `uc2_acceptance.hql`, `spike.hql` | Live Avro + `*_bounded` Parquet ikizleri; UC2 kabul sorguları |
 | Script'ler | `infra/compose.sh`, `infra/run-job.sh`, `infra/flink-run.sh`, `infra/recover.sh`, `scripts/score.sh`, `scripts/hive.sh` | |
 | Spike (Faz 0) | `flink-job/.../spike/`, `py/spike_compare.py` | Tarihsel kanıt; yeni kod `Launcher` üzerinden |
-| Testler | `mvn test` (23 test) | Spike pipeline, partition saati, kurs test vektörleri, kurallar, sözleşme sink'leri, experiment_runs, UC1 fixture'ları (10 vaka × saf + Flink), UC2 motoru (5) |
+| Testler | `mvn test` (26 test) | Spike pipeline, partition saati, kurs test vektörleri, kurallar, sözleşme sink'leri, experiment_runs, UC1 fixture'ları (10 vaka × saf + Flink), UC1 health boşlukları, UC2 motoru (7) |
 
 ## 3. Eksikler — spec'e göre kontrol listesi
+
+### Hocaya sorulacaklar
+- [ ] Kurs chunker'ı 2 s yerine 199 + 1 örneklik chunk üretiyor (aşağıda).
+- [ ] Scorer `final_candidates` aynı rütbedeki satırlar (ör. iki REVISED) arasında zamana bakmıyor; eşitlikte dosya sırası
+      belirliyor. REVISED satırlarını 600 s toplayarak etkiyi 2/651 eşleşmeye indirdik; kalanı scorer'ın yorumu.
 
 ### Faz 0'dan kalan
 - [ ] Hive ekran görüntüleri (rapor için; şimdilik sorgu çıktıları metin).
@@ -99,6 +105,8 @@
 - **Ortam:** bulut oturumu geçici (container geri alınabilir). 14 günlük tam koşu ve deneyler kalıcı bir makinede yapılmalı. Her iş commit + push ile korunur.
 - **Docker yeniden başlarsa:** `infra/recover.sh` çalıştırılır. Kursun compose'unda HDFS ve metastore için volume yok: HDFS içeriği ve Hive tabloları silinir, Kafka topic'leri kalır. Uzun koşuların sonuçları hemen `scripts/score.sh` ile dışarı alınmalı.
 - **Live koşu sırası:** experiment_runs satırı job gönderilirken yazılır. `replay_offset_ms` (UC4 lead time için şart) dolsun diye producer önce başlatılır (`--wall-zero` ileri bir an), log satırı yazılınca live job gönderilir.
+- **Jitter > L:** jitter 5 s / L 1 s'de chunk'ların üçte biri geç, UC1 günde 2 trigger üretiyor (referans kuralın sonucu; deney 2'nin bulgusu). UC2 ajandası watermark'ın 10 s gerisinde çalışır.
+- **REVISED satırları:** 600 s toplanır (`uc2.revision_debounce_s`); kalan çok satırlı vakalar raporda açıklanır. Gerçek son kararlar `py/reconcile.py` → `candidates_final`.
 - **Tek partition'lı topic'ler:** kaynağı paralellik 1 ile oku; split almayan alt görev live'da watermark'ı tutar (Faz 3'te ölçüldü).
 - **Bu bulut ortamında:** elle başlatılan `dockerd` iki kez sonlandı; daemon'u izlenen bir arka plan görevi olarak başlatmak gerekiyor.
 - **Küçük dosyalar:** checkpoint 60 s; 14 günlük live koşuda dosya sayısı ölçülecek, gerekirse compaction (ROADMAP Faz 1 notu).
