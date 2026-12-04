@@ -38,6 +38,7 @@ public final class RunConfig implements Serializable {
     public final String mode, runId, ruleVersion, bootstrap, chunksTopic, catalogTopic, out, group;
     public final Set<Integer> ucs;
     public final long latenessMs, checkpointMs, idleMs;
+    public final Long agendaSlackMs;
     public final Long startMs, endMs, replayOffsetMs, catalogStartMs, catalogEndMs, uc3LiveFromMs;
     public final String codeCommit, replaySpeed, assetsVersion, featureVersion, modelVersions;
     public final Map<String, String> raw;
@@ -74,6 +75,7 @@ public final class RunConfig implements Serializable {
         }
         featureVersion = null;
         modelVersions = a.getOrDefault("model-versions", "");
+        agendaSlackMs = a.containsKey("agenda-slack-ms") ? Long.parseLong(a.get("agenda-slack-ms")) : null;
         resume = Boolean.parseBoolean(a.getOrDefault("resume", "false"));
     }
 

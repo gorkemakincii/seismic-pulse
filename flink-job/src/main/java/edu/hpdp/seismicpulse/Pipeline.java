@@ -93,7 +93,7 @@ public final class Pipeline {
         SingleOutputStreamOperator<GenericRecord> rows = triggers.filter(TriggerEvent::isOn).name("trigger-on")
                 .keyBy(t -> 0)
                 .connect(catalog.filter(CatalogMsg::isPublication).name("publications").setParallelism(1).keyBy(m -> 0))
-                .process(new Uc2Operator(Uc2Params.of(rules), cfg.runId))
+                .process(new Uc2Operator(Uc2Params.of(rules).withAgendaSlackMs(cfg.agendaSlackMs), cfg.runId))
                 .returns(Contract.typeInfo(Contract.CANDIDATES))
                 .name("uc2-candidates").uid("uc2-candidates").setParallelism(1).setMaxParallelism(1);
         ContractSink.write(rows, cfg, Contract.CANDIDATES, "rule_version=" + rules.version, "first_trigger_event_ms");

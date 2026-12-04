@@ -27,8 +27,12 @@ class Uc2EngineTest {
 
     /** Satırları "state@zaman:event/v" olarak toplar. */
     static List<String> run(Uc2Engine e, long wm) {
+        return run(e, wm, P);
+    }
+
+    static List<String> run(Uc2Engine e, long wm, Uc2Params p) {
         List<String> rows = new ArrayList<>();
-        e.advance(wm, ST, P, (c, s, t, m) -> rows.add(c.id + " " + s + "@" + (t - T) + (m == null ? "" : ":" + m.id + "/" + m.version)));
+        e.advance(wm, ST, p, (c, s, t, m) -> rows.add(c.id + " " + s + "@" + (t - T) + (m == null ? "" : ":" + m.id + "/" + m.version)));
         return rows;
     }
 
@@ -129,15 +133,29 @@ class Uc2EngineTest {
     }
 
     @Test
-    void agendaWaitsForTheSlackBehindTheWatermark() {
+    void canonicalRulesHaveNoAgendaSlack() {
+        // kanonik girdide (jitter 0) pay yok: PRELIMINARY, 3. trigger'ın zamanını watermark geçer geçmez yazılır (UC4 gecikmesi)
+        assertEquals(0, P.agendaSlackMs());
         Uc2Engine e = new Uc2Engine();
         e.addTrigger(on(CLC, T));
         e.addTrigger(on(TOW2, T + 1000));
         e.addTrigger(on(SRT, T + 2000));
-        assertEquals(List.of(), run(e, T + 2000 + P.agendaSlackMs() - 1));
+        assertEquals(List.of(), run(e, T + 1999));
+        assertEquals(1, run(e, T + 2000).size());
+        assertEquals(P, P.withAgendaSlackMs(null));
+    }
+
+    @Test
+    void agendaWaitsForTheSlackBehindTheWatermark() {
+        Uc2Params q = P.withAgendaSlackMs(10_000L); // jitter'li koşular: --agenda-slack-ms 10000
+        Uc2Engine e = new Uc2Engine();
+        e.addTrigger(on(CLC, T));
+        e.addTrigger(on(TOW2, T + 1000));
+        e.addTrigger(on(SRT, T + 2000));
+        assertEquals(List.of(), run(e, T + 2000 + q.agendaSlackMs() - 1, q));
         // jitter > L: istasyon kendi saatine göre zamanında, ama watermark trigger'ı geçmiş; pay sayesinde sırasına girer
         e.addTrigger(on(JRC2, T + 2500));
-        assertEquals(2, run(e, T + 2500 + P.agendaSlackMs()).size()); // PRELIMINARY + CONFIRMED
+        assertEquals(2, run(e, T + 2500 + q.agendaSlackMs(), q).size()); // PRELIMINARY + CONFIRMED
         assertEquals(0, e.lateItems);
         e.addTrigger(on(SLA, T + 1500)); // payı da aşan gerçekten geç trigger: sayılır
         assertEquals(1, e.lateItems);

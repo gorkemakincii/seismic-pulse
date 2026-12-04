@@ -15,6 +15,14 @@ public record Uc2Params(long assocWindowMs, double assocRadiusKm, int preliminar
                 r.l("uc2.retention_days") * 86_400_000L, ms(r.d("uc2.agenda_slack_s")), ms(r.d("uc2.revision_debounce_s")));
     }
 
+    /** Koşu başına ajanda payı (--agenda-slack-ms); null → kuraldaki değer. */
+    public Uc2Params withAgendaSlackMs(Long slackMs) {
+        if (slackMs == null) return this;
+        if (slackMs < 0) throw new IllegalArgumentException("--agenda-slack-ms >= 0");
+        return new Uc2Params(assocWindowMs, assocRadiusKm, preliminaryAt, confirmedAt, matchMinMs, matchMaxMs, matchRadiusKm,
+                revisionWindowMs, unmatchedAfterMs, retentionMs, slackMs, revisionDebounceMs);
+    }
+
     private static long ms(double s) {
         return Math.round(s * 1000);
     }

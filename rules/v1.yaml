@@ -31,8 +31,11 @@ uc2:                      # adaylar ve katalog eşleştirme
   revision_window_s: 60.0 # revizyonda ±60 s içindeki çiftler yeniden eşleşir
   unmatched_after_h: 24   # bu sürede katalog yoksa UNMATCHED
   retention_days: 8       # aday ve katalog olayları bu kadar tutulur (revizyonlar en geç 7 gün sonra gelir)
-  agenda_slack_s: 10      # UC2 ajandası watermark'ın bu kadar gerisine kadar işlenir: jitter > L iken UC1'in
-                          # watermark'tan sonra yaydığı trigger'lar sırasına girebilsin (deney 2: jitter ≤ 5 s)
+  agenda_slack_s: 0       # UC2 ajandası watermark'ın bu kadar gerisine kadar işlenir. Kanonik girdide (jitter 0) bir
+                          # trigger'ın zamanı, onu yayan partition'ın önceki watermark'ından büyüktür (kaynak watermark'ı
+                          # L + max_chunk_ms geride), pay gerekmez; her saniyelik pay UC4 gecikmesine ve lead time'a eklenir.
+                          # Jitter > L + max_chunk iken UC1 geç bir chunk'ın trigger'ını watermark'tan sonra yayabilir:
+                          # bu koşular payı --agenda-slack-ms ile verir (deney 2: jitter 5 s → 10 000), değer args'a yazılır.
   revision_debounce_s: 600 # daha önce eşleşmiş bir adayın eşi değişince REVISED satırı bu kadar beklenip tek satır
                           # yazılır (araya giren değişiklikler toplanır; scorer aynı rütbeli satırlar arasında
                           # zamana bakmadığı için birden çok REVISED satırı yanlış son durumu seçtirebiliyor)

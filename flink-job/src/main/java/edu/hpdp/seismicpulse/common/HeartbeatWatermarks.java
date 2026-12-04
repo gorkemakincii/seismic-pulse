@@ -18,7 +18,7 @@ import java.time.Duration;
  *
  * Bilinen uç durum: maxTs tekrar ve geç chunk'ların bitişlerini de sayar, UC1'in partition saati saymaz. Izgara
  * dışı, örtüşen bir geç chunk watermark'ı UC1 saatinin önüne geçirebilir; kurs chunker'ı böyle chunk üretmez
- * (chunk'lar örtüşmez) ve UC2 ajandası zaten watermark'ın agenda_slack_s gerisinde çalışır.
+ * (chunk'lar örtüşmez). Jitter'li koşularda UC2 ajandası watermark'ın --agenda-slack-ms gerisinde çalışır.
  *
  * withIdleness varsayılan olarak KAPALI (idleMs = 0). Her partition saniyede bir heartbeat
  * aldığı için gerekmez; açıldığında duvar saatine bağlıdır ve job producer'dan önce başlarsa
