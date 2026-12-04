@@ -11,6 +11,11 @@ uc1:                      # istasyon trigger'ları
   gap_reset_s: 1.0        # bundan uzun boşlukta filtre/STA/LTA sıfırlanır
   warmup_s: 30.0          # sıfırlamadan sonra sessiz kalma süresi
   health_minute_s: 60     # station_health dakikası
+  max_chunk_ms: 2000      # kaynak chunk'ları en fazla 2 s (spec §3.1)
+  dedup_horizon_s: 600    # tekrar kontrolü için tutulan başlangıçlar: son bırakılan chunk'tan bu kadar geriye
+                          # (referans kural sonsuza kadar tutar; state'i sınırlamak için, raporda belirtilir)
+  health_grace_s: 60      # dakika satırı, partition saati dakika sonu + L + max_chunk + bu süreyi geçince yazılır;
+                          # sonra gelen tekrar/geç chunk'lar aynı dakika için ek satır olarak yazılır (scorer toplar)
 
 uc2:                      # adaylar ve katalog eşleştirme
   assoc_window_s: 15.0    # trigger'lar arası en fazla süre

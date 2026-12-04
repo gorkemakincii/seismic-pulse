@@ -56,7 +56,7 @@ public final class Launcher {
                 .setDeserializer(new MsgDeserializer());
         if (cfg.bounded()) src.setBounded(OffsetsInitializer.offsets(end));
         DataStream<Msg> chunks = env.fromSource(src.build(),
-                HeartbeatWatermarks.strategy(cfg.latenessMs, cfg.idleMs), cfg.chunksTopic).uid("chunks-source");
+                HeartbeatWatermarks.strategy(Pipeline.watermarkLagMs(cfg, rules), cfg.idleMs), cfg.chunksTopic).uid("chunks-source");
 
         Pipeline.build(chunks, cfg, rules);
 

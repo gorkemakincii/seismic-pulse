@@ -108,6 +108,10 @@
     <resources>
       <resource><directory>${project.basedir}/../rules</directory><targetPath>rules</targetPath></resource>
       <resource><directory>${assets.dir}/contract/avro</directory><targetPath>contract</targetPath></resource>
+      <resource>
+        <directory>${assets.dir}/data</directory><targetPath>data</targetPath>
+        <includes><include>stations.csv</include></includes>
+      </resource>
     </resources>
     <plugins>
       <plugin>
