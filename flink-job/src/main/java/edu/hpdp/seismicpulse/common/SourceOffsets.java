@@ -40,7 +40,8 @@ public final class SourceOffsets {
             });
             Map<TopicPartition, ListOffsetsResult.ListOffsetsResultInfo> got = admin.listOffsets(spec).all().get();
             Map<TopicPartition, ListOffsetsResult.ListOffsetsResultInfo> end = admin.listOffsets(latest).all().get();
-            Map<TopicPartition, Long> out = new TreeMap<>((a, b) -> Integer.compare(a.partition(), b.partition()));
+            // HashMap: OffsetsInitializer.offsets() job grafiğiyle serileştirilir (lambda karşılaştırıcılı TreeMap olmaz).
+            Map<TopicPartition, Long> out = new HashMap<>();
             got.forEach((tp, info) -> out.put(tp, info.offset() >= 0 ? info.offset() : end.get(tp).offset()));
             return out;
         }
@@ -60,7 +61,8 @@ public final class SourceOffsets {
 
     private static Map<String, Long> byPartition(Map<TopicPartition, Long> m) {
         Map<String, Long> out = new LinkedHashMap<>();
-        m.forEach((tp, off) -> out.put(String.valueOf(tp.partition()), off));
+        new TreeMap<>(m.entrySet().stream().collect(java.util.stream.Collectors.toMap(e -> e.getKey().partition(),
+                Map.Entry::getValue))).forEach((p, off) -> out.put(String.valueOf(p), off));
         return out;
     }
 }
