@@ -98,6 +98,8 @@ public class Uc4Engine implements Serializable {
     public Long nextDeadline(Uc4Params p) {
         Long a = pending.values().stream().map(e -> e.firstTriggerMs + p.incompleteTimeoutMs()).min(Long::compare).orElse(null);
         Long b = featuresByTime.isEmpty() ? null : featuresByTime.firstKey() + p.featureRetentionMs();
-        return a == null ? b : b == null ? a : Math.min(a, b);
+        if (a == null) return b; // dikkat: iç içe ?: Long/long karışınca null'ı kutudan çıkarıp NPE verir
+        if (b == null) return a;
+        return Math.min(a, b);
     }
 }

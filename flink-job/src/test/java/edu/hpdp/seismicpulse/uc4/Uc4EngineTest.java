@@ -66,4 +66,14 @@ class Uc4EngineTest {
         for (int i = 0; i < 3; i++) g.onFeature(f(i, i == 1 ? 0.0 : 1e-5, 0.5), ST, P, (p, st, f, x) -> out.add(st));
         assertEquals(List.of("INCOMPLETE", "INVALID"), out);
     }
+
+    @Test
+    void nextDeadlineWithNothingPending() {
+        Uc4Engine e = new Uc4Engine();
+        assertEquals(null, e.nextDeadline(P));
+        e.onFeature(f(0, 1e-5, 0.5), ST, P, (p, st, f, x) -> {});
+        assertEquals(T + P.featureRetentionMs(), e.nextDeadline(P));
+        e.expire(Long.MAX_VALUE, P, (p, st, f, x) -> {});
+        assertEquals(null, e.nextDeadline(P));
+    }
 }
