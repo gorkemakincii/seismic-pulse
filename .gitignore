@@ -1,0 +1,20 @@
+# Sabit kurs paketi (zip + SHA256SUMS ile yeniden üretilir)
+course-assets-v1.zip
+course-assets-v1/
+# Ortam / build
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+flink-job/target/
+*.class
+.idea/
+.vscode/
+# Büyük veri ve geçici çıktılar
+cache/
+export/
+replay_log.jsonl
+results/**/raw/
+cache_prefetch.log
+# Kurs dokümanı (dağıtılmaz)
+Seismic_Pulse_Term_Project.pdf

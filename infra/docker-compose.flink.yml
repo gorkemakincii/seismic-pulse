@@ -1,0 +1,34 @@
+# Kursun compose dosyasına ek: Flink 2.2.1 JobManager + TaskManager.
+# Tek başına kullanılmaz; infra/compose.sh ile kursun dosyasıyla birlikte verilir.
+# DİKKAT: göreli yollar kursun compose dosyasının klasörüne (course-assets-v1/course-assets-v1/docker) göredir.
+x-flink: &flink
+  build: ../../../infra/flink
+  image: seismic-pulse/flink:2.2.1-hadoop3.4.1
+  platform: linux/amd64
+  environment:
+    FLINK_PROPERTIES: |
+      jobmanager.rpc.address: jobmanager
+      jobmanager.memory.process.size: 1600m
+      taskmanager.memory.process.size: 4096m
+      taskmanager.numberOfTaskSlots: 4
+      parallelism.default: 2
+      state.backend.type: hashmap
+      execution.checkpointing.dir: hdfs://namenode:8020/flink/checkpoints
+      execution.checkpointing.savepoint-dir: hdfs://namenode:8020/flink/savepoints
+      execution.checkpointing.num-retained: 3
+  volumes:
+    - ../../../flink-job/target:/opt/flink/usrlib:ro
+  depends_on: [kafka, namenode, datanode]
+
+services:
+  jobmanager:
+    <<: *flink
+    hostname: jobmanager
+    command: jobmanager
+    ports: ["${FLINK_UI_PORT:-8081}:8081"]
+
+  taskmanager:
+    <<: *flink
+    hostname: taskmanager
+    command: taskmanager
+    depends_on: [jobmanager]
