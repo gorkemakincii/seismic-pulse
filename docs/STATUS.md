@@ -11,7 +11,7 @@
 |---|---|---|---|
 | 0 — Kurulum + spike | 3–6 Ara | ✅ Bitti (2 küçük eksik, §3) | `results/spike-dev-2026-12-04/` |
 | 1 — Ortak altyapı | 7–8 Ara | ✅ Bitti (erken) | `results/faz1-dev-2026-12-04/` |
-| 2 — UC1 istasyon trigger'ları | 9–12 Ara | ✅ Bitti (erken) | `results/faz2-dev-2026-12-04/` |
+| 2 — UC1 istasyon trigger'ları | 9–12 Ara | ✅ Kod + Dev tier (resmi sonuç tam tier'de) | `results/faz2-dev-2026-12-04/` |
 | 3 — UC2 adaylar + eşleştirme | 13–15 Ara | ✅ Kod + Dev tier (resmi sonuç tam tier'de) | `results/faz3-dev-2026-12-04/` |
 | İnceleme 1 (Faz 0–3) | — | ✅ Bulgular düzeltildi | `results/review-fixes-2026-12-04/` |
 | 4 — UC3 bölge profilleri + tahmin | 16–18 Ara | ✅ Bitti; mevcut kodla tekrar koşulmalı (S4) | `results/faz4-dev-2026-12-04/` |
