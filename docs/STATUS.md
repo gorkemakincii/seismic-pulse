@@ -12,11 +12,11 @@
 | 0 — Kurulum + spike | 3–6 Ara | ✅ Bitti (2 küçük eksik, §3) | `results/spike-dev-2026-12-04/` |
 | 1 — Ortak altyapı | 7–8 Ara | ✅ Bitti (erken) | `results/faz1-dev-2026-12-04/` |
 | 2 — UC1 istasyon trigger'ları | 9–12 Ara | ✅ Bitti (erken) | `results/faz2-dev-2026-12-04/` |
-| 3 — UC2 adaylar + eşleştirme | 13–15 Ara | ✅ Bitti (erken) | `results/faz3-dev-2026-12-04/` |
+| 3 — UC2 adaylar + eşleştirme | 13–15 Ara | ✅ Kod + Dev tier (resmi sonuç tam tier'de) | `results/faz3-dev-2026-12-04/` |
 | İnceleme 1 (Faz 0–3) | — | ✅ Bulgular düzeltildi | `results/review-fixes-2026-12-04/` |
-| 4 — UC3 bölge profilleri + tahmin | 16–18 Ara | ✅ Bitti (erken) | `results/faz4-dev-2026-12-04/` |
+| 4 — UC3 bölge profilleri + tahmin | 16–18 Ara | ✅ Bitti; mevcut kodla tekrar koşulmalı (S4) | `results/faz4-dev-2026-12-04/` |
 | İnceleme 2 (Faz 0–4, ayrı ajan) | — | ✅ Kritik bulgu yok; düzeltmeler `206696f` | §3 "İnceleme 2" |
-| 5 — UC4 erken büyüklük + ML platformu | 19–21 Ara | ✅ Bitti (erken); gecikme/lead time Faz 6'ya | `results/faz5-dev-2026-12-04/` |
+| 5 — UC4 erken büyüklük + ML platformu | 19–21 Ara | ✅ Kod + Dev tier; eksikler S1–S6 | `results/faz5-dev-2026-12-04/` |
 | 6 — Tam veri + 5 deney | 22–26 Ara | ⏳ Sıradaki | — |
 | 7 — Rapor, paket, demo | 27–29 Ara | ☐ | — |
 
@@ -43,6 +43,24 @@
 | Testler | `mvn test` (39 test) | Spike, kurs test vektörleri, kurallar + sözleşme, sink'ler, UC1 fixture'ları (10 vaka × saf + Flink), health boşlukları, P penceresi, UC2 motoru (8), UC3 (4), model skorlama, gecikmeli etiket join'i (2), UC4 motoru (3) |
 
 ## 3. Eksikler — spec'e göre kontrol listesi
+
+### Spec denetimi (Faz 0–5, ROADMAP'e değil doğrudan PDF'e göre; 4 Ara)
+Önemli: spec "Dev tier (develop here; **results on the full tier**)" diyor. UC1, UC2, UC4'ün kabul sayılarının hepsi
+şu an Dev tier'den; resmi sonuçlar henüz yok. "✅ Bitti" = kod + Dev tier doğrulaması.
+
+| # | Spec | Durum | Öneri |
+|---|---|---|---|
+| S1 | §5 "live run … writing Avro **and Kafka topics**"; §3 diyagramı: seis.triggers, seis.candidates, seis.catalog.events, seis.predictions | ❌ Kafka çıktısı yok (yalnız HDFS). Alarm, dosya checkpoint'te kapanınca (60 s) görünür; `emitted_wall_ms` yayın anı değil. Demo'da "triggers and candidates arriving" için de lazım | Live modda KafkaSink: seis.triggers, seis.candidates, seis.predictions (AT_LEAST_ONCE, düşük gecikme; garanti deney 4'te tartışılır) |
+| S2 | §5.6 "every run writes one row to experiment_runs"; §7 "every row carries a run_id"; §4.5 eğitim bir bounded job | ❌ Python eğitimlerinin run_id'si ve experiment_runs satırı yok; training_sets / model_registry'de `run_id` kolonu yok (source_run_id / training_run_id var) | Eğitim run_id'si (run_kind = train), aynı şemayla experiment_runs satırı, iki tabloya run_id |
+| S3 | §4.5 training sets + registry (iki model) | ❌ forecast_m3_7d v1 kaydı yok | Özellik koşusunu tekrarla, kaydet (model JSON sha256 aynı kalmalı) |
+| S4 | §2.3 "fixed": UC3 warm-up 2019-06-04 | ⚠ Sapma: `uc3.warmup_from` 2018-07-04. Ayrıca Faz 4 kanıtları (`uc3-live-2`) eski ayarla (2019-06-04) üretildi; `206696f` (warm-up + live slot_start BIGINT) sonrası UC3 hiç koşulmadı | Karar: resmi koşular spec'teki 2019-06-04 ile, 1 yıl `--catalog-start` ile ek varyant (etkisi ölçülür) — ya da sapma korunur. Her iki durumda UC3 live + bounded + scorer tekrar |
+| S5 | UC4 kabul: "MAE on 2018"; §8.3 resmi metrikler kurs scorer'ından | ⚠ 2018 MAE yalnız Python doğrulama bölmesinden (28 satır, P pick süzgeçli) | Eğitim topic'inin 2018 kısmını katalog + model v1 ile bounded koş → scorer `--start 2018 --end 2019` (MAE, hits/misses) |
+| S6 | UC4 "report excluded events by magnitude and station" | ⚠ Kısmi (neden sayıları, kaçan olaylar büyüklüğe göre, P uyuşmazlığı istasyona göre) | Olay bazında tablo: büyüklük × neden, istasyon |
+| S7 | §3.2 iki producer aynı `--wall-zero` ile adımlı; §3.3 replay set proje boyunca Kafka'da | ⚠ Dev koşularında katalog `--speed max`, topic'ler her koşuda silinip yeniden basılıyor | Tek `seis.catalog.feed`: `--start 2000-01-01 --align-at 2019-07-04 --pace-until 2019-07-18` (geçmiş hızlı, 14 gün adımlı); 14 günlük kanonik waveform topic'i bir kez basılıp saklanır; deney koşuları (speed 1, jitter 5) ayrı topic'lerde |
+| S8 | §3.3 "measure on the Dev tier first" | ✅ (4 Ara) | Dev tier günü Kafka'da 188,6 MB (5 istasyon) → tam set ≈ 21 GB (spec ~19 GB); katalog topic'i 196 MB |
+| S9 | UC4 bütçesi "3 s window, up to 2 s chunking, L, processing" | ⚠ Risk: PRELIMINARY, UC2 ajandası watermark − 10 s ve watermark L + 2 s geride olduğu için en erken ilk trigger'lar + L + 12 s'de; "processing" ~10 s, lead time'ı ~10 s kısaltır | `--speed 1` öncesi kısa ölçüm; jitter ≤ L koşularında ajanda payını küçültme seçeneği |
+| S10 | §6 "heartbeats plus your engine's setting (withIdleness)" | Rapor notu: withIdleness kapalı (live = bounded'ı bozuyordu), her partition saniyede heartbeat alıyor | Raporda gerekçe |
+| S11 | §8.2 zip: "Avro schemas", "cluster and topic setup" | ⚠ Ek tabloların şemaları yalnız Java'da; topic kurulum scripti yok (producer'lar kuruyor) | `.avsc` dosyaları (testle Java'yla eşit tutulur) + `infra/topics.sh` |
 
 ### Hocaya sorulacaklar
 - [ ] Kurs chunker'ı (`seismohelpers.miniseed_to_chunks`) 8 ms ızgara kayması yüzünden 2 s yerine 199 + 1 örneklik chunk
