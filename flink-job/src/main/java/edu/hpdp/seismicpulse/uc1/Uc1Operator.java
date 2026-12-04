@@ -57,7 +57,6 @@ public class Uc1Operator extends KeyedProcessFunction<Integer, Msg, TriggerEvent
             // Bounded girdinin sonunda MAX watermark gelir: referanstaki release(inf).
             ctx.timerService().registerEventTimeTimer(Long.MAX_VALUE);
         }
-        m.arrivalWallMs = System.currentTimeMillis();
         wm.update(Uc1.onMessage(m, clock, st, seed -> stations.get(seed).sensitivity(), params, outputs(ctx, out)));
         state.update(st);
     }
