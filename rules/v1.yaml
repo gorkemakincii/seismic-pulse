@@ -43,7 +43,10 @@ uc3:                      # bölge profilleri ve tahmin
   hours_since_cap: 8760
   horizon_days: 7
   label_cutoff_days: 14
-  live_from: "2019-07-04T00:00:00Z"   # öncesi is_warmup
+  feature_version: f1     # features/f1/cell_rates.csv (fault_km, λ, haftalık ortalama; 2000–2017)
+  rate_ratio_floor: 0.01  # rate_ratio_7d = n_7d / max(haftalık ortalama, bu) (hiç olay görmemiş hücreler)
+  event_retention_days: 400 # son sürüm haritasında tutulan olaylar (revizyonlar ≤ 7 gün, hours_since_m3 ≤ 1 yıl)
+  live_from: "2019-07-04T00:00:00Z"   # öncesi is_warmup (--uc3-live-from ile değişir: geçmiş koşularında)
   warmup_from: "2019-06-04T00:00:00Z" # live koşunun katalogdan okumaya başladığı an
 
 uc4:                      # erken büyüklük

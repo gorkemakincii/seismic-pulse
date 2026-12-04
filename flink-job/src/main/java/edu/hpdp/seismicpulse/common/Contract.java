@@ -30,14 +30,52 @@ public final class Contract {
     public static final List<String> AVRO_TABLES = List.of(TRIGGERS, CANDIDATES, STATION_HEALTH, PREDICTIONS);
     /** Kendi tablomuz (sözleşme dışı): UC1'in too-late yan çıkışı (spec §4 UC1, deney 2). */
     public static final String LATE_CHUNKS = "late_chunks_avro";
-    static final Map<String, Schema> OWN = Map.of(LATE_CHUNKS, org.apache.avro.SchemaBuilder.record(LATE_CHUNKS)
-            .namespace("edu.hpdp.seismicpulse").fields()
-            .requiredString("run_id")
-            .requiredString("seed_id")
-            .requiredLong("start_event_ms")
-            .requiredLong("end_event_ms")
-            .requiredInt("partition")
-            .endRecord());
+    /** Sözleşme tablosu (Parquet + TIMESTAMP slot_start; kursta Avro şeması yok): live'da Avro, bounded'da Parquet. */
+    public static final String REGION_PROFILES = "region_profiles_pq";
+    /** Ortak ML platformu (spec §4.5): model_name kolonlu etiket ve değerlendirme tabloları. */
+    public static final String LABELS = "labels_avro", EVALUATION = "evaluation_avro";
+    static final Schema TS_MILLIS = LogicalTypes.timestampMillis().addToSchema(Schema.create(Schema.Type.LONG));
+    static final Map<String, Schema> OWN = Map.of(
+            LATE_CHUNKS, org.apache.avro.SchemaBuilder.record(LATE_CHUNKS).namespace("edu.hpdp.seismicpulse").fields()
+                    .requiredString("run_id")
+                    .requiredString("seed_id")
+                    .requiredLong("start_event_ms")
+                    .requiredLong("end_event_ms")
+                    .requiredInt("partition")
+                    .endRecord(),
+            REGION_PROFILES, org.apache.avro.SchemaBuilder.record(REGION_PROFILES).namespace("edu.hpdp.seismic").fields()
+                    .requiredString("run_id")
+                    .requiredString("region_cell")
+                    .name("slot_start").type(TS_MILLIS).noDefault()
+                    .requiredInt("n_1d").requiredInt("n_7d").requiredInt("n_30d").requiredInt("n_m3_30d")
+                    .requiredDouble("max_mag_7d").requiredDouble("hours_since_m3").requiredDouble("rate_ratio_7d")
+                    .requiredDouble("fault_km")
+                    .requiredBoolean("is_warmup")          // ek kolon
+                    .requiredString("feature_version")     // ek kolon
+                    .endRecord(),
+            LABELS, org.apache.avro.SchemaBuilder.record(LABELS).namespace("edu.hpdp.seismicpulse").fields()
+                    .requiredString("run_id")
+                    .requiredString("model_name")
+                    .requiredString("entity_id")
+                    .requiredLong("event_ms")
+                    .requiredInt("label")
+                    .requiredString("label_status")        // DECIDED (öncesi PENDING_LABEL: satır yok)
+                    .requiredLong("label_cutoff_ms")
+                    .requiredLong("decided_event_ms")
+                    .endRecord(),
+            EVALUATION, org.apache.avro.SchemaBuilder.record(EVALUATION).namespace("edu.hpdp.seismicpulse").fields()
+                    .requiredString("run_id")
+                    .requiredString("model_name")
+                    .requiredString("model_version")
+                    .requiredString("entity_id")
+                    .requiredLong("event_ms")
+                    .requiredDouble("prediction")
+                    .optionalDouble("baseline")
+                    .requiredInt("label")
+                    .requiredDouble("sq_err")
+                    .optionalDouble("sq_err_baseline")
+                    .requiredBoolean("is_warmup")
+                    .endRecord());
 
     private static final Map<String, Schema> AVRO = new ConcurrentHashMap<>();
     private static final Map<String, Schema> PARQUET = new ConcurrentHashMap<>();

@@ -22,6 +22,9 @@ import java.util.stream.Collectors;
  *                            bounded'da job başlarken kaydedilen son offset'ler
  * --bootstrap kafka:19092    --chunks-topic seis.waveform.chunks   --catalog-topic seis.catalog.feed
  * --catalog-start ISO        katalog başlangıcı (varsayılan rules uc3.warmup_from = 2019-06-04; UC2/UC3)
+ * --catalog-end ISO          katalog sonu (bounded; varsayılan job başlarken topic'te olan her şey)
+ * --uc3-live-from ISO        bu andan önceki UC3 slotları is_warmup (varsayılan rules uc3.live_from = 2019-07-04)
+ * --model-versions forecast_m3_7d=v1   skorlanacak modeller (jar'daki models/&lt;ad&gt;/&lt;sürüm&gt;.json)
  * --out hdfs://namenode:8020/seismic   tablolar OUT/&lt;live|bounded&gt;/&lt;tablo&gt;/ altına (kursun DDL düzeni)
  * --checkpoint-ms 60000      --idle-ms 0 (kapalı)
  * --resume                   checkpoint'ten devam (infra/flink-run.sh -s &lt;chk&gt; ...): run_id aynı kalır
@@ -35,7 +38,7 @@ public final class RunConfig implements Serializable {
     public final String mode, runId, ruleVersion, bootstrap, chunksTopic, catalogTopic, out, group;
     public final Set<Integer> ucs;
     public final long latenessMs, checkpointMs, idleMs;
-    public final Long startMs, endMs, replayOffsetMs, catalogStartMs;
+    public final Long startMs, endMs, replayOffsetMs, catalogStartMs, catalogEndMs, uc3LiveFromMs;
     public final String codeCommit, replaySpeed, assetsVersion, featureVersion, modelVersions;
     public final Map<String, String> raw;
     /** Checkpoint/savepoint'ten devam (flink run -s): run_id zaten var, experiment_runs satırına dokunulmaz. */
@@ -55,6 +58,8 @@ public final class RunConfig implements Serializable {
         startMs = time(a.get("start"));
         endMs = time(a.get("end"));
         catalogStartMs = time(a.get("catalog-start"));
+        catalogEndMs = time(a.get("catalog-end"));
+        uc3LiveFromMs = time(a.get("uc3-live-from"));
         bootstrap = a.getOrDefault("bootstrap", "kafka:19092");
         chunksTopic = a.getOrDefault("chunks-topic", "seis.waveform.chunks");
         catalogTopic = a.getOrDefault("catalog-topic", "seis.catalog.feed");
@@ -64,7 +69,7 @@ public final class RunConfig implements Serializable {
         replaySpeed = a.get("replay-speed");
         replayOffsetMs = a.containsKey("replay-offset-ms") ? Long.parseLong(a.get("replay-offset-ms")) : null;
         assetsVersion = a.getOrDefault("assets-version", "course-assets-v1");
-        featureVersion = a.getOrDefault("feature-version", "");
+        featureVersion = a.getOrDefault("feature-version", "f1");
         modelVersions = a.getOrDefault("model-versions", "");
         resume = Boolean.parseBoolean(a.getOrDefault("resume", "false"));
     }

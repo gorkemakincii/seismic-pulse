@@ -12,6 +12,9 @@ import edu.hpdp.seismicpulse.uc1.Uc1Params;
 import edu.hpdp.seismicpulse.uc2.CatalogMsg;
 import edu.hpdp.seismicpulse.uc2.Uc2Operator;
 import edu.hpdp.seismicpulse.uc2.Uc2Params;
+import edu.hpdp.seismicpulse.ml.Model;
+import edu.hpdp.seismicpulse.uc3.Uc3Operator;
+import edu.hpdp.seismicpulse.uc3.Uc3Params;
 import org.apache.avro.generic.GenericRecord;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
@@ -40,13 +43,14 @@ public final class Pipeline {
 
     public static void build(DataStream<Msg> chunks, DataStream<CatalogMsg> catalog, RunConfig cfg, Rules rules) {
         for (int uc : cfg.ucs) {
-            if (uc > 2) throw new UnsupportedOperationException("UC" + uc + " henüz uygulanmadı (bkz. docs/STATUS.md)");
+            if (uc > 3) throw new UnsupportedOperationException("UC" + uc + " henüz uygulanmadı (bkz. docs/STATUS.md)");
         }
+        if (cfg.ucs.contains(3)) uc3(catalog, cfg, rules);
         if (cfg.ucs.contains(2) && !cfg.ucs.contains(1)) throw new IllegalArgumentException("UC2, UC1'in trigger'larını kullanır: --uc 1,2");
         if (cfg.ucs.contains(1)) {
             DataStream<TriggerEvent> triggers = uc1(chunks, cfg, rules);
             if (cfg.ucs.contains(2)) uc2(triggers, catalog, cfg, rules);
-        } else {
+        } else if (chunks != null) {
             // Altyapı koşusu: veri okunur, partition saati işler, çıktı yok.
             SingleOutputStreamOperator<Msg> onTime = partitionClock(chunks, cfg.latenessMs);
             onTime.sinkTo(new DiscardingSink<>()).name("no-uc").uid("no-uc");
@@ -87,6 +91,24 @@ public final class Pipeline {
                 .name("uc2-candidates").uid("uc2-candidates").setParallelism(1).setMaxParallelism(1);
         ContractSink.write(rows, cfg, Contract.CANDIDATES, "rule_version=" + rules.version, "first_trigger_event_ms");
         return rows;
+    }
+
+    /** UC3: bölge profilleri, tahmin, etiket, değerlendirme (yalnız katalog; tek anahtar, sıra = topic sırası). */
+    public static void uc3(DataStream<CatalogMsg> catalog, RunConfig cfg, Rules rules) {
+        String mv = Model.versionFor(cfg.modelVersions, Uc3Operator.MODEL_NAME);
+        SingleOutputStreamOperator<GenericRecord> profiles = catalog.keyBy(m -> 0)
+                .process(new Uc3Operator(Uc3Params.of(rules, cfg.uc3LiveFromMs), cfg.runId, mv))
+                .returns(Contract.typeInfo(Contract.REGION_PROFILES))
+                .name("uc3-regions").uid("uc3-regions").setParallelism(1).setMaxParallelism(1);
+        ContractSink.write(profiles, cfg, Contract.REGION_PROFILES, "rule_version=" + rules.version, "slot_start");
+        if (mv != null) {
+            String model = "model_name=" + Uc3Operator.MODEL_NAME;
+            ContractSink.write(profiles.getSideOutput(Uc3Operator.PREDICTIONS), cfg, Contract.PREDICTIONS,
+                    model + "/model_version=" + mv, "event_ms");
+            ContractSink.write(profiles.getSideOutput(Uc3Operator.LABELS), cfg, Contract.LABELS, model, "event_ms");
+            ContractSink.write(profiles.getSideOutput(Uc3Operator.EVALUATION), cfg, Contract.EVALUATION,
+                    model + "/model_version=" + mv, "event_ms");
+        }
     }
 
     /** Heartbeat'ler burada tüketilir; "too late" kararı partition'ın kendi saatine göre verilir (UC1'siz koşular). */

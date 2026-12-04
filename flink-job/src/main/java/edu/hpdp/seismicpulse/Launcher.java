@@ -36,6 +36,11 @@ import java.util.TreeMap;
 public final class Launcher {
     private Launcher() {}
 
+    /** Katalog başlangıcı: --catalog-start ya da rules uc3.warmup_from (2019-06-04, spec §3.2). */
+    static long catalogStart(RunConfig cfg, Rules rules) {
+        return cfg.catalogStartMs != null ? cfg.catalogStartMs : Instant.parse(rules.s("uc3.warmup_from")).toEpochMilli();
+    }
+
     public static void main(String[] argv) throws Exception {
         RunConfig cfg = RunConfig.parse(argv);
         Rules rules = Rules.load(cfg.ruleVersion);
@@ -48,17 +53,22 @@ public final class Launcher {
         // Kafka timestamp'i chunk başlangıcı, ama chunk bitişinde (+ jitter) ve o anki heartbeat'ten sonra gönderilir:
         // offset'ler pay bırakılarak çözülür, aralık job içinde start_event_ms'e göre süzülür (Pipeline.inWindow).
         long pad = rules.l("uc1.max_chunk_ms") + Math.round(rules.d("uc2.agenda_slack_s") * 1000);
-        starts.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic,
-                cfg.startMs == null ? null : cfg.startMs - pad, false));
-        if (ends != null) ends.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic,
-                cfg.endMs == null ? null : cfg.endMs + pad, true));
+        // UC3 yalnız katalogla çalışır: --uc 3 tek başınaysa waveform topic'i hiç okunmaz.
+        boolean needChunks = cfg.ucs.isEmpty() || cfg.ucs.contains(1) || cfg.ucs.contains(2) || cfg.ucs.contains(4);
+        if (needChunks) {
+            starts.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic,
+                    cfg.startMs == null ? null : cfg.startMs - pad, false));
+            if (ends != null) ends.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic,
+                    cfg.endMs == null ? null : cfg.endMs + pad, true));
+        }
         boolean catalog = cfg.ucs.contains(2) || cfg.ucs.contains(3);
         if (catalog) {
             // Katalog live'da da bounded'da da aynı yerden başlar (spec §3.2: 2019-06-04, UC3 warm-up); bounded'da
             // son offset, job başlarken topic'te olan her şey (revizyonlar chunk aralığından sonra da gelir).
-            Long catStart = cfg.catalogStartMs != null ? cfg.catalogStartMs : Instant.parse(rules.s("uc3.warmup_from")).toEpochMilli();
-            starts.put(cfg.catalogTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.catalogTopic, catStart, false));
-            if (ends != null) ends.put(cfg.catalogTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.catalogTopic, null, true));
+            // Offset araması optimizasyon; doğruluk job içindeki available_at süzgecinden gelir (topic başlangıç
+            // anında o zamana henüz ulaşmamışsa arama "latest" döner, sonra yazılan eski kayıtları süzgeç atar).
+            starts.put(cfg.catalogTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.catalogTopic, catalogStart(cfg, rules), false));
+            if (ends != null) ends.put(cfg.catalogTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.catalogTopic, cfg.catalogEndMs, true));
         }
         String offsets = SourceOffsets.json(starts, ends);
 
@@ -69,15 +79,19 @@ public final class Launcher {
         env.getCheckpointConfig().setExternalizedCheckpointRetention(
                 org.apache.flink.configuration.ExternalizedCheckpointRetention.RETAIN_ON_CANCELLATION);
 
-        KafkaSourceBuilder<Msg> src = KafkaSource.<Msg>builder()
-                .setBootstrapServers(cfg.bootstrap)
-                .setTopics(cfg.chunksTopic)
-                .setGroupId(cfg.group)
-                .setStartingOffsets(OffsetsInitializer.offsets(starts.get(cfg.chunksTopic)))
-                .setDeserializer(new MsgDeserializer());
-        if (cfg.bounded()) src.setBounded(OffsetsInitializer.offsets(ends.get(cfg.chunksTopic)));
-        DataStream<Msg> chunks = env.fromSource(src.build(),
-                HeartbeatWatermarks.strategy(Pipeline.watermarkLagMs(cfg, rules), cfg.idleMs), cfg.chunksTopic).uid("chunks-source");
+        DataStream<Msg> chunks = null;
+        if (needChunks) {
+            KafkaSourceBuilder<Msg> src = KafkaSource.<Msg>builder()
+                    .setBootstrapServers(cfg.bootstrap)
+                    .setTopics(cfg.chunksTopic)
+                    .setGroupId(cfg.group)
+                    .setStartingOffsets(OffsetsInitializer.offsets(starts.get(cfg.chunksTopic)))
+                    .setDeserializer(new MsgDeserializer());
+            if (cfg.bounded()) src.setBounded(OffsetsInitializer.offsets(ends.get(cfg.chunksTopic)));
+            chunks = Pipeline.inWindow(env.fromSource(src.build(),
+                    HeartbeatWatermarks.strategy(Pipeline.watermarkLagMs(cfg, rules), cfg.idleMs), cfg.chunksTopic)
+                    .uid("chunks-source"), cfg);
+        }
 
         DataStream<CatalogMsg> catalogStream = null;
         if (catalog) {
@@ -91,11 +105,13 @@ public final class Launcher {
             // Tek partition, available_at sırasıyla yazılır: watermark = görülen en büyük zaman − 1.
             // Paralellik 1: topic tek partition'lı. Split almayan bir alt görev live'da watermark yaymaz ve
             // UC2'nin iki girdili watermark'ını (minimum) sonsuza dek tutar (Faz 3'te ölçüldü: live'da 0 aday).
+            long lo = catalogStart(cfg, rules), hi = cfg.catalogEndMs == null ? Long.MAX_VALUE : cfg.catalogEndMs;
             catalogStream = env.fromSource(cs.build(), WatermarkStrategy.<CatalogMsg>forMonotonousTimestamps()
-                    .withTimestampAssigner((m, ts) -> m.timeMs), cfg.catalogTopic).uid("catalog-source").setParallelism(1);
+                    .withTimestampAssigner((m, ts) -> m.timeMs), cfg.catalogTopic).uid("catalog-source").setParallelism(1)
+                    .filter(m -> m.timeMs >= lo && m.timeMs < hi).name("catalog-window").uid("catalog-window").setParallelism(1);
         }
 
-        Pipeline.build(Pipeline.inWindow(chunks, cfg), catalogStream, cfg, rules);
+        Pipeline.build(chunks, catalogStream, cfg, rules);
 
         long startMs = System.currentTimeMillis();
         // Satır job'dan önce yazılır: yarıda kalan bir koşunun run_id'si bir daha kullanılamaz (çift sayım olmaz).

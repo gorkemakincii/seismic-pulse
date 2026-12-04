@@ -107,6 +107,11 @@
     <!-- Kurallar ve kursun contract şemaları jar'a gömülür: job, repo dosyalarına değil kendi sınıf yoluna bakar. -->
     <resources>
       <resource><directory>${project.basedir}/../rules</directory><targetPath>rules</targetPath></resource>
+      <resource><directory>${project.basedir}/../features</directory><targetPath>features</targetPath></resource>
+      <resource>
+        <directory>${project.basedir}/../models</directory><targetPath>models</targetPath>
+        <includes><include>**/*.json</include></includes>
+      </resource>
       <resource><directory>${assets.dir}/contract/avro</directory><targetPath>contract</targetPath></resource>
       <resource>
         <directory>${assets.dir}/data</directory><targetPath>data</targetPath>
