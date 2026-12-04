@@ -145,6 +145,9 @@ Her faz: hedef → işler → **bitti kriteri**. Her fazı ayrı bir Claude Code
 - Ortak ML tabloları: training_sets, model_registry, predictions, labels, evaluation (model_name kolonu).
 - İki `--speed 1` latency penceresi (spec §2.3): 2019-07-04 17:00–18:00 (M6.4) ve 2019-07-06 02:45–03:45 (M7.1), her biri 1 saat gerçek zaman.
 - **Bitti:** MAE 2018 + 2019, hit/miss/false alarm, latency p50/p95, şehir başına lead time + kör bölge, L=1 s/5 s latency bütçesi (3 s pencere + ≤2 s chunk + L + işlem), modelin büyük depremleri küçümseyip küçümsemediği (M6.4/M7.1).
+- **Durum (4 Ara):** bitti → `results/faz5-dev-2026-12-04/` (427 eğitim satırı; MAE val 2018 0,242, Dev tier 07-06 0,443;
+  hits/misses/false alarms 12/60/6; M7.1 → M̂ 4,72, küçümseme; training_sets + model_registry Hive'da; UC1–UC4 live = bounded).
+  `--speed 1` pencereleri (gecikme, lead time, kör bölge, bütçe) tam tier ile Faz 6'ya; bütçeye UC2 ajanda payı (10 s) ayrı kalem.
 
 ### Faz 6 — Tam veri ve deneyler (22–26 Ara)
 1. Reconciliation: 14 gün live (`--speed max`) → bounded; deterministik anahtarlarla diff scripti, her farkın sınıflandırılması.
@@ -154,6 +157,8 @@ Her faz: hedef → işler → **bitti kriteri**. Her fazı ayrı bir Claude Code
 3. v2: on-threshold 3.5 + bir modelin v2'si (yeni, default'lu alan); yeni consumer group ile en baştan; Hive'da v1/v2 karşılaştırma; Avro schema evolution; switch/rollback anlatımı.
 4. Fault tolerance: M7.1 saatinde job'ı öldür → checkpoint'ten devam; Hive ile kayıp/tekrar yok kanıtı; garanti adı (exactly-once: checkpoint + FileSink commit + Kafka transactional); recovery süresi.
 5. Performans: parallelism 1/2/4 throughput; latency; Avro vs Parquet byte ve sorgu süresi.
+- Ön adımlar (Faz 5'ten): iki `--speed 1` penceresi (UC4 gecikme/lead time); live katalog için canlı adımlı `seis.catalog.feed`
+  + eğitim/bounded tarih için `seis.catalog.history` (STATUS §4); UC3 v1'in training_sets/model_registry kaydı.
 - **Bitti:** her deney için run_id + tablo/grafik + scorer çıktısı.
 
 ### Faz 7 — Rapor, paket, demo (27–29 Ara) · 30 Ara teslim

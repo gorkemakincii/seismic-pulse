@@ -33,19 +33,27 @@ TABLES = {
     "candidates_avro": (("candidate_id", "state", "state_event_ms"), None, "state_event_ms"),
     # UC3 (yalnız katalog; slot başına 140 hücre)
     "region_profiles_pq": (("region_cell", "slot_start"), "region_cell", "slot_start"),
-    "predictions_avro": (("entity_id", "event_ms"), "entity_id", "event_ms"),
-    "labels_avro": (("entity_id", "event_ms"), "entity_id", "event_ms"),
-    "evaluation_avro": (("entity_id", "event_ms"), "entity_id", "event_ms"),
+    # Ortak ML tabloları: model partition dizininden (__model). Kanal: UC3'te hücre (her slotta her hücre satır alır),
+    # UC4'te tek bir küresel ufuk (aday kimlikleri kanal değildir).
+    "predictions_avro": (("__model", "entity_id", "event_ms"), "MODEL_ENTITY", "event_ms"),
+    "labels_avro": (("__model", "entity_id", "event_ms", "label_version"), "MODEL_ENTITY", "decided_event_ms"),
+    "evaluation_avro": (("__model", "model_version", "entity_id", "event_ms", "label_version"), "MODEL_ENTITY", "event_ms"),
+    "uc4_features_avro": (("candidate_id", "event_ms"), None, "event_ms"),
 }
 UC1_UC2 = "triggers_avro,station_health_avro,candidates_avro"
 UC3 = "region_profiles_pq,predictions_avro,labels_avro,evaluation_avro"
+UC4 = "triggers_avro,station_health_avro,candidates_avro,uc4_features_avro,predictions_avro,labels_avro,evaluation_avro"
 FLOAT_TOL = 1e-9
 
 
 def ignored(field):
     # duvar saati alanları, Parquet TIMESTAMP ikizleri ve partition'dan gelen kolonlar karşılaştırılmaz
-    return field.endswith("_wall_ms") or field.endswith("_ts") or field in ("run_id", "rule_version", "dt",
-                                                                         "model_name", "model_version")
+    return field.endswith("_wall_ms") or field.endswith("_ts") or field.startswith("__") or field in (
+        "run_id", "rule_version", "dt", "model_name", "model_version")
+
+
+def parts(path):
+    return dict(seg.split("=", 1) for seg in path.split(os.sep) if "=" in seg)
 
 
 def read(root, mode, table, run_id):
@@ -56,12 +64,13 @@ def read(root, mode, table, run_id):
             continue
         from fastavro import reader
         with open(path, "rb") as f:
-            rows += [r for r in reader(f) if r["run_id"] == run_id]
+            rows += [dict(r, __model=parts(path).get("model_name")) for r in reader(f) if r["run_id"] == run_id]
     for path in glob.glob(os.path.join(base, "**", "*.parquet"), recursive=True):
         if os.path.basename(path).startswith("."):
             continue
         import pyarrow.parquet as pq
-        rows += [r for r in pq.read_table(path).to_pylist() if r["run_id"] == run_id]
+        rows += [dict(r, __model=parts(path).get("model_name")) for r in pq.read_table(path).to_pylist()
+                 if r["run_id"] == run_id]
     import datetime as _dt
     for r in rows:  # Parquet TIMESTAMP (ör. slot_start) → epoch ms: live Avro'daki BIGINT ile aynı anahtar
         for k, v in r.items():
@@ -72,7 +81,7 @@ def read(root, mode, table, run_id):
 
 def norm(v):
     if isinstance(v, float):
-        return round(v, 9)
+        return "NaN" if v != v else round(v, 9)
     if isinstance(v, list):
         # pyarrow, Parquet map'ini (anahtar, değer) listesi olarak verir; Avro sözlük olarak: sırasız karşılaştır
         if v and all(isinstance(x, tuple) and len(x) == 2 and isinstance(x[0], str) for x in v):
@@ -93,16 +102,24 @@ def compare(live_rows, bounded_rows, key, chan, tfield, progress=None):
     max(son live satırı, progress) sonrası olabilir; daha önceki eksik satır "açıklanamayan" sayılır."""
     # Aynı anahtar birden çok kez olabilir (station_health'in ek düzeltme satırları): çoklu küme olarak karşılaştır.
     L, B = collections.defaultdict(list), collections.defaultdict(list)
+    T = {}  # anahtar → zaman alanı (anahtarda olmayabilir, ör. etiketlerde decided_event_ms)
     for r in live_rows:
-        L[tuple(r[k] for k in key)].append(values(r, key))
+        k = tuple(r[x] for x in key)
+        L[k].append(values(r, key))
+        T[k] = r[tfield]
     for r in bounded_rows:
-        B[tuple(r[k] for k in key)].append(values(r, key))
+        k = tuple(r[x] for x in key)
+        B[k].append(values(r, key))
+        T.setdefault(k, r[tfield])
     def chan_of(k):
+        if chan == "MODEL_ENTITY":
+            m = k[key.index("__model")]
+            return (m, k[key.index("entity_id")] if m == "forecast_m3_7d" else "*")
         return k[key.index(chan)] if chan else "*"
 
     last_live = {}
     for k in L:
-        c, t = chan_of(k), k[key.index(tfield)]
+        c, t = chan_of(k), T[k]
         last_live[c] = max(last_live.get(c, t), t)
     for c, t in (progress or {}).items():
         last_live[c] = max(last_live.get(c, t), t)
@@ -117,12 +134,12 @@ def compare(live_rows, bounded_rows, key, chan, tfield, progress=None):
         elif k in L:
             out["only_live"].append(k)
         else:
-            c, t = chan_of(k), k[key.index(tfield)]
+            c, t = chan_of(k), T[k]
             if c not in last_live:
                 out["only_bounded_missing_channel"].append(k)
             else:
                 (out["only_bounded_tail"] if t > last_live[c] else out["only_bounded_unexplained"]).append(k)
-    spans = [k[key.index(tfield)] - last_live[chan_of(k)] for k in out["only_bounded_tail"]]
+    spans = [T[k] - last_live[chan_of(k)] for k in out["only_bounded_tail"]]
     out["max_tail_span"] = str(max(spans)) if spans else None  # beklenen: birkaç dakika (live'ın açık kalan ucu)
     out["verdict"] = "IDENTICAL" if not (out["differing_values"] or out["only_live"] or out["only_bounded_unexplained"]
                                          or out["only_bounded_missing_channel"]) else "DIFFERENT"
@@ -156,7 +173,7 @@ def main():
     ap.add_argument("export")
     ap.add_argument("--live", required=True)
     ap.add_argument("--bounded", required=True)
-    ap.add_argument("--tables", default=UC1_UC2, help=f"varsayılan UC1+UC2; UC3 için: {UC3}")
+    ap.add_argument("--tables", default=UC1_UC2, help=f"varsayılan UC1+UC2; UC3: {UC3}; UC4: {UC4}")
     ap.add_argument("--json")
     a = ap.parse_args()
     report = {"live_run_id": a.live, "bounded_run_id": a.bounded, "tables": {}}
@@ -172,6 +189,20 @@ def main():
         live_rows, bounded_rows = read(a.export, "live", t, a.live), read(a.export, "bounded", t, a.bounded)
         report["tables"][t] = compare(live_rows, bounded_rows, key, chan, tfield,
                                       progress if t == "triggers_avro" else None)
+        if t == "evaluation_avro" and "labels_avro" in report["tables"]:
+            # bir değerlendirme, etiketi ya da tahmini live'ın kuyruğundaysa o da kuyruktur
+            r = report["tables"][t]
+            tail_labels = {tuple(k) for k in report["tables"]["labels_avro"]["only_bounded_tail"]}
+            tail_preds = {tuple(k) for k in report["tables"].get("predictions_avro", {}).get("only_bounded_tail", [])}
+            keep = []
+            for k in r["only_bounded_unexplained"] + r["only_bounded_missing_channel"]:
+                model, ent, ev, lv = k[0], k[2], k[3], k[4]
+                if (model, ent, ev, lv) in tail_labels or (model, ent, ev) in tail_preds:
+                    r["only_bounded_tail"].append(k)
+                else:
+                    keep.append(k)
+            r["only_bounded_unexplained"], r["only_bounded_missing_channel"] = keep, []
+            r["verdict"] = "IDENTICAL" if not (r["differing_values"] or r["only_live"] or keep) else "DIFFERENT"
         if t == "candidates_avro":
             report["tables"]["candidates_final"] = final_candidates(live_rows, bounded_rows)
     report["verdict"] = "IDENTICAL" if all(v["verdict"] == "IDENTICAL" for v in report["tables"].values()) else "DIFFERENT"
