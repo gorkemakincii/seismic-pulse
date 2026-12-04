@@ -62,6 +62,11 @@ def read(root, mode, table, run_id):
             continue
         import pyarrow.parquet as pq
         rows += [r for r in pq.read_table(path).to_pylist() if r["run_id"] == run_id]
+    import datetime as _dt
+    for r in rows:  # Parquet TIMESTAMP (ör. slot_start) → epoch ms: live Avro'daki BIGINT ile aynı anahtar
+        for k, v in r.items():
+            if isinstance(v, _dt.datetime):
+                r[k] = int(v.timestamp() * 1000)
     return rows
 
 
@@ -82,7 +87,10 @@ def values(row, key):
     return tuple(sorted((k, norm(v)) for k, v in row.items() if k not in key and not ignored(k)))
 
 
-def compare(live_rows, bounded_rows, key, chan, tfield):
+def compare(live_rows, bounded_rows, key, chan, tfield, progress=None):
+    """progress: kanal → live'ın o kanalda kesin olarak ulaştığı zaman (ör. trigger'lar için son station_health
+    dakikası + 60 s: o dakikanın satırı yazıldığında o ana kadarki bütün chunk'lar bırakılmıştır). Kuyruk ancak
+    max(son live satırı, progress) sonrası olabilir; daha önceki eksik satır "açıklanamayan" sayılır."""
     # Aynı anahtar birden çok kez olabilir (station_health'in ek düzeltme satırları): çoklu küme olarak karşılaştır.
     L, B = collections.defaultdict(list), collections.defaultdict(list)
     for r in live_rows:
@@ -95,6 +103,8 @@ def compare(live_rows, bounded_rows, key, chan, tfield):
     last_live = {}
     for k in L:
         c, t = chan_of(k), k[key.index(tfield)]
+        last_live[c] = max(last_live.get(c, t), t)
+    for c, t in (progress or {}).items():
         last_live[c] = max(last_live.get(c, t), t)
     out = {"live_rows": len(live_rows), "bounded_rows": len(bounded_rows), "identical": 0, "differing_values": [],
            "only_live": [], "only_bounded_tail": [], "only_bounded_unexplained": [], "only_bounded_missing_channel": []}
@@ -112,6 +122,8 @@ def compare(live_rows, bounded_rows, key, chan, tfield):
                 out["only_bounded_missing_channel"].append(k)
             else:
                 (out["only_bounded_tail"] if t > last_live[c] else out["only_bounded_unexplained"]).append(k)
+    spans = [k[key.index(tfield)] - last_live[chan_of(k)] for k in out["only_bounded_tail"]]
+    out["max_tail_span"] = str(max(spans)) if spans else None  # beklenen: birkaç dakika (live'ın açık kalan ucu)
     out["verdict"] = "IDENTICAL" if not (out["differing_values"] or out["only_live"] or out["only_bounded_unexplained"]
                                          or out["only_bounded_missing_channel"]) else "DIFFERENT"
     return out
@@ -148,10 +160,18 @@ def main():
     ap.add_argument("--json")
     a = ap.parse_args()
     report = {"live_run_id": a.live, "bounded_run_id": a.bounded, "tables": {}}
-    for t in a.tables.split(","):
+    tables = a.tables.split(",")
+    progress = None
+    if "triggers_avro" in tables:
+        health = read(a.export, "live", "station_health_avro", a.live)
+        progress = {}
+        for r in health:
+            progress[r["seed_id"]] = max(progress.get(r["seed_id"], -1), r["minute_event_ms"] + 60_000)
+    for t in tables:
         key, chan, tfield = TABLES[t]
         live_rows, bounded_rows = read(a.export, "live", t, a.live), read(a.export, "bounded", t, a.bounded)
-        report["tables"][t] = compare(live_rows, bounded_rows, key, chan, tfield)
+        report["tables"][t] = compare(live_rows, bounded_rows, key, chan, tfield,
+                                      progress if t == "triggers_avro" else None)
         if t == "candidates_avro":
             report["tables"]["candidates_final"] = final_candidates(live_rows, bounded_rows)
     report["verdict"] = "IDENTICAL" if all(v["verdict"] == "IDENTICAL" for v in report["tables"].values()) else "DIFFERENT"

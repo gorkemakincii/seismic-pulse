@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * --checkpoint-ms 60000      --idle-ms 0 (kapalı)
  * --resume                   checkpoint'ten devam (infra/flink-run.sh -s &lt;chk&gt; ...): run_id aynı kalır
  * Provenance (infra/run-job.sh doldurur): --code-commit SHA  --replay-speed 60  --replay-offset-ms N
- *                            --assets-version course-assets-v1  --feature-version ...  --model-versions ...
+ *                            --assets-version course-assets-v1  --model-versions ...
  * </pre>
  */
 public final class RunConfig implements Serializable {
@@ -69,7 +69,10 @@ public final class RunConfig implements Serializable {
         replaySpeed = a.get("replay-speed");
         replayOffsetMs = a.containsKey("replay-offset-ms") ? Long.parseLong(a.get("replay-offset-ms")) : null;
         assetsVersion = a.getOrDefault("assets-version", "course-assets-v1");
-        featureVersion = a.getOrDefault("feature-version", "f1");
+        if (a.containsKey("feature-version")) {
+            throw new IllegalArgumentException("--feature-version yok: feature_version kural dosyasından (uc3.feature_version)");
+        }
+        featureVersion = null;
         modelVersions = a.getOrDefault("model-versions", "");
         resume = Boolean.parseBoolean(a.getOrDefault("resume", "false"));
     }

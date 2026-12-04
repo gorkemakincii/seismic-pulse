@@ -75,6 +75,11 @@ public final class Launcher {
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
         // Bulk dosyalar her checkpoint'te kapanır; aralık hem dosya sayısını hem recovery süresini belirler.
         env.enableCheckpointing(cfg.checkpointMs);
+        if (cfg.resume && env.getConfiguration().getOptional(
+                org.apache.flink.configuration.StateRecoveryOptions.SAVEPOINT_PATH).isEmpty()) {
+            // -s olmadan baştan başlar ve aynı run_id altında her şeyi ikinci kez yazardı
+            throw new IllegalArgumentException("--resume yalnız checkpoint/savepoint ile: SAVEPOINT=<yol> infra/run-job.sh ...");
+        }
         // Deney 4 (fault tolerance): job iptal edilse de son checkpoint kalır; --resume ile ondan devam edilir.
         env.getCheckpointConfig().setExternalizedCheckpointRetention(
                 org.apache.flink.configuration.ExternalizedCheckpointRetention.RETAIN_ON_CANCELLATION);
@@ -122,7 +127,7 @@ public final class Launcher {
             System.out.println("live job " + job.getJobID() + " gönderildi; experiment_runs: " + ExperimentRuns.path(cfg));
         } else {
             job.getJobExecutionResult().get();
-            ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, rules, offsets, startMs, System.currentTimeMillis()), true);
+            ExperimentRuns.finish(cfg, System.currentTimeMillis());
             System.out.println("bounded job " + job.getJobID() + " bitti; experiment_runs: " + ExperimentRuns.path(cfg));
         }
     }

@@ -50,6 +50,15 @@ class RulesAndContractTest {
     }
 
     @Test
+    void regionProfilesSlotStartIsBigintInAvroAndTimestampInParquet() {
+        Schema avro = Contract.avro(Contract.REGION_PROFILES), pq = Contract.parquet(Contract.REGION_PROFILES);
+        assertEquals(Schema.Type.LONG, avro.getField("slot_start").schema().getType());
+        assertNull(avro.getField("slot_start").schema().getLogicalType());
+        assertEquals("timestamp-millis", pq.getField("slot_start").schema().getLogicalType().getName());
+        assertNull(pq.getField("slot_start_ts"));
+    }
+
+    @Test
     void toParquetCopiesValuesIntoTimestampTwins() {
         GenericData.Record r = Contract.record(Contract.PREDICTIONS);
         r.put("run_id", "r"); r.put("entity_id", "c1"); r.put("features", Map.of("x", 1.0)); r.put("prediction", 4.2);

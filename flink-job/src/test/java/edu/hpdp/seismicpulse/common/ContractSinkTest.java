@@ -101,7 +101,7 @@ class ContractSinkTest {
             ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, Rules.load("v1"), "{}", 1L, null), false);
             assertThrows(IllegalStateException.class, () -> ExperimentRuns.ensureNew(cfg));
             assertThrows(IOException.class, () -> ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, Rules.load("v1"), "{}", 1L, null), false));
-            ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, Rules.load("v1"), "{}", 1L, 2L), true); // bitişte güncelleme
+            ExperimentRuns.finish(cfg, 2L); // bitişte yalnız end_time
         }
 
         // live: Avro, kursun şemasıyla; dizinler partition düzeninde
@@ -127,6 +127,8 @@ class ContractSinkTest {
         assertTrue(Files.exists(OUT.resolve("bounded/experiment_runs/smoke-bounded.parquet")));
         assertEquals(1, runs.size());
         assertEquals(2L, runs.get(0).get("end_time"));
+        assertEquals(1L, runs.get(0).get("start_time"));   // başlangıç satırı korunur
+        assertEquals("{}", runs.get(0).get("source_offsets").toString());
     }
 
     static List<GenericRecord> readParquet(Path p) throws IOException {

@@ -17,8 +17,11 @@ def load(name, version):
         return json.load(f)
 
 
-def save(model, extra=None):
+def save(model, extra=None, force=False):
+    """Var olan bir sürümün üzerine yazmaz (o sürümle yapılmış koşular yeniden üretilemez olurdu)."""
     path = os.path.join(ROOT, "models", model["model_name"], f"{model['model_version']}.json")
+    if os.path.exists(path) and not force:
+        raise SystemExit(f"{path} zaten var: yeni bir sürüm adı verin (ya da bilinçli olarak force)")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         json.dump(model | (extra or {}), f, indent=1)

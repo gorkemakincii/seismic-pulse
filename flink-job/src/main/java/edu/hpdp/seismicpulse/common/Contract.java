@@ -46,7 +46,7 @@ public final class Contract {
             REGION_PROFILES, org.apache.avro.SchemaBuilder.record(REGION_PROFILES).namespace("edu.hpdp.seismic").fields()
                     .requiredString("run_id")
                     .requiredString("region_cell")
-                    .name("slot_start").type(TS_MILLIS).noDefault()
+                    .requiredLong("slot_start")           // Avro: epoch ms; Parquet ikizinde TIMESTAMP (spec §7)
                     .requiredInt("n_1d").requiredInt("n_7d").requiredInt("n_30d").requiredInt("n_m3_30d")
                     .requiredDouble("max_mag_7d").requiredDouble("hours_since_m3").requiredDouble("rate_ratio_7d")
                     .requiredDouble("fault_km")
@@ -128,10 +128,18 @@ public final class Contract {
         return field.substring(0, field.length() - "_ms".length()) + "_ts";
     }
 
+    /** Sözleşmede Parquet'te doğrudan TIMESTAMP olan kolonlar (ikiz değil, aynı ad): region_profiles_pq.slot_start. */
+    static final java.util.Set<String> TIMESTAMP_IN_PARQUET = java.util.Set.of("slot_start");
+
     static Schema withTimestamps(Schema avro) {
         List<Schema.Field> fields = new ArrayList<>();
         List<Schema.Field> extra = new ArrayList<>();
         for (Schema.Field f : avro.getFields()) {
+            if (TIMESTAMP_IN_PARQUET.contains(f.name())) {
+                fields.add(new Schema.Field(f.name(), LogicalTypes.timestampMillis().addToSchema(Schema.create(Schema.Type.LONG)),
+                        f.doc(), (Object) null));
+                continue;
+            }
             fields.add(new Schema.Field(f.name(), f.schema(), f.doc(), f.defaultVal()));
             if (isTime(f.name())) {
                 Schema ts = LogicalTypes.timestampMillis().addToSchema(Schema.create(Schema.Type.LONG));

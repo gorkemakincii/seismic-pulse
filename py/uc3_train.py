@@ -95,7 +95,7 @@ def main():
     ap.add_argument("export")
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--assets", default=os.path.join(here, "..", "course-assets-v1", "course-assets-v1", "data"))
-    ap.add_argument("--version", default="v1")
+    ap.add_argument("--version", required=True, help="yeni model sürümü (var olanın üzerine yazılmaz)")
     ap.add_argument("--c", type=float, default=1.0, help="L2 düzenlileştirme (sklearn C)")
     ap.add_argument("--report")
     a = ap.parse_args()

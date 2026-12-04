@@ -28,6 +28,6 @@ counted AS (
 SELECT p.region_cell, p.slot_start, p.is_warmup, p.n_30d AS n_30d_flink, coalesce(c.n_30d_hive, 0) AS n_30d_hive,
        p.n_30d = coalesce(c.n_30d_hive, 0) AS equal
 FROM region_profiles_live p LEFT JOIN counted c ON p.region_cell = c.cell
-WHERE p.run_id = '${hivevar:run}' AND p.slot_start = timestamp('${hivevar:slot}')
+WHERE p.run_id = '${hivevar:run}' AND p.slot_start = unix_timestamp('${hivevar:slot}', 'yyyy-MM-dd HH:mm:ss') * 1000
   AND p.region_cell IN ('35.5_-118.0', '35.5_-117.5', '34.0_-117.0')
 ORDER BY p.region_cell;

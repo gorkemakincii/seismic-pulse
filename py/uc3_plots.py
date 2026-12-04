@@ -40,6 +40,9 @@ def predictions(export, run_id):
             if not os.path.basename(f).startswith("."):
                 import pyarrow.parquet as pq
                 rows += [r for r in pq.read_table(f).to_pylist() if r["run_id"] == run_id]
+    for r in rows:  # pyarrow Parquet map'ini (anahtar, değer) listesi olarak verir
+        if isinstance(r.get("features"), list):
+            r["features"] = dict(r["features"])
     return rows
 
 

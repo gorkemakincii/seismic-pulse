@@ -48,6 +48,7 @@ public final class ExperimentRuns {
             // ek kolonlar
             .requiredString("ucs")
             .requiredString("rules_sha256")
+            .requiredString("models_sha256")       // "ad/sürüm=sha256,..." (jar'daki model JSON'ları)
             .requiredString("args")
             .endRecord();
 
@@ -73,7 +74,7 @@ public final class ExperimentRuns {
         r.put("assets_version", cfg.assetsVersion);
         r.put("code_commit", cfg.codeCommit);
         r.put("rule_version", rules.version);
-        r.put("feature_version", cfg.featureVersion);
+        r.put("feature_version", cfg.ucs.contains(3) ? rules.s("uc3.feature_version") : "");
         r.put("model_versions", cfg.modelVersions);
         r.put("source_offsets", sourceOffsets);
         r.put("replay_speed", cfg.replaySpeed);
@@ -83,11 +84,50 @@ public final class ExperimentRuns {
         r.put("end_time", endMs);
         r.put("ucs", cfg.ucsString());
         r.put("rules_sha256", rules.sha256);
+        r.put("models_sha256", modelHashes(cfg.modelVersions));
         r.put("args", new TreeMap<>(cfg.raw).toString());
         return r;
     }
 
     /** @param overwrite bounded bitişte başlangıç satırını end_time ile günceller. */
+    /** "forecast_m3_7d=v1" → "forecast_m3_7d/v1=<sha256 of models/forecast_m3_7d/v1.json in the jar>" */
+    static String modelHashes(String modelVersions) {
+        if (modelVersions == null || modelVersions.isBlank()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String part : modelVersions.split(",")) {
+            String[] kv = part.trim().split("=");
+            String res = "models/" + kv[0] + "/" + kv[1] + ".json";
+            try (java.io.InputStream in = ExperimentRuns.class.getClassLoader().getResourceAsStream(res)) {
+                if (in == null) throw new IllegalArgumentException("Model jar'da yok: " + res);
+                byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(in.readAllBytes());
+                if (sb.length() > 0) sb.append(',');
+                sb.append(kv[0]).append('/').append(kv[1]).append('=').append(java.util.HexFormat.of().formatHex(h));
+            } catch (IOException | java.security.NoSuchAlgorithmException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return sb.toString();
+    }
+
+    /** Bounded bitişi: job'dan önce yazılan satır korunur (offset'ler, start_time), yalnız end_time güncellenir. */
+    public static void finish(RunConfig cfg, long endMs) throws IOException {
+        Configuration conf = new Configuration();
+        org.apache.hadoop.fs.Path p = new org.apache.hadoop.fs.Path(path(cfg));
+        GenericRecord row;
+        try (org.apache.parquet.hadoop.ParquetReader<GenericRecord> rd = org.apache.parquet.avro.AvroParquetReader
+                .<GenericRecord>builder(org.apache.parquet.hadoop.util.HadoopInputFile.fromPath(p, conf)).withConf(conf).build()) {
+            row = rd.read();
+        }
+        if (row == null) throw new IllegalStateException("experiment_runs satırı yok: " + p);
+        GenericData.Record copy = new GenericData.Record(SCHEMA);
+        for (org.apache.avro.Schema.Field f : SCHEMA.getFields()) {
+            Object v = row.get(f.name());
+            copy.put(f.name(), v instanceof org.apache.avro.util.Utf8 ? v.toString() : v);
+        }
+        copy.put("end_time", endMs);
+        write(cfg, copy, true);
+    }
+
     public static void write(RunConfig cfg, GenericRecord row, boolean overwrite) throws IOException {
         Configuration conf = new Configuration();
         org.apache.hadoop.fs.Path p = new org.apache.hadoop.fs.Path(path(cfg));

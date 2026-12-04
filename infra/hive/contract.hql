@@ -83,9 +83,9 @@ CREATE EXTERNAL TABLE IF NOT EXISTS region_profiles_pq (
 PARTITIONED BY (rule_version STRING, dt STRING)
 STORED AS PARQUET LOCATION '/seismic/bounded/region_profiles_pq/';
 
--- live koşunun bölge profilleri (Avro; slot_start Avro timestamp-millis → TIMESTAMP)
+-- live koşunun bölge profilleri (Avro; spec §7: Avro'da zamanlar epoch ms BIGINT)
 CREATE EXTERNAL TABLE IF NOT EXISTS region_profiles_live (
-  run_id STRING, region_cell STRING, slot_start TIMESTAMP,
+  run_id STRING, region_cell STRING, slot_start BIGINT,
   n_1d INT, n_7d INT, n_30d INT, n_m3_30d INT, max_mag_7d DOUBLE,
   hours_since_m3 DOUBLE, rate_ratio_7d DOUBLE, fault_km DOUBLE,
   is_warmup BOOLEAN, feature_version STRING)
@@ -124,5 +124,5 @@ CREATE EXTERNAL TABLE IF NOT EXISTS experiment_runs (
   rule_version STRING, feature_version STRING, model_versions STRING, source_offsets STRING,
   replay_speed STRING, replay_offset_ms BIGINT, reorder_lateness_ms BIGINT,
   start_time TIMESTAMP, end_time TIMESTAMP,
-  ucs STRING, rules_sha256 STRING, args STRING)
+  ucs STRING, rules_sha256 STRING, models_sha256 STRING, args STRING)
 STORED AS PARQUET LOCATION '/seismic/bounded/experiment_runs/';
