@@ -103,7 +103,7 @@ public final class Uc1 {
             for (int i = 0; i < counts.length; i++) counts[i] = c.samples[i];
             double[] v = Dsp.countsToVelocity(counts, sensitivity.apply(seedId));
             double[] r = Dsp.recursiveStaLta(Dsp.bandpass(v, st.bandpass), st.staLta, c.samplingRate);
-            triggers(seedId, r, st.staLta, s, c.samplingRate, p, out);
+            triggers(seedId, r, st, s, c.samplingRate, p, out);
             st.lastEnd = c.endMs();
             h[0]++;
             h[4] += pend.delayMs;
@@ -112,19 +112,26 @@ public final class Uc1 {
         if (st.lastEnd != null) st.seen.headSet(st.lastEnd - p.dedupHorizonMs()).clear();
     }
 
-    /** Dsp.triggers ile aynı, eşikler kural dosyasından (v2 deneyi için). */
-    static void triggers(String seedId, double[] ratios, Dsp.StaLtaState s, long firstSampleMs, double fs, Uc1Params p,
+    /**
+     * Dsp.triggers ile aynı geçişler; eşikler kural dosyasından (v2 deneyi için). peak_ratio: ON satırında eşiği
+     * aştığı andaki oran, OFF satırında trigger boyunca görülen en yüksek oran.
+     */
+    static void triggers(String seedId, double[] ratios, StationState st, long firstSampleMs, double fs, Uc1Params p,
                          Out out) {
+        Dsp.StaLtaState s = st.staLta;
         double dt = 1000.0 / fs;
         for (int i = 0; i < ratios.length; i++) {
             long t = firstSampleMs + Math.round(i * dt);
             double r = ratios[i];
             if (!s.on && r > p.on()) {
                 s.on = true;
+                st.peak = r;
                 out.trigger(seedId, "TRIGGER_ON", t, r);
             } else if (s.on && r < p.off()) {
                 s.on = false;
-                out.trigger(seedId, "TRIGGER_OFF", t, r);
+                out.trigger(seedId, "TRIGGER_OFF", t, st.peak);
+            } else if (s.on) {
+                st.peak = Math.max(st.peak, r);
             }
         }
     }

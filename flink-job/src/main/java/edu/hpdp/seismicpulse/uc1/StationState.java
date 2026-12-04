@@ -32,6 +32,8 @@ public class StationState implements Serializable {
     public Dsp.SosState bandpass = Dsp.bandpassInit();
     public Dsp.StaLtaState staLta = new Dsp.StaLtaState();
     public long resets;
+    /** Açık trigger boyunca görülen en yüksek STA/LTA (TRIGGER_OFF satırının peak_ratio'su). */
+    public double peak;
     /** dakika → [chunks, duplicates, too_late, gap_ms, delay_sum_ms, delay_n] */
     public TreeMap<Long, long[]> health = new TreeMap<>();
 
