@@ -21,8 +21,9 @@ import java.util.TreeSet;
  *       origin_time ile sayılan özellikler: n_1d, n_7d, n_30d (M ≥ 1,5), n_m3_30d, max_mag_7d, hours_since_m3
  *       (≤ 8760), rate_ratio_7d (n_7d / uzun vadeli haftalık ortalama), fault_km. Pencereler (t − d, t].</li>
  *   <li>Model verilmişse tahmin (forecast_m3_7d) + base-rate 1 − exp(−7λ); tahminler yeniden yazılmaz.</li>
- *   <li>Etiket: (t, t + 7 g]'de origin'li M ≥ 3 olay varsa 1; t + 14 g'deki ilk slot tick'te o anki sürümlerle karar
- *       verilir (öncesinde PENDING_LABEL, hiç satır yazılmaz) ve tahminle birleştirilip değerlendirme satırı yazılır.</li>
+ *   <li>Etiket (modelden bağımsız, her slot ve hücre için): (t, t + 7 g]'de origin'li M ≥ 3 olay varsa 1; t + 14 g'deki
+ *       ilk slot tick'te o anki sürümlerle karar verilir (öncesinde PENDING_LABEL, hiç satır yazılmaz). Tahminle
+ *       birleştirme ortak gecikmeli etiket join'inde ({@link edu.hpdp.seismicpulse.ml.DelayedLabelJoin}).</li>
  *   <li>live_from'dan önceki slotlar is_warmup.</li>
  * </ol>
  */
@@ -41,8 +42,6 @@ public class Uc3Engine implements Serializable {
                         boolean warmup);
 
         void label(String cell, long slotMs, int label, long cutoffMs, long decidedAtMs);
-
-        void evaluation(String cell, long slotMs, double prediction, double baseline, int label, boolean warmup);
     }
 
     public static final String[] FEATURES = {"n_1d", "n_7d", "n_30d", "n_m3_30d", "max_mag_7d", "hours_since_m3",
@@ -53,8 +52,8 @@ public class Uc3Engine implements Serializable {
     public HashMap<String, TreeMap<Long, TreeMap<String, Double>>> window = new HashMap<>();
     /** hücre → M ≥ 3 origin'leri (event_id kümesi): hours_since_m3 ve etiketler */
     public HashMap<String, TreeMap<Long, TreeSet<String>>> m3 = new HashMap<>();
-    /** etiketi bekleyen slotlar → hücre → [tahmin, base-rate, is_warmup] (model yoksa yalnız slot) */
-    public TreeMap<Long, HashMap<String, double[]>> pending = new TreeMap<>();
+    /** etiketi bekleyen slotlar */
+    public TreeSet<Long> pending = new TreeSet<>();
     public long lastSlotMs = Long.MIN_VALUE;
     public long ignoredOldVersions, slots;
 
@@ -141,27 +140,20 @@ public class Uc3Engine implements Serializable {
         lastSlotMs = t;
         slots++;
         boolean warmup = t < p.liveFromMs();
-        HashMap<String, double[]> preds = new HashMap<>();
         for (Cells.Cell c : cells.all) {
             Map<String, Double> f = features(c, t, p);
             out.profile(c.id(), t, f, warmup);
             if (model != null) {
-                double pr = model.score(f);
                 double base = 1.0 - Math.exp(-(p.horizonMs() / (double) Uc3Params.DAY) * c.lambdaM3PerDay());
-                out.prediction(c.id(), t, f, pr, base, warmup);
-                preds.put(c.id(), new double[]{pr, base, warmup ? 1 : 0});
+                out.prediction(c.id(), t, f, model.score(f), base, warmup);
             }
         }
-        if (model != null) pending.put(t, preds);
+        pending.add(t);
         // t + 14 g'si geçmiş slotların etiketleri: şu ana kadar yayınlanmış sürümlerle
-        while (!pending.isEmpty() && pending.firstKey() + p.labelCutoffMs() <= t) {
-            Map.Entry<Long, HashMap<String, double[]>> e = pending.pollFirstEntry();
-            long s0 = e.getKey();
+        while (!pending.isEmpty() && pending.first() + p.labelCutoffMs() <= t) {
+            long s0 = pending.pollFirst();
             for (Cells.Cell c : cells.all) {
-                int y = hasTarget(c.id(), s0, s0 + p.horizonMs()) ? 1 : 0;
-                out.label(c.id(), s0, y, s0 + p.labelCutoffMs(), t);
-                double[] pr = e.getValue().get(c.id());
-                if (pr != null) out.evaluation(c.id(), s0, pr[0], pr[1], y, pr[2] > 0);
+                out.label(c.id(), s0, hasTarget(c.id(), s0, s0 + p.horizonMs()) ? 1 : 0, s0 + p.labelCutoffMs(), t);
             }
         }
         prune(t, p);
@@ -176,7 +168,7 @@ public class Uc3Engine implements Serializable {
         long w = t - 31 * Uc3Params.DAY;
         for (TreeMap<Long, TreeMap<String, Double>> m : window.values()) m.headMap(w, false).clear();
         long m3Limit = Math.min(t - (long) (p.hoursCap() * Uc3Params.HOUR) - Uc3Params.DAY,
-                pending.isEmpty() ? t : pending.firstKey());
+                pending.isEmpty() ? t : pending.first());
         for (TreeMap<Long, TreeSet<String>> m : m3.values()) m.headMap(m3Limit, false).clear();
         if (Math.floorMod(t, Uc3Params.DAY) == 0) { // günde bir kez yeter
             long e = t - p.eventRetentionMs();

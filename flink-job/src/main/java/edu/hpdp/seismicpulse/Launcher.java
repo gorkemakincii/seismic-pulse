@@ -61,7 +61,10 @@ public final class Launcher {
             if (ends != null) ends.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic,
                     cfg.endMs == null ? null : cfg.endMs + pad, true));
         }
-        boolean catalog = cfg.ucs.contains(2) || cfg.ucs.contains(3);
+        // --catalog-topic none: katalogsuz UC2 (UC4 eğitimi: yalnız association; etiketler training window index'inden)
+        boolean noCatalog = "none".equals(cfg.catalogTopic);
+        boolean catalog = (cfg.ucs.contains(2) || cfg.ucs.contains(3)) && !noCatalog;
+        if (noCatalog && cfg.ucs.contains(3)) throw new IllegalArgumentException("UC3 katalogsuz çalışamaz");
         if (catalog) {
             // Katalog live'da da bounded'da da aynı yerden başlar (spec §3.2: 2019-06-04, UC3 warm-up); bounded'da
             // son offset, job başlarken topic'te olan her şey (revizyonlar chunk aralığından sonra da gelir).
@@ -116,6 +119,10 @@ public final class Launcher {
                     .filter(m -> m.timeMs >= lo && m.timeMs < hi).name("catalog-window").uid("catalog-window").setParallelism(1);
         }
 
+        if (noCatalog) {
+            catalogStream = env.fromData(java.util.Collections.<CatalogMsg>emptyList(),
+                    org.apache.flink.api.common.typeinfo.TypeInformation.of(CatalogMsg.class)).name("no-catalog").setParallelism(1);
+        }
         Pipeline.build(chunks, catalogStream, cfg, rules);
 
         long startMs = System.currentTimeMillis();

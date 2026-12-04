@@ -7,7 +7,7 @@ import java.io.Serializable;
 
 /** UC1 eşikleri (rules/&lt;v&gt;.yaml) + koşunun L değeri. */
 public record Uc1Params(long latenessMs, double on, double off, long gapResetMs, long maxChunkMs, long dedupHorizonMs,
-                        long healthGraceMs, String ruleVersion) implements Serializable {
+                        long healthGraceMs, String ruleVersion, double pwaveWindowS, long maxGapSplitMs) implements Serializable {
     public static final long MINUTE = 60_000L;
 
     public static Uc1Params of(Rules r, long latenessMs) {
@@ -17,7 +17,8 @@ public record Uc1Params(long latenessMs, double on, double off, long gapResetMs,
         }
         if (r.l("uc1.health_minute_s") != 60) throw new IllegalStateException("health dakikası 60 s");
         return new Uc1Params(latenessMs, r.d("uc1.on"), r.d("uc1.off"), Math.round(r.d("uc1.gap_reset_s") * 1000),
-                r.l("uc1.max_chunk_ms"), r.l("uc1.dedup_horizon_s") * 1000, r.l("uc1.health_grace_s") * 1000, r.version);
+                r.l("uc1.max_chunk_ms"), r.l("uc1.dedup_horizon_s") * 1000, r.l("uc1.health_grace_s") * 1000, r.version,
+                r.d("uc4.window_s"), r.l("uc1.max_gap_split_h") * 3_600_000L);
     }
 
     /** Dakika m'nin health satırı, partition saati bu değere ulaşınca yazılır. */

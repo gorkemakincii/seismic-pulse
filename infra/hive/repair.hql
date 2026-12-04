@@ -15,3 +15,6 @@ MSCK REPAIR TABLE labels_avro;
 MSCK REPAIR TABLE labels_bounded;
 MSCK REPAIR TABLE evaluation_avro;
 MSCK REPAIR TABLE evaluation_bounded;
+MSCK REPAIR TABLE training_sets;
+MSCK REPAIR TABLE uc4_features_avro;
+MSCK REPAIR TABLE uc4_features_bounded;

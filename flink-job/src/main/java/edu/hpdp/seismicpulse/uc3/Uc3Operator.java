@@ -1,13 +1,16 @@
 package edu.hpdp.seismicpulse.uc3;
 
 import edu.hpdp.seismicpulse.common.Contract;
+import edu.hpdp.seismicpulse.ml.LabelEvent;
 import edu.hpdp.seismicpulse.ml.Model;
+import edu.hpdp.seismicpulse.ml.PredictionEvent;
 import edu.hpdp.seismicpulse.uc2.CatalogMsg;
 import org.apache.avro.generic.GenericData;
 import org.apache.avro.generic.GenericRecord;
 import org.apache.flink.api.common.functions.OpenContext;
 import org.apache.flink.api.common.state.ValueState;
 import org.apache.flink.api.common.state.ValueStateDescriptor;
+import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.streaming.api.functions.KeyedProcessFunction;
 import org.apache.flink.util.Collector;
 import org.apache.flink.util.OutputTag;
@@ -17,14 +20,13 @@ import java.util.Map;
 
 /**
  * UC3 operatörü (tek anahtar, paralellik 1): katalog mesajlarını topic sırasıyla {@link Uc3Engine}'e verir.
- * Ana çıktı region_profiles satırları; yan çıktılar predictions_avro (model verildiyse), labels_avro, evaluation_avro.
+ * Ana çıktı region_profiles satırları; yan çıktılar ortak ML olayları: tahminler (model verildiyse) ve etiketler
+ * (her zaman). Değerlendirme ortak gecikmeli etiket join'inde.
  */
 public class Uc3Operator extends KeyedProcessFunction<Integer, CatalogMsg, GenericRecord> {
-    public static final OutputTag<GenericRecord> PREDICTIONS =
-            new OutputTag<>("uc3-predictions", Contract.typeInfo(Contract.PREDICTIONS)) {};
-    public static final OutputTag<GenericRecord> LABELS = new OutputTag<>("uc3-labels", Contract.typeInfo(Contract.LABELS)) {};
-    public static final OutputTag<GenericRecord> EVALUATION =
-            new OutputTag<>("uc3-evaluation", Contract.typeInfo(Contract.EVALUATION)) {};
+    public static final OutputTag<PredictionEvent> PREDICTIONS =
+            new OutputTag<>("uc3-predictions", TypeInformation.of(PredictionEvent.class)) {};
+    public static final OutputTag<LabelEvent> LABELS = new OutputTag<>("uc3-labels", TypeInformation.of(LabelEvent.class)) {};
     public static final String MODEL_NAME = "forecast_m3_7d";
 
     private final Uc3Params params;
@@ -69,48 +71,23 @@ public class Uc3Operator extends KeyedProcessFunction<Integer, CatalogMsg, Gener
 
             @Override
             public void prediction(String cell, long slotMs, Map<String, Double> f, double p, double base, boolean warmup) {
-                GenericData.Record r = Contract.record(Contract.PREDICTIONS);
-                r.put("run_id", runId);
-                r.put("entity_id", cell);
-                r.put("features", new LinkedHashMap<>(f));
-                r.put("prediction", p);
-                r.put("baseline", base);
-                r.put("alerted", null);
-                r.put("is_warmup", warmup);
-                r.put("event_ms", slotMs);
-                r.put("emitted_wall_ms", System.currentTimeMillis());
-                ctx.output(PREDICTIONS, r);
+                PredictionEvent pe = new PredictionEvent();
+                pe.modelName = MODEL_NAME;
+                pe.modelVersion = modelVersion;
+                pe.entityId = cell;
+                pe.eventMs = slotMs;
+                pe.features = new LinkedHashMap<>(f);
+                pe.prediction = p;
+                pe.baseline = base;
+                pe.alerted = null;
+                pe.warmup = warmup;
+                pe.emittedWallMs = System.currentTimeMillis();
+                ctx.output(PREDICTIONS, pe);
             }
 
             @Override
             public void label(String cell, long slotMs, int label, long cutoffMs, long decidedAtMs) {
-                GenericData.Record r = Contract.record(Contract.LABELS);
-                r.put("run_id", runId);
-                r.put("model_name", MODEL_NAME);
-                r.put("entity_id", cell);
-                r.put("event_ms", slotMs);
-                r.put("label", label);
-                r.put("label_status", "DECIDED");
-                r.put("label_cutoff_ms", cutoffMs);
-                r.put("decided_event_ms", decidedAtMs);
-                ctx.output(LABELS, r);
-            }
-
-            @Override
-            public void evaluation(String cell, long slotMs, double p, double base, int label, boolean warmup) {
-                GenericData.Record r = Contract.record(Contract.EVALUATION);
-                r.put("run_id", runId);
-                r.put("model_name", MODEL_NAME);
-                r.put("model_version", modelVersion);
-                r.put("entity_id", cell);
-                r.put("event_ms", slotMs);
-                r.put("prediction", p);
-                r.put("baseline", base);
-                r.put("label", label);
-                r.put("sq_err", (p - label) * (p - label));
-                r.put("sq_err_baseline", (base - label) * (base - label));
-                r.put("is_warmup", warmup);
-                ctx.output(EVALUATION, r);
+                ctx.output(LABELS, new LabelEvent(MODEL_NAME, cell, slotMs, label, 1, decidedAtMs, null));
             }
         });
         engine.update(e);

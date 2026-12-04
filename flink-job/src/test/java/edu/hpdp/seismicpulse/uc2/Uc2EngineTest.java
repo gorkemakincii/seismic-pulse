@@ -171,4 +171,21 @@ class Uc2EngineTest {
         assertEquals(results.get(0), results.get(1));
         assertEquals(true, results.get(0).stream().anyMatch(r -> r.contains("MATCHED")));
     }
+
+    @Test
+    void uc4LabelsAreTheVisibleMatchMagnitudeWithVersions() {
+        Uc2Engine e = confirmed(T);
+        List<String> labels = new ArrayList<>();
+        Uc2Engine.Out o = new Uc2Engine.Out() {
+            public void candidate(Uc2Engine.Candidate c, String st, long t, Uc2Engine.Event m) {}
+            public void label(Uc2Engine.Candidate c, Uc2Engine.Event ev, int v, long t) {
+                labels.add("v" + v + ":" + ev.id + "/" + ev.magnitude + "@" + (t - T));
+            }
+        };
+        e.addPublication(CatalogMsg.publication("e1", 1, T + 60_000, T - 5000, LAT, LON, 3.9));
+        e.addPublication(CatalogMsg.publication("e1", 2, T + 3_600_000, T - 5000, LAT, LON, 4.2)); // büyüklük revizyonu
+        e.addPublication(CatalogMsg.publication("e1", 3, T + 3_700_000, T - 5000, LAT, LON, 4.2)); // değişmeyen: yeni etiket yok
+        e.advance(T + 4_000_000, ST, P, o);
+        assertEquals(List.of("v1:e1/3.9@60000", "v2:e1/4.2@3600000"), labels);
+    }
 }

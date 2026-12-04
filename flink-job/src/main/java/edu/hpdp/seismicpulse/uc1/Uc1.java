@@ -37,6 +37,9 @@ public final class Uc1 {
 
         default void tooLate(Msg chunk) {}
 
+        /** UC4: TRIGGER_ON'dan sonraki pencere tamamlandı (Pd m, τc s); arrivalWallMs: pencereyi tamamlayan chunk'ın gelişi. */
+        default void pwave(String seedId, long triggerMs, double pd, double tauc, long arrivalWallMs) {}
+
         default void duplicate(Msg chunk) {}
     }
 
@@ -97,13 +100,29 @@ public final class Uc1 {
             long[] h = st.minute(s);
             if (st.lastEnd != null) {
                 if (s - st.lastEnd > p.gapResetMs()) st.reset();
-                if (s > st.lastEnd) addGap(st, st.lastEnd, s);
+                if (s > st.lastEnd) addGap(st, st.lastEnd, s, p.maxGapSplitMs());
             }
             double[] counts = new double[c.samples.length];
             for (int i = 0; i < counts.length; i++) counts[i] = c.samples[i];
             double[] v = Dsp.countsToVelocity(counts, sensitivity.apply(seedId));
             double[] r = Dsp.recursiveStaLta(Dsp.bandpass(v, st.bandpass), st.staLta, c.samplingRate);
-            triggers(seedId, r, st, s, c.samplingRate, p, out);
+            // açık P pencereleri bu chunk'ın tamamını alır; bu chunk'ta açılan pencere kendi trigger örneğinden başlar
+            for (StationState.PwaveWindow w : st.pwave) w.append(v, 0, pend.arrivalWallMs);
+            int[] onIdx = triggers(seedId, r, st, s, c.samplingRate, p, out);
+            for (int i : onIdx) {
+                StationState.PwaveWindow w = new StationState.PwaveWindow(s + Math.round(i * 1000.0 / c.samplingRate),
+                        (int) Math.round(p.pwaveWindowS() * c.samplingRate));
+                w.append(v, i, pend.arrivalWallMs);
+                st.pwave.add(w);
+            }
+            for (java.util.Iterator<StationState.PwaveWindow> it = st.pwave.iterator(); it.hasNext(); ) {
+                StationState.PwaveWindow w = it.next();
+                if (w.filled == w.v.length) {
+                    double[] pt = Dsp.pdTauc(w.v, c.samplingRate);
+                    out.pwave(seedId, w.triggerMs, pt[0], pt[1], w.lastArrivalWallMs);
+                    it.remove();
+                }
+            }
             st.lastEnd = c.endMs();
             h[0]++;
             h[4] += pend.delayMs;
@@ -116,7 +135,11 @@ public final class Uc1 {
      * Boşluğu [from, to) kapsadığı dakikalara böler: kesinti boyunca chunk'sız dakikalar da satır alır
      * (chunks = 0, gap_seconds = 60). Kanalın ilk chunk'ından önceki ve son chunk'ından sonraki boşluk görülemez.
      */
-    static void addGap(StationState st, long from, long to) {
+    static void addGap(StationState st, long from, long to, long maxSplitMs) {
+        if (to - from > maxSplitMs) { // çok uzun kesinti (ör. eğitim penceresi arası aylar): tamamı devam dakikasına
+            st.minute(to)[3] += to - from;
+            return;
+        }
         for (long m = Math.floorDiv(from, Uc1Params.MINUTE) * Uc1Params.MINUTE; m < to; m += Uc1Params.MINUTE) {
             long overlap = Math.min(to, m + Uc1Params.MINUTE) - Math.max(from, m);
             if (overlap > 0) st.minute(m)[3] += overlap;
@@ -127,8 +150,9 @@ public final class Uc1 {
      * Dsp.triggers ile aynı geçişler; eşikler kural dosyasından (v2 deneyi için). peak_ratio: ON satırında eşiği
      * aştığı andaki oran, OFF satırında trigger boyunca görülen en yüksek oran.
      */
-    static void triggers(String seedId, double[] ratios, StationState st, long firstSampleMs, double fs, Uc1Params p,
-                         Out out) {
+    static int[] triggers(String seedId, double[] ratios, StationState st, long firstSampleMs, double fs, Uc1Params p,
+                          Out out) {
+        int[] on = new int[0];
         Dsp.StaLtaState s = st.staLta;
         double dt = 1000.0 / fs;
         for (int i = 0; i < ratios.length; i++) {
@@ -138,6 +162,8 @@ public final class Uc1 {
                 s.on = true;
                 st.peak = r;
                 out.trigger(seedId, "TRIGGER_ON", t, r);
+                on = java.util.Arrays.copyOf(on, on.length + 1);
+                on[on.length - 1] = i;
             } else if (s.on && r < p.off()) {
                 s.on = false;
                 out.trigger(seedId, "TRIGGER_OFF", t, st.peak);
@@ -145,6 +171,7 @@ public final class Uc1 {
                 st.peak = Math.max(st.peak, r);
             }
         }
+        return on;
     }
 
     static void emitHealth(String seedId, StationState st, long wm, boolean all, Uc1Params p, Out out) {

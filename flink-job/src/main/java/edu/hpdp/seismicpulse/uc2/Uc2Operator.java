@@ -20,6 +20,11 @@ import java.util.ArrayList;
  */
 public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, CatalogMsg, GenericRecord> {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Uc2Operator.class);
+    public static final org.apache.flink.util.OutputTag<edu.hpdp.seismicpulse.ml.LabelEvent> LABELS =
+            new org.apache.flink.util.OutputTag<>("uc2-uc4-labels",
+                    org.apache.flink.api.common.typeinfo.TypeInformation.of(edu.hpdp.seismicpulse.ml.LabelEvent.class)) {};
+    public static final org.apache.flink.util.OutputTag<PreliminaryEvent> PRELIMINARY = new org.apache.flink.util.OutputTag<>(
+            "uc2-preliminary", org.apache.flink.api.common.typeinfo.TypeInformation.of(PreliminaryEvent.class)) {};
     private final Uc2Params params;
     private final String runId;
     private transient Stations stations;
@@ -69,7 +74,28 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, C
     public void onTimer(long ts, OnTimerContext ctx, Collector<GenericRecord> out) throws Exception {
         Uc2Engine e = engine();
         long wm = Math.max(ts, ctx.timerService().currentWatermark());
-        e.advance(wm, stations, params, (c, state, t, matched) -> out.collect(row(c, state, t, matched)));
+        e.advance(wm, stations, params, new Uc2Engine.Out() {
+            @Override
+            public void candidate(Uc2Engine.Candidate c, String state, long t, Uc2Engine.Event matched) {
+                out.collect(row(c, state, t, matched));
+            }
+
+            @Override
+            public void preliminary(Uc2Engine.Candidate c, long eventMs) {
+                PreliminaryEvent p = new PreliminaryEvent();
+                p.candidateId = c.id;
+                p.firstTriggerMs = c.firstMs;
+                p.seeds.addAll(c.stations.subList(0, 3));
+                p.triggerMs.addAll(c.triggerMs.subList(0, 3));
+                ctx.output(PRELIMINARY, p);
+            }
+
+            @Override
+            public void label(Uc2Engine.Candidate c, Uc2Engine.Event e, int version, long eventMs) {
+                ctx.output(LABELS, new edu.hpdp.seismicpulse.ml.LabelEvent("eew_magnitude", c.id, c.firstMs, e.magnitude,
+                        version, eventMs, e.id + "/" + e.version));
+            }
+        });
         Long next = e.nextTime();
         if (next != null) ctx.timerService().registerEventTimeTimer(next + params.agendaSlackMs());
         if (e.lateItems > lateItems) {

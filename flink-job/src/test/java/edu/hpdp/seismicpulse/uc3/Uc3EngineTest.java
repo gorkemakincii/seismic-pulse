@@ -3,7 +3,6 @@ package edu.hpdp.seismicpulse.uc3;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.hpdp.seismicpulse.common.Rules;
-import edu.hpdp.seismicpulse.ml.Model;
 import edu.hpdp.seismicpulse.uc2.CatalogMsg;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +33,6 @@ class Uc3EngineTest {
             }
             public void prediction(String c, long t, Map<String, Double> f, double p, double b, boolean w) {}
             public void label(String c, long t, int y, long cut, long at) {}
-            public void evaluation(String c, long t, double p, double b, int y, boolean w) {}
         };
         for (CatalogMsg m : msgs) e.onMessage(m, CELLS, P, null, o);
         return out;
@@ -131,43 +129,30 @@ class Uc3EngineTest {
     }
 
     @Test
-    void labelsAreDecidedAt14DaysAndJoinedWithPredictions() {
-        Model model = Model.parse("{\"model_name\":\"forecast_m3_7d\",\"model_version\":\"t\",\"type\":\"logistic\","
-                + "\"feature_version\":\"f1\",\"features\":[\"n_7d\"],\"coefficients\":{\"intercept\":-2.0,\"n_7d\":1.0}}");
+    void labelsAreDecidedAt14DaysForEverySlotWithoutAModel() {
         long t0 = Instant.parse("2019-07-08T00:00:00Z").toEpochMilli();
-        List<String> labels = new ArrayList<>(), evals = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
         Uc3Engine e = new Uc3Engine();
+        Uc3Params p = new Uc3Params(1.5, 3.0, 8760, 7 * DAY, 14 * DAY, 0.01, 400 * DAY, t0 + DAY, "f1");
         Uc3Engine.Out o = new Uc3Engine.Out() {
             public void profile(String c, long t, Map<String, Double> f, boolean w) {}
-            public void prediction(String c, long t, Map<String, Double> f, double p, double b, boolean w) {
-                assertTrue(w); // live_from (07-04) sonrası değil mi? 07-08 > 07-04 → false olmalı
+            public void prediction(String c, long t, Map<String, Double> f, double pr, double b, boolean w) {
+                throw new AssertionError("model yokken tahmin olmamalı");
             }
             public void label(String c, long t, int y, long cut, long at) {
                 if (c.equals("35.5_-118.0")) labels.add((t - t0) / DAY + ":" + y + "@" + (at - t0) / DAY);
             }
-            public void evaluation(String c, long t, double p, double b, int y, boolean w) {
-                if (c.equals("35.5_-118.0")) evals.add(y + "/" + Math.round(p * 1000));
-            }
         };
-        Uc3Params p = new Uc3Params(1.5, 3.0, 8760, 7 * DAY, 14 * DAY, 0.01, 400 * DAY, t0 + DAY, "f1"); // live_from t0+1g
-        Uc3Engine.Out o2 = new Uc3Engine.Out() {
-            public void profile(String c, long t, Map<String, Double> f, boolean w) {}
-            public void prediction(String c, long t, Map<String, Double> f, double pr, double b, boolean w) {
-                assertEquals(t < t0 + DAY, w);
-            }
-            public void label(String c, long t, int y, long cut, long at) { o.label(c, t, y, cut, at); }
-            public void evaluation(String c, long t, double pr, double b, int y, boolean w) { o.evaluation(c, t, pr, b, y, w); }
-        };
-        e.onMessage(tick(t0), CELLS, p, model, o2);
+        e.onMessage(tick(t0), CELLS, p, null, o);
         // (t0, t0+7g] içinde M3 → slot t0'ın etiketi 1; yayın 10. günde (cutoff'tan önce)
-        e.onMessage(CatalogMsg.publication("x", 1, t0 + 10 * DAY, t0 + 6 * DAY, 35.7, -117.6, 3.2), CELLS, p, model, o2);
-        e.onMessage(tick(t0 + DAY), CELLS, p, model, o2);
-        e.onMessage(tick(t0 + 13 * DAY), CELLS, p, model, o2);
+        e.onMessage(CatalogMsg.publication("x", 1, t0 + 10 * DAY, t0 + 6 * DAY, 35.7, -117.6, 3.2), CELLS, p, null, o);
+        e.onMessage(tick(t0 + DAY), CELLS, p, null, o);
+        e.onMessage(tick(t0 + 13 * DAY), CELLS, p, null, o);
         assertEquals(List.of(), labels); // henüz PENDING_LABEL
-        e.onMessage(tick(t0 + 14 * DAY), CELLS, p, model, o2);
-        e.onMessage(tick(t0 + 15 * DAY), CELLS, p, model, o2);
-        assertEquals(List.of("0:1@14", "1:1@15"), labels); // slot 1: (1, 8] gün de 6. günü içerir
-        assertEquals(List.of("1/119", "1/119"), evals);     // n_7d = 0 → sigmoid(−2) = 0,119
+        e.onMessage(tick(t0 + 14 * DAY), CELLS, p, null, o);
+        e.onMessage(tick(t0 + 15 * DAY), CELLS, p, null, o);
+        // slot 1: (1, 8] gün de 6. günü içerir; slot 13 (cutoff 27. gün) henüz yok
+        assertEquals(List.of("0:1@14", "1:1@15"), labels);
     }
 
     @Test

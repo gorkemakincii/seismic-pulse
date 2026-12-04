@@ -66,11 +66,17 @@ public class Uc2Engine implements Serializable {
         public long firstMs;
         public String firstSeed;
         public ArrayList<String> stations = new ArrayList<>();
+        /** stations ile aynı sırada trigger zamanları (UC4: her istasyonun kendi P penceresi). */
+        public ArrayList<Long> triggerMs = new ArrayList<>();
         public boolean closed, eligible, everMatched, revisionPending;
         public String state;
         public String matchedEvent;
         /** Son MATCHED/REVISED satırındaki katalog olayı. */
         public String emittedEvent;
+        /** UC4 etiketi: son yazılan (olay, büyüklük) ve sürümü. */
+        public String labelEvent;
+        public double labelMagnitude = Double.NaN;
+        public int labelVersion;
     }
 
     public static class Event implements Serializable {
@@ -84,6 +90,12 @@ public class Uc2Engine implements Serializable {
     /** Durum değişiklikleri (append-only candidates_avro satırları). */
     public interface Out {
         void candidate(Candidate c, String state, long stateEventMs, Event matched);
+
+        /** UC4: aday 3. istasyona ulaştı (PRELIMINARY). */
+        default void preliminary(Candidate c, long eventMs) {}
+
+        /** UC4 etiketi: adayın görünür eşi (son MATCHED/REVISED satırı) ya da onun büyüklüğü değişti. */
+        default void label(Candidate c, Event e, int version, long eventMs) {}
     }
 
     public TreeMap<Long, ArrayList<Item>> agenda = new TreeMap<>();
@@ -155,7 +167,11 @@ public class Uc2Engine implements Serializable {
                 Stations.Station first = stations.get(c.firstSeed);
                 if (Dsp.distanceKm(first.lat(), first.lon(), s.lat(), s.lon()) > p.assocRadiusKm()) continue;
                 c.stations.add(t.seedId);
-                if (c.stations.size() == p.preliminaryAt()) emit(c, "PRELIMINARY", t.timeMs, null, out);
+                c.triggerMs.add(t.timeMs);
+                if (c.stations.size() == p.preliminaryAt()) {
+                    emit(c, "PRELIMINARY", t.timeMs, null, out);
+                    out.preliminary(c, t.timeMs);
+                }
                 else if (c.stations.size() == p.confirmedAt()) emit(c, "CONFIRMED", t.timeMs, null, out);
                 return;
             }
@@ -165,6 +181,7 @@ public class Uc2Engine implements Serializable {
         c.firstMs = t.timeMs;
         c.firstSeed = t.seedId;
         c.stations.add(t.seedId);
+        c.triggerMs.add(t.timeMs);
         candidates.put(c.id, c);
         candidatesByTime.computeIfAbsent(c.firstMs, k -> new TreeSet<>()).add(c.id);
         add(Item.of(c.firstMs + p.assocWindowMs(), CLOSE, c.id));
@@ -221,6 +238,11 @@ public class Uc2Engine implements Serializable {
         eventsByOrigin.computeIfAbsent(e.originMs, k -> new TreeSet<>()).add(e.id);
         centers.add(e.originMs);
         rematch(centers, m.timeMs, stations, p, out);
+        // eşleşme aynı kalsa da büyüklük revize edilmiş olabilir: görünür eşi bu olay olan adayın etiketi
+        if (e.matchedCandidate != null && candidates.containsKey(e.matchedCandidate)) {
+            Candidate c = candidates.get(e.matchedCandidate);
+            if (e.id.equals(c.emittedEvent)) label(c, m.timeMs, out);
+        }
     }
 
     void rematch(List<Long> centers, long now, Stations stations, Uc2Params p, Out out) {
@@ -275,6 +297,7 @@ public class Uc2Engine implements Serializable {
                 emit(c, "MATCHED", now, events.get(now2), out); // was == null, now2 != null
                 c.everMatched = true;
                 c.emittedEvent = now2;
+                label(c, now, out);
             } else if (!c.revisionPending) {
                 c.revisionPending = true;
                 add(Item.of(now + p.revisionDebounceMs(), EMIT_REVISION, c.id));
@@ -289,6 +312,22 @@ public class Uc2Engine implements Serializable {
         if (java.util.Objects.equals(c.matchedEvent, c.emittedEvent)) return; // eski eşe döndü
         emit(c, "REVISED", now, c.matchedEvent == null ? null : events.get(c.matchedEvent), out);
         c.emittedEvent = c.matchedEvent;
+        label(c, now, out);
+    }
+
+    /**
+     * UC4 etiketi = görünür eşin (son MATCHED/REVISED satırı) güncel büyüklüğü. (olay, büyüklük) değişince yeni sürüm.
+     * Eşini kaybeden adayın (REVISED, eş yok) etiketi geri çekilmez; son etiket kalır (raporda belirtilir).
+     */
+    void label(Candidate c, long now, Out out) {
+        if (c.emittedEvent == null) return;
+        Event e = events.get(c.emittedEvent);
+        if (e == null) return;
+        if (e.id.equals(c.labelEvent) && e.magnitude == c.labelMagnitude) return;
+        c.labelEvent = e.id;
+        c.labelMagnitude = e.magnitude;
+        c.labelVersion++;
+        out.label(c, e, c.labelVersion, now);
     }
 
     // ------------------------------------------------------------------ yardımcılar

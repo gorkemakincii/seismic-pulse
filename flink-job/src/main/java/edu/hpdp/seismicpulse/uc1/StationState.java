@@ -16,14 +16,44 @@ public class StationState implements Serializable {
     public static class Pending implements Serializable {
         public Msg chunk;
         public long delayMs;
+        public long arrivalWallMs;
 
         public Pending() {}
 
         Pending(Msg chunk, long delayMs) {
             this.chunk = chunk;
             this.delayMs = delayMs;
+            this.arrivalWallMs = chunk.arrivalWallMs;
         }
     }
+
+    /** UC4: TRIGGER_ON'dan sonraki P penceresi (ham hız, m/s); dolunca Pd/τc hesaplanır. */
+    public static class PwaveWindow implements Serializable {
+        public long triggerMs;
+        public double[] v;
+        public int filled;
+        public long lastArrivalWallMs;
+
+        public PwaveWindow() {}
+
+        PwaveWindow(long triggerMs, int n) {
+            this.triggerMs = triggerMs;
+            this.v = new double[n];
+        }
+
+        /** v[from..]'i ekler; dolduysa true. */
+        boolean append(double[] x, int from, long arrivalWallMs) {
+            int k = Math.min(x.length - from, v.length - filled);
+            if (k > 0) {
+                System.arraycopy(x, from, v, filled, k);
+                filled += k;
+                lastArrivalWallMs = Math.max(lastArrivalWallMs, arrivalWallMs);
+            }
+            return filled == v.length;
+        }
+    }
+
+    public java.util.ArrayList<PwaveWindow> pwave = new java.util.ArrayList<>();
 
     public TreeMap<Long, Pending> buffer = new TreeMap<>();
     public TreeSet<Long> seen = new TreeSet<>();
@@ -44,6 +74,7 @@ public class StationState implements Serializable {
     void reset() {
         bandpass = Dsp.bandpassInit();
         staLta = new Dsp.StaLtaState();
+        pwave.clear(); // boşluğu aşan bir P penceresi eksik olurdu
         resets++;
     }
 }

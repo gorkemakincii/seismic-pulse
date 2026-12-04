@@ -94,6 +94,76 @@ STORED AS AVRO LOCATION '/seismic/live/region_profiles_pq/';
 
 -- ---------------------------------------------------------------- ortak ML platformu (spec §4.5)
 -- Dosyalarda model_name/model_version kolonları da var; Hive'da partition kolonu olarak (dizin adından) okunur.
+-- labels: model_name kolonlu etiketler (UC3 0/1, t + 14 g; UC4 katalog büyüklüğü, revizyonda yeni label_version).
+CREATE EXTERNAL TABLE IF NOT EXISTS labels_avro (
+  run_id STRING, entity_id STRING, event_ms BIGINT, label DOUBLE, label_version INT, label_status STRING,
+  decided_event_ms BIGINT, source STRING)
+PARTITIONED BY (model_name STRING, dt STRING)
+STORED AS AVRO LOCATION '/seismic/live/labels_avro/';
+
+CREATE EXTERNAL TABLE IF NOT EXISTS labels_bounded (
+  run_id STRING, entity_id STRING, event_ms BIGINT, label DOUBLE, label_version INT, label_status STRING,
+  decided_event_ms BIGINT, source STRING, event_ts TIMESTAMP, decided_event_ts TIMESTAMP)
+PARTITIONED BY (model_name STRING, dt STRING)
+STORED AS PARQUET LOCATION '/seismic/bounded/labels_avro/';
+
+-- evaluation: ortak gecikmeli etiket join'i; her (tahmin, etiket sürümü) çifti bir satır
+CREATE EXTERNAL TABLE IF NOT EXISTS evaluation_avro (
+  run_id STRING, entity_id STRING, event_ms BIGINT, prediction DOUBLE, baseline DOUBLE, label DOUBLE, label_version INT,
+  error DOUBLE, abs_err DOUBLE, sq_err DOUBLE, sq_err_baseline DOUBLE, is_warmup BOOLEAN)
+PARTITIONED BY (model_name STRING, model_version STRING, dt STRING)
+STORED AS AVRO LOCATION '/seismic/live/evaluation_avro/';
+
+CREATE EXTERNAL TABLE IF NOT EXISTS evaluation_bounded (
+  run_id STRING, entity_id STRING, event_ms BIGINT, prediction DOUBLE, baseline DOUBLE, label DOUBLE, label_version INT,
+  error DOUBLE, abs_err DOUBLE, sq_err DOUBLE, sq_err_baseline DOUBLE, is_warmup BOOLEAN, event_ts TIMESTAMP)
+PARTITIONED BY (model_name STRING, model_version STRING, dt STRING)
+STORED AS PARQUET LOCATION '/seismic/bounded/evaluation_avro/';
+
+-- training_sets / model_registry: Python eğitim işleri yazar (py/ml_platform.py), HDFS'e konur
+CREATE EXTERNAL TABLE IF NOT EXISTS training_sets (
+  entity_id STRING, event_ms BIGINT, features MAP<STRING,DOUBLE>, label DOUBLE, split STRING, source_run_id STRING)
+PARTITIONED BY (model_name STRING, model_version STRING)
+STORED AS PARQUET LOCATION '/seismic/bounded/training_sets/';
+
+CREATE EXTERNAL TABLE IF NOT EXISTS model_registry (
+  model_name STRING, model_version STRING, type STRING, feature_version STRING, features STRING, coefficients STRING,
+  model_sha256 STRING, training_run_id STRING, training_rows BIGINT, metrics STRING, code_commit STRING, created_at STRING)
+STORED AS PARQUET LOCATION '/seismic/bounded/model_registry/';
+
+-- UC4: PRELIMINARY başına ilk 3 istasyonun P özellikleri (COMPLETE | INCOMPLETE | INVALID)
+CREATE EXTERNAL TABLE IF NOT EXISTS uc4_features_avro (
+  run_id STRING, candidate_id STRING, event_ms BIGINT, status STRING, seeds ARRAY<STRING>, trigger_ms ARRAY<BIGINT>,
+  pd ARRAY<DOUBLE>, tauc ARRAY<DOUBLE>, mean_log_pd DOUBLE, mean_tauc DOUBLE, mean_log_dist DOUBLE)
+PARTITIONED BY (rule_version STRING, dt STRING)
+STORED AS AVRO LOCATION '/seismic/live/uc4_features_avro/';
+
+CREATE EXTERNAL TABLE IF NOT EXISTS uc4_features_bounded (
+  run_id STRING, candidate_id STRING, event_ms BIGINT, status STRING, seeds ARRAY<STRING>, trigger_ms ARRAY<BIGINT>,
+  pd ARRAY<DOUBLE>, tauc ARRAY<DOUBLE>, mean_log_pd DOUBLE, mean_tauc DOUBLE, mean_log_dist DOUBLE, event_ts TIMESTAMP)
+PARTITIONED BY (rule_version STRING, dt STRING)
+STORED AS PARQUET LOCATION '/seismic/bounded/uc4_features_avro/';
+
+-- ---------------------------------------------------------------- Parquet sözleşme tabloları
+CREATE EXTERNAL TABLE IF NOT EXISTS region_profiles_pq (
+  run_id STRING, region_cell STRING, slot_start TIMESTAMP,
+  n_1d INT, n_7d INT, n_30d INT, n_m3_30d INT, max_mag_7d DOUBLE,
+  hours_since_m3 DOUBLE, rate_ratio_7d DOUBLE, fault_km DOUBLE,
+  is_warmup BOOLEAN, feature_version STRING)  -- ek kolonlar
+PARTITIONED BY (rule_version STRING, dt STRING)
+STORED AS PARQUET LOCATION '/seismic/bounded/region_profiles_pq/';
+
+-- live koşunun bölge profilleri (Avro; spec §7: Avro'da zamanlar epoch ms BIGINT)
+CREATE EXTERNAL TABLE IF NOT EXISTS region_profiles_live (
+  run_id STRING, region_cell STRING, slot_start BIGINT,
+  n_1d INT, n_7d INT, n_30d INT, n_m3_30d INT, max_mag_7d DOUBLE,
+  hours_since_m3 DOUBLE, rate_ratio_7d DOUBLE, fault_km DOUBLE,
+  is_warmup BOOLEAN, feature_version STRING)
+PARTITIONED BY (rule_version STRING, dt STRING)
+STORED AS AVRO LOCATION '/seismic/live/region_profiles_pq/';
+
+-- ---------------------------------------------------------------- ortak ML platformu (spec §4.5)
+-- Dosyalarda model_name/model_version kolonları da var; Hive'da partition kolonu olarak (dizin adından) okunur.
 CREATE EXTERNAL TABLE IF NOT EXISTS labels_avro (
   run_id STRING, entity_id STRING, event_ms BIGINT, label INT, label_status STRING,
   label_cutoff_ms BIGINT, decided_event_ms BIGINT)

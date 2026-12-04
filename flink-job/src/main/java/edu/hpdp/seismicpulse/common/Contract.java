@@ -34,6 +34,8 @@ public final class Contract {
     public static final String REGION_PROFILES = "region_profiles_pq";
     /** Ortak ML platformu (spec §4.5): model_name kolonlu etiket ve değerlendirme tabloları. */
     public static final String LABELS = "labels_avro", EVALUATION = "evaluation_avro";
+    /** UC4: PRELIMINARY başına ilk 3 istasyonun P özellikleri (eğitim seti kaynağı ve dışlanma raporu). */
+    public static final String UC4_FEATURES = "uc4_features_avro";
     static final Schema TS_MILLIS = LogicalTypes.timestampMillis().addToSchema(Schema.create(Schema.Type.LONG));
     static final Map<String, Schema> OWN = Map.of(
             LATE_CHUNKS, org.apache.avro.SchemaBuilder.record(LATE_CHUNKS).namespace("edu.hpdp.seismicpulse").fields()
@@ -58,10 +60,11 @@ public final class Contract {
                     .requiredString("model_name")
                     .requiredString("entity_id")
                     .requiredLong("event_ms")
-                    .requiredInt("label")
+                    .requiredDouble("label")               // UC3: 0/1; UC4: katalog büyüklüğü
+                    .requiredInt("label_version")          // etiket değişince artar (UC4 revizyonları)
                     .requiredString("label_status")        // DECIDED (öncesi PENDING_LABEL: satır yok)
-                    .requiredLong("label_cutoff_ms")
                     .requiredLong("decided_event_ms")
+                    .optionalString("source")              // UC4: "event_id/sürüm"
                     .endRecord(),
             EVALUATION, org.apache.avro.SchemaBuilder.record(EVALUATION).namespace("edu.hpdp.seismicpulse").fields()
                     .requiredString("run_id")
@@ -71,10 +74,26 @@ public final class Contract {
                     .requiredLong("event_ms")
                     .requiredDouble("prediction")
                     .optionalDouble("baseline")
-                    .requiredInt("label")
+                    .requiredDouble("label")
+                    .requiredInt("label_version")
+                    .requiredDouble("error")
+                    .requiredDouble("abs_err")
                     .requiredDouble("sq_err")
                     .optionalDouble("sq_err_baseline")
                     .requiredBoolean("is_warmup")
+                    .endRecord(),
+            UC4_FEATURES, org.apache.avro.SchemaBuilder.record(UC4_FEATURES).namespace("edu.hpdp.seismicpulse").fields()
+                    .requiredString("run_id")
+                    .requiredString("candidate_id")
+                    .requiredLong("event_ms")              // ilk trigger
+                    .requiredString("status")              // COMPLETE | INCOMPLETE (bir istasyonun P penceresi gelmedi)
+                    .name("seeds").type().array().items().stringType().noDefault()
+                    .name("trigger_ms").type().array().items().longType().noDefault()
+                    .name("pd").type().array().items().doubleType().noDefault()
+                    .name("tauc").type().array().items().doubleType().noDefault()
+                    .optionalDouble("mean_log_pd")
+                    .optionalDouble("mean_tauc")
+                    .optionalDouble("mean_log_dist")
                     .endRecord());
 
     private static final Map<String, Schema> AVRO = new ConcurrentHashMap<>();

@@ -14,6 +14,7 @@ uc1:                      # istasyon trigger'ları
   max_chunk_ms: 2000      # kaynak chunk'ları en fazla 2 s (spec §3.1)
   dedup_horizon_s: 600    # tekrar kontrolü için tutulan başlangıçlar: son bırakılan chunk'tan bu kadar geriye
                           # (referans kural sonsuza kadar tutar; state'i sınırlamak için, raporda belirtilir)
+  max_gap_split_h: 24     # bundan uzun boşluk dakikalara bölünmez, tamamı devam dakikasına yazılır (eğitim penceresi arası)
   health_grace_s: 60      # dakika satırı, partition saati dakika sonu + L + max_chunk + bu süreyi geçince yazılır;
                           # sonra gelen tekrar/geç chunk'lar ve sonradan anlaşılan boşluklar aynı dakika için ek
                           # satır olarak yazılır (scorer toplar). Boşluk kapsadığı dakikalara bölünür; kesinti süren
@@ -57,3 +58,8 @@ uc4:                      # erken büyüklük
   window_s: 3.0           # P sonrası pencere
   stations: 3             # ilk 3 istasyonun özellikleri
   alert_min_mag: 4.0      # M̂ ≥ 4.0 → alert
+  incomplete_timeout_s: 60 # PRELIMINARY'den sonra bu sürede 3 P penceresi tamamlanmazsa INCOMPLETE (tahmin yok)
+  feature_retention_s: 300 # eşlenmeyen P özellikleri bu kadar tutulur
+
+ml:                       # ortak ML platformu (spec §4.5)
+  join_retention_days: 30 # gecikmeli etiket join'inin durumu (UC3 etiketi t + 14 g; UC4 revizyonları ≤ 7 g)

@@ -27,6 +27,8 @@ public class Msg {
     public int[] samples;
     /** Kafka partition'ı (kaynak dışı testlerde -1). Geç kalma kararı partition'ın kendi saatine göre verilir. */
     public int partition = -1;
+    /** Operatöre geliş anı (duvar saati; yalnız UC4 gecikme alanları için, sonuçlara girmez). */
+    public long arrivalWallMs;
 
     public Msg() {}
 

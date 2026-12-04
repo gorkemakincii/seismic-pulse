@@ -25,6 +25,8 @@ public class Uc1Operator extends KeyedProcessFunction<Integer, Msg, TriggerEvent
     public static final OutputTag<GenericRecord> HEALTH =
             new OutputTag<>("station-health", Contract.typeInfo(Contract.STATION_HEALTH)) {};
     public static final OutputTag<Msg> TOO_LATE = new OutputTag<>("uc1-too-late", TypeInformation.of(Msg.class)) {};
+    public static final OutputTag<PwaveFeature> PWAVE =
+            new OutputTag<>("uc1-pwave", TypeInformation.of(PwaveFeature.class)) {};
 
     private final Uc1Params params;
     private final String runId;
@@ -55,6 +57,7 @@ public class Uc1Operator extends KeyedProcessFunction<Integer, Msg, TriggerEvent
             // Bounded girdinin sonunda MAX watermark gelir: referanstaki release(inf).
             ctx.timerService().registerEventTimeTimer(Long.MAX_VALUE);
         }
+        m.arrivalWallMs = System.currentTimeMillis();
         wm.update(Uc1.onMessage(m, clock, st, seed -> stations.get(seed).sensitivity(), params, outputs(ctx, out)));
         state.update(st);
     }
@@ -92,6 +95,11 @@ public class Uc1Operator extends KeyedProcessFunction<Integer, Msg, TriggerEvent
             @Override
             public void tooLate(Msg chunk) {
                 ctx.output(TOO_LATE, chunk);
+            }
+
+            @Override
+            public void pwave(String seedId, long triggerMs, double pd, double tauc, long arrivalWallMs) {
+                ctx.output(PWAVE, new PwaveFeature(seedId, triggerMs, pd, tauc, arrivalWallMs, System.currentTimeMillis()));
             }
         };
     }
