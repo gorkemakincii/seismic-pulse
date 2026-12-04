@@ -120,8 +120,11 @@ public final class Launcher {
         }
 
         if (noCatalog) {
-            catalogStream = env.fromData(java.util.Collections.<CatalogMsg>emptyList(),
-                    org.apache.flink.api.common.typeinfo.TypeInformation.of(CatalogMsg.class)).name("no-catalog").setParallelism(1);
+            // Flink 2.2'nin fromData'sı boş listeyle hata veriyor: tek bir heartbeat (UC2 yalnız yayınları alır, atılır)
+            CatalogMsg none = new CatalogMsg();
+            none.type = CatalogMsg.HEARTBEAT;
+            catalogStream = env.fromData(org.apache.flink.api.common.typeinfo.TypeInformation.of(CatalogMsg.class), none)
+                    .name("no-catalog").setParallelism(1);
         }
         Pipeline.build(chunks, catalogStream, cfg, rules);
 
