@@ -28,6 +28,16 @@ public final class Contract {
     public static final String STATION_HEALTH = "station_health_avro";
     public static final String PREDICTIONS = "predictions_avro";
     public static final List<String> AVRO_TABLES = List.of(TRIGGERS, CANDIDATES, STATION_HEALTH, PREDICTIONS);
+    /** Kendi tablomuz (sözleşme dışı): UC1'in too-late yan çıkışı (spec §4 UC1, deney 2). */
+    public static final String LATE_CHUNKS = "late_chunks_avro";
+    static final Map<String, Schema> OWN = Map.of(LATE_CHUNKS, org.apache.avro.SchemaBuilder.record(LATE_CHUNKS)
+            .namespace("edu.hpdp.seismicpulse").fields()
+            .requiredString("run_id")
+            .requiredString("seed_id")
+            .requiredLong("start_event_ms")
+            .requiredLong("end_event_ms")
+            .requiredInt("partition")
+            .endRecord());
 
     private static final Map<String, Schema> AVRO = new ConcurrentHashMap<>();
     private static final Map<String, Schema> PARQUET = new ConcurrentHashMap<>();
@@ -41,6 +51,7 @@ public final class Contract {
     static final Map<String, List<String>> EXTRA_LONGS = Map.of(CANDIDATES, List.of("state_event_ms"));
 
     public static Schema avro(String table) {
+        if (OWN.containsKey(table)) return OWN.get(table);
         return AVRO.computeIfAbsent(table, t -> {
             Schema course;
             try (InputStream in = Contract.class.getClassLoader().getResourceAsStream("contract/" + t + ".avsc")) {

@@ -9,7 +9,12 @@ alanları (*_wall_ms, *_wall_ts) ve dosya sırası yok sayılır. Her fark sın�
   only_bounded_tail        yalnız bounded'da ve live'ın o kanal için son kesinleşmiş zamanından sonra: live akış hâlâ
                            açıkken bounded girdinin sonunda her şeyi bırakır (flush). Beklenen.
   only_bounded_unexplained yalnız bounded'da, live'ın kesinleşmiş aralığında → açıklanmalı
+  only_bounded_missing_channel  yalnız bounded'da ve kanal live'da hiç yok (ör. takılan bir partition) → açıklanmalı
   only_live                yalnız live'da → açıklanmalı
+
+candidates_avro için ayrıca "candidates_final": her adayın olay zamanına (state_event_ms) göre SON satırı, bounded'da
+live'ın ufkuna kadar alınarak karşılaştırılır. Scorer son durumu (durum sırası, catalog_version) ile seçer, eşitlikte
+dosya sırasına bağlıdır; bu kontrol bizim gerçek son kararlarımızın aynı olduğunu gösterir.
 
     python py/reconcile.py EXPORT --live RUN --bounded RUN [--tables triggers_avro,station_health_avro] [--json OUT]
 """
@@ -80,7 +85,7 @@ def compare(live_rows, bounded_rows, key, chan, tfield):
         c, t = chan_of(k), k[key.index(tfield)]
         last_live[c] = max(last_live.get(c, t), t)
     out = {"live_rows": len(live_rows), "bounded_rows": len(bounded_rows), "identical": 0, "differing_values": [],
-           "only_live": [], "only_bounded_tail": [], "only_bounded_unexplained": []}
+           "only_live": [], "only_bounded_tail": [], "only_bounded_unexplained": [], "only_bounded_missing_channel": []}
     for k in sorted(L.keys() | B.keys(), key=str):
         if k in L and k in B:
             if sorted(L[k]) == sorted(B[k]):
@@ -91,10 +96,35 @@ def compare(live_rows, bounded_rows, key, chan, tfield):
             out["only_live"].append(k)
         else:
             c, t = chan_of(k), k[key.index(tfield)]
-            (out["only_bounded_tail"] if t > last_live.get(c, -1) else out["only_bounded_unexplained"]).append(k)
-    out["verdict"] = "IDENTICAL" if not (out["differing_values"] or out["only_live"] or out["only_bounded_unexplained"]) \
-        else "DIFFERENT"
+            if c not in last_live:
+                out["only_bounded_missing_channel"].append(k)
+            else:
+                (out["only_bounded_tail"] if t > last_live[c] else out["only_bounded_unexplained"]).append(k)
+    out["verdict"] = "IDENTICAL" if not (out["differing_values"] or out["only_live"] or out["only_bounded_unexplained"]
+                                         or out["only_bounded_missing_channel"]) else "DIFFERENT"
     return out
+
+
+def final_candidates(live_rows, bounded_rows):
+    """Aday başına state_event_ms'e göre son satır (eşitlikte durum sırası); bounded live'ın ufkuna kadar."""
+    rank = {s: i for i, s in enumerate(["PRELIMINARY", "CONFIRMED", "PENDING_VALIDATION", "UNMATCHED", "MATCHED",
+                                        "REVISED", "DISCARDED"])}
+    horizon = max((r["state_event_ms"] for r in live_rows), default=-1)
+
+    def last(rows):
+        best = {}
+        for r in rows:
+            k = (r["state_event_ms"], rank.get(r["state"], -1))
+            if r["candidate_id"] not in best or k > best[r["candidate_id"]][0]:
+                best[r["candidate_id"]] = (k, (r["state"], r.get("catalog_event_id")))
+        return {c: v[1] for c, v in best.items()}
+
+    L = last(live_rows)
+    B = last([r for r in bounded_rows if r["state_event_ms"] <= horizon])
+    diff = sorted(c for c in L.keys() | B.keys() if L.get(c) != B.get(c))
+    return {"live_horizon_ms": horizon, "candidates": len(L.keys() | B.keys()), "identical": len(L.keys() | B.keys()) - len(diff),
+            "differing": [{"candidate_id": c, "live": L.get(c), "bounded": B.get(c)} for c in diff],
+            "verdict": "IDENTICAL" if not diff else "DIFFERENT"}
 
 
 def main():
@@ -108,8 +138,10 @@ def main():
     report = {"live_run_id": a.live, "bounded_run_id": a.bounded, "tables": {}}
     for t in a.tables.split(","):
         key, chan, tfield = TABLES[t]
-        report["tables"][t] = compare(read(a.export, "live", t, a.live), read(a.export, "bounded", t, a.bounded),
-                                      key, chan, tfield)
+        live_rows, bounded_rows = read(a.export, "live", t, a.live), read(a.export, "bounded", t, a.bounded)
+        report["tables"][t] = compare(live_rows, bounded_rows, key, chan, tfield)
+        if t == "candidates_avro":
+            report["tables"]["candidates_final"] = final_candidates(live_rows, bounded_rows)
     report["verdict"] = "IDENTICAL" if all(v["verdict"] == "IDENTICAL" for v in report["tables"].values()) else "DIFFERENT"
     text = json.dumps(report, indent=1, default=str)
     if a.json:

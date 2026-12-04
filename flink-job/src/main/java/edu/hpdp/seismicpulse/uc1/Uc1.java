@@ -97,7 +97,7 @@ public final class Uc1 {
             long[] h = st.minute(s);
             if (st.lastEnd != null) {
                 if (s - st.lastEnd > p.gapResetMs()) st.reset();
-                if (s > st.lastEnd) h[3] += s - st.lastEnd;
+                if (s > st.lastEnd) addGap(st, st.lastEnd, s);
             }
             double[] counts = new double[c.samples.length];
             for (int i = 0; i < counts.length; i++) counts[i] = c.samples[i];
@@ -110,6 +110,17 @@ public final class Uc1 {
             h[5]++;
         }
         if (st.lastEnd != null) st.seen.headSet(st.lastEnd - p.dedupHorizonMs()).clear();
+    }
+
+    /**
+     * Boşluğu [from, to) kapsadığı dakikalara böler: kesinti boyunca chunk'sız dakikalar da satır alır
+     * (chunks = 0, gap_seconds = 60). Kanalın ilk chunk'ından önceki ve son chunk'ından sonraki boşluk görülemez.
+     */
+    static void addGap(StationState st, long from, long to) {
+        for (long m = Math.floorDiv(from, Uc1Params.MINUTE) * Uc1Params.MINUTE; m < to; m += Uc1Params.MINUTE) {
+            long overlap = Math.min(to, m + Uc1Params.MINUTE) - Math.max(from, m);
+            if (overlap > 0) st.minute(m)[3] += overlap;
+        }
     }
 
     /**

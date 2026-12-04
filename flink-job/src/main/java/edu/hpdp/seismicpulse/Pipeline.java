@@ -31,6 +31,13 @@ public final class Pipeline {
         return cfg.latenessMs + rules.l("uc1.max_chunk_ms");
     }
 
+    /** --start/--end: chunk'lar start_event_ms ∈ [start, end) ile süzülür; heartbeat'ler saati ilerletmek için geçer. */
+    public static DataStream<Msg> inWindow(DataStream<Msg> chunks, RunConfig cfg) {
+        if (cfg.startMs == null && cfg.endMs == null) return chunks;
+        long lo = cfg.startMs == null ? Long.MIN_VALUE : cfg.startMs, hi = cfg.endMs == null ? Long.MAX_VALUE : cfg.endMs;
+        return chunks.filter(m -> !m.isChunk() || (m.eventMs >= lo && m.eventMs < hi)).name("window").uid("window");
+    }
+
     public static void build(DataStream<Msg> chunks, DataStream<CatalogMsg> catalog, RunConfig cfg, Rules rules) {
         for (int uc : cfg.ucs) {
             if (uc > 2) throw new UnsupportedOperationException("UC" + uc + " henüz uygulanmadı (bkz. docs/STATUS.md)");
@@ -56,6 +63,16 @@ public final class Pipeline {
                 .returns(Contract.typeInfo(Contract.TRIGGERS)).name("triggers-avro");
         ContractSink.write(trigRows, cfg, Contract.TRIGGERS, "rule_version=" + rules.version, "trigger_event_ms");
         ContractSink.write(triggers.getSideOutput(Uc1Operator.HEALTH), cfg, Contract.STATION_HEALTH, "", "minute_event_ms");
+        DataStream<GenericRecord> late = triggers.getSideOutput(Uc1Operator.TOO_LATE).map(m -> {
+            org.apache.avro.generic.GenericData.Record r = Contract.record(Contract.LATE_CHUNKS);
+            r.put("run_id", runId);
+            r.put("seed_id", m.seedId);
+            r.put("start_event_ms", m.eventMs);
+            r.put("end_event_ms", m.endMs());
+            r.put("partition", m.partition);
+            return (GenericRecord) r;
+        }).returns(Contract.typeInfo(Contract.LATE_CHUNKS)).name("late-chunks-avro");
+        ContractSink.write(late, cfg, Contract.LATE_CHUNKS, "rule_version=" + rules.version, "start_event_ms");
         return triggers;
     }
 

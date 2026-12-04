@@ -19,6 +19,7 @@ import java.util.ArrayList;
  * Çıktı: candidates_avro satırları (append-only durum değişiklikleri).
  */
 public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, CatalogMsg, GenericRecord> {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(Uc2Operator.class);
     private final Uc2Params params;
     private final String runId;
     private transient Stations stations;
@@ -29,10 +30,16 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, C
         this.runId = runId;
     }
 
+    private transient volatile long lateItems, ignoredFar, ignoredOld;
+
     @Override
     public void open(OpenContext ctx) {
         stations = Stations.load();
         engine = getRuntimeContext().getState(new ValueStateDescriptor<>("uc2-engine", Uc2Engine.class));
+        // Beklenen 0: watermark'ı (− pay) geçtikten sonra gelen girdi. Flink UI / REST metriklerinde görünür.
+        getRuntimeContext().getMetricGroup().gauge("uc2LateItems", () -> lateItems);
+        getRuntimeContext().getMetricGroup().gauge("uc2IgnoredFarEvents", () -> ignoredFar);
+        getRuntimeContext().getMetricGroup().gauge("uc2IgnoredOldVersions", () -> ignoredOld);
     }
 
     private Uc2Engine engine() throws Exception {
@@ -45,7 +52,7 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, C
         if (!t.isOn()) return;
         Uc2Engine e = engine();
         e.addTrigger(t);
-        ctx.timerService().registerEventTimeTimer(t.timeMs);
+        ctx.timerService().registerEventTimeTimer(t.timeMs + params.agendaSlackMs());
         engine.update(e);
     }
 
@@ -54,7 +61,7 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, C
         if (!m.isPublication()) return;
         Uc2Engine e = engine();
         e.addPublication(m);
-        ctx.timerService().registerEventTimeTimer(m.timeMs);
+        ctx.timerService().registerEventTimeTimer(m.timeMs + params.agendaSlackMs());
         engine.update(e);
     }
 
@@ -64,7 +71,13 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, C
         long wm = Math.max(ts, ctx.timerService().currentWatermark());
         e.advance(wm, stations, params, (c, state, t, matched) -> out.collect(row(c, state, t, matched)));
         Long next = e.nextTime();
-        if (next != null) ctx.timerService().registerEventTimeTimer(next);
+        if (next != null) ctx.timerService().registerEventTimeTimer(next + params.agendaSlackMs());
+        if (e.lateItems > lateItems) {
+            LOG.warn("UC2: {} girdi watermark − pay geçtikten sonra geldi (toplam)", e.lateItems);
+        }
+        lateItems = e.lateItems;
+        ignoredFar = e.ignoredFarEvents;
+        ignoredOld = e.ignoredOldVersions;
         engine.update(e);
     }
 

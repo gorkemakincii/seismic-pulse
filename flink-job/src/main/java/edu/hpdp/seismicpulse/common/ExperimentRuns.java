@@ -20,7 +20,8 @@ import java.util.TreeMap;
  * experiment_runs (Parquet, spec §5 deney 6 ve §7): her koşu tek satır, tek dosya:
  * {@code OUT/bounded/experiment_runs/<run_id>.parquet}. Dosya zaten varsa koşu başlamaz (run_id benzersiz).
  *
- * Live (detached) satırı job gönderilince yazar, end_time boş kalır. Bounded satırı job bitince yazar.
+ * Satır job gönderilmeden yazılır (end_time boş); bounded job bitince aynı dosya end_time ile yeniden yazılır.
+ * Yarıda kalan bir koşunun run_id'si böylece bir daha kullanılamaz. --resume (checkpoint'ten devam) ilk satırı korur.
  * Launcher (flink run istemcisi) yazar; HDFS erişimi istemcideki HADOOP_CLASSPATH ile (infra/flink-run.sh).
  */
 public final class ExperimentRuns {
@@ -86,11 +87,12 @@ public final class ExperimentRuns {
         return r;
     }
 
-    public static void write(RunConfig cfg, GenericRecord row) throws IOException {
+    /** @param overwrite bounded bitişte başlangıç satırını end_time ile günceller. */
+    public static void write(RunConfig cfg, GenericRecord row, boolean overwrite) throws IOException {
         Configuration conf = new Configuration();
         org.apache.hadoop.fs.Path p = new org.apache.hadoop.fs.Path(path(cfg));
         try (ParquetWriter<GenericRecord> w = AvroParquetWriter.<GenericRecord>builder(HadoopOutputFile.fromPath(p, conf))
-                .withSchema(SCHEMA).withConf(conf).withWriteMode(ParquetFileWriter.Mode.CREATE).build()) {
+                .withSchema(SCHEMA).withConf(conf).withWriteMode(overwrite ? ParquetFileWriter.Mode.OVERWRITE : ParquetFileWriter.Mode.CREATE).build()) {
             w.write(row);
         }
     }

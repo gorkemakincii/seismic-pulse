@@ -15,7 +15,9 @@ uc1:                      # istasyon trigger'ları
   dedup_horizon_s: 600    # tekrar kontrolü için tutulan başlangıçlar: son bırakılan chunk'tan bu kadar geriye
                           # (referans kural sonsuza kadar tutar; state'i sınırlamak için, raporda belirtilir)
   health_grace_s: 60      # dakika satırı, partition saati dakika sonu + L + max_chunk + bu süreyi geçince yazılır;
-                          # sonra gelen tekrar/geç chunk'lar aynı dakika için ek satır olarak yazılır (scorer toplar)
+                          # sonra gelen tekrar/geç chunk'lar ve sonradan anlaşılan boşluklar aynı dakika için ek
+                          # satır olarak yazılır (scorer toplar). Boşluk kapsadığı dakikalara bölünür; kesinti süren
+                          # dakikalar chunks = 0 satırı alır.
 
 uc2:                      # adaylar ve katalog eşleştirme
   assoc_window_s: 15.0    # trigger'lar arası en fazla süre
@@ -28,6 +30,11 @@ uc2:                      # adaylar ve katalog eşleştirme
   revision_window_s: 60.0 # revizyonda ±60 s içindeki çiftler yeniden eşleşir
   unmatched_after_h: 24   # bu sürede katalog yoksa UNMATCHED
   retention_days: 8       # aday ve katalog olayları bu kadar tutulur (revizyonlar en geç 7 gün sonra gelir)
+  agenda_slack_s: 10      # UC2 ajandası watermark'ın bu kadar gerisine kadar işlenir: jitter > L iken UC1'in
+                          # watermark'tan sonra yaydığı trigger'lar sırasına girebilsin (deney 2: jitter ≤ 5 s)
+  revision_debounce_s: 600 # daha önce eşleşmiş bir adayın eşi değişince REVISED satırı bu kadar beklenip tek satır
+                          # yazılır (araya giren değişiklikler toplanır; scorer aynı rütbeli satırlar arasında
+                          # zamana bakmadığı için birden çok REVISED satırı yanlış son durumu seçtirebiliyor)
 
 uc3:                      # bölge profilleri ve tahmin
   slot_hours: [0, 6, 12, 18]

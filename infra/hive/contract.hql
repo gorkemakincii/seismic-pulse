@@ -61,6 +61,19 @@ CREATE EXTERNAL TABLE IF NOT EXISTS predictions_bounded (
 PARTITIONED BY (model_name STRING, model_version STRING, dt STRING)
 STORED AS PARQUET LOCATION '/seismic/bounded/predictions_avro/';
 
+-- ---------------------------------------------------------------- kendi tablolarımız
+-- UC1 too-late yan çıkışı (spec §4 UC1: "send them to a side output"; deney 2)
+CREATE EXTERNAL TABLE IF NOT EXISTS late_chunks_avro (
+  run_id STRING, seed_id STRING, start_event_ms BIGINT, end_event_ms BIGINT, `partition` INT)
+PARTITIONED BY (rule_version STRING, dt STRING)
+STORED AS AVRO LOCATION '/seismic/live/late_chunks_avro/';
+
+CREATE EXTERNAL TABLE IF NOT EXISTS late_chunks_bounded (
+  run_id STRING, seed_id STRING, start_event_ms BIGINT, end_event_ms BIGINT, `partition` INT,
+  start_event_ts TIMESTAMP, end_event_ts TIMESTAMP)
+PARTITIONED BY (rule_version STRING, dt STRING)
+STORED AS PARQUET LOCATION '/seismic/bounded/late_chunks_avro/';
+
 -- ---------------------------------------------------------------- Parquet sözleşme tabloları
 CREATE EXTERNAL TABLE IF NOT EXISTS region_profiles_pq (
   run_id STRING, region_cell STRING, slot_start TIMESTAMP,

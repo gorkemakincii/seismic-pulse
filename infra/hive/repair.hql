@@ -8,3 +8,5 @@ MSCK REPAIR TABLE candidates_bounded;
 MSCK REPAIR TABLE station_health_bounded;
 MSCK REPAIR TABLE predictions_bounded;
 MSCK REPAIR TABLE region_profiles_pq;
+MSCK REPAIR TABLE late_chunks_avro;
+MSCK REPAIR TABLE late_chunks_bounded;

@@ -82,7 +82,7 @@ class Uc2EngineTest {
         e.addPublication(pub("ev1", 2, T + 3_600_000, T + 40_000, LAT, LON)); // origin aday sonrasına kaydı
         String a = cid(T, CLC);
         assertEquals(List.of(a + " PRELIMINARY@2000", a + " CONFIRMED@3000", a + " PENDING_VALIDATION@15000",
-                a + " MATCHED@60000:ev1/1", a + " REVISED@3600000"), run(e, T + 4_000_000));
+                a + " MATCHED@60000:ev1/1", a + " REVISED@4200000"), run(e, T + 5_000_000)); // + 600 s toplama
         assertEquals(1, e.ignoredOldVersions);
     }
 
@@ -104,9 +104,43 @@ class Uc2EngineTest {
         String a = cid(T, CLC);
         e.addPublication(pub("e1", 1, T + 60_000, T - 20_000, LAT, LON)); // skor ≈ 0,67
         e.addPublication(pub("e2", 1, T + 120_000, T - 2_000, LAT, LON)); // skor ≈ 0,07: e2 alır
-        List<String> rows = run(e, T + 200_000);
+        List<String> rows = run(e, T + 800_000);
         assertEquals(List.of(a + " PRELIMINARY@2000", a + " CONFIRMED@3000", a + " PENDING_VALIDATION@15000",
-                a + " MATCHED@60000:e1/1", a + " REVISED@120000:e2/1"), rows);
+                a + " MATCHED@60000:e1/1", a + " REVISED@720000:e2/1"), rows);
+    }
+
+    @Test
+    void changesWithinTheDebounceWindowGiveOneRevisedRowOrNone() {
+        String a = cid(T, CLC);
+        // e1 eşleşir; e2 (daha iyi) gelir; e3 (en iyi) gelir: 600 s içinde iki değişiklik → tek REVISED (e3)
+        Uc2Engine e = confirmed(T);
+        e.addPublication(pub("e1", 1, T + 60_000, T - 20_000, LAT, LON));
+        e.addPublication(pub("e2", 1, T + 120_000, T - 10_000, LAT, LON));
+        e.addPublication(pub("e3", 1, T + 300_000, T - 1_000, LAT, LON));
+        assertEquals(List.of(a + " PRELIMINARY@2000", a + " CONFIRMED@3000", a + " PENDING_VALIDATION@15000",
+                a + " MATCHED@60000:e1/1", a + " REVISED@720000:e3/1"), run(e, T + 2_000_000));
+        // e1 eşleşir; e2 alır; e2'nin revizyonu onu uzaklaştırır → eş tekrar e1: REVISED satırı yok
+        Uc2Engine f = confirmed(T);
+        f.addPublication(pub("e1", 1, T + 60_000, T - 20_000, LAT, LON));
+        f.addPublication(pub("e2", 1, T + 120_000, T - 2_000, LAT, LON));
+        f.addPublication(pub("e2", 2, T + 200_000, T + 30_000, LAT, LON));
+        assertEquals(List.of(a + " PRELIMINARY@2000", a + " CONFIRMED@3000", a + " PENDING_VALIDATION@15000",
+                a + " MATCHED@60000:e1/1"), run(f, T + 2_000_000));
+    }
+
+    @Test
+    void agendaWaitsForTheSlackBehindTheWatermark() {
+        Uc2Engine e = new Uc2Engine();
+        e.addTrigger(on(CLC, T));
+        e.addTrigger(on(TOW2, T + 1000));
+        e.addTrigger(on(SRT, T + 2000));
+        assertEquals(List.of(), run(e, T + 2000 + P.agendaSlackMs() - 1));
+        // jitter > L: istasyon kendi saatine göre zamanında, ama watermark trigger'ı geçmiş; pay sayesinde sırasına girer
+        e.addTrigger(on(JRC2, T + 2500));
+        assertEquals(2, run(e, T + 2500 + P.agendaSlackMs()).size()); // PRELIMINARY + CONFIRMED
+        assertEquals(0, e.lateItems);
+        e.addTrigger(on(SLA, T + 1500)); // payı da aşan gerçekten geç trigger: sayılır
+        assertEquals(1, e.lateItems);
     }
 
     @Test

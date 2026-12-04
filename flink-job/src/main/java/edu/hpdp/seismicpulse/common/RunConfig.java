@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
  * --catalog-start ISO        katalog başlangıcı (varsayılan rules uc3.warmup_from = 2019-06-04; UC2/UC3)
  * --out hdfs://namenode:8020/seismic   tablolar OUT/&lt;live|bounded&gt;/&lt;tablo&gt;/ altına (kursun DDL düzeni)
  * --checkpoint-ms 60000      --idle-ms 0 (kapalı)
+ * --resume                   checkpoint'ten devam (infra/flink-run.sh -s &lt;chk&gt; ...): run_id aynı kalır
  * Provenance (infra/run-job.sh doldurur): --code-commit SHA  --replay-speed 60  --replay-offset-ms N
  *                            --assets-version course-assets-v1  --feature-version ...  --model-versions ...
  * </pre>
@@ -37,6 +38,8 @@ public final class RunConfig implements Serializable {
     public final Long startMs, endMs, replayOffsetMs, catalogStartMs;
     public final String codeCommit, replaySpeed, assetsVersion, featureVersion, modelVersions;
     public final Map<String, String> raw;
+    /** Checkpoint/savepoint'ten devam (flink run -s): run_id zaten var, experiment_runs satırına dokunulmaz. */
+    public final boolean resume;
 
     private RunConfig(Map<String, String> a) {
         raw = Collections.unmodifiableMap(new HashMap<>(a));
@@ -63,6 +66,7 @@ public final class RunConfig implements Serializable {
         assetsVersion = a.getOrDefault("assets-version", "course-assets-v1");
         featureVersion = a.getOrDefault("feature-version", "");
         modelVersions = a.getOrDefault("model-versions", "");
+        resume = Boolean.parseBoolean(a.getOrDefault("resume", "false"));
     }
 
     public static RunConfig parse(String[] argv) {

@@ -98,8 +98,10 @@ class ContractSinkTest {
             env.execute("contract-smoke-" + mode);
 
             ExperimentRuns.ensureNew(cfg);
-            ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, Rules.load("v1"), "{}", 1L, 2L));
+            ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, Rules.load("v1"), "{}", 1L, null), false);
             assertThrows(IllegalStateException.class, () -> ExperimentRuns.ensureNew(cfg));
+            assertThrows(IOException.class, () -> ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, Rules.load("v1"), "{}", 1L, null), false));
+            ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, Rules.load("v1"), "{}", 1L, 2L), true); // bitişte güncelleme
         }
 
         // live: Avro, kursun şemasıyla; dizinler partition düzeninde
@@ -123,6 +125,8 @@ class ContractSinkTest {
         assertEquals("C-flink", runs.get(0).get("track").toString());
         assertEquals(100L, runs.get(0).get("replay_offset_ms"));
         assertTrue(Files.exists(OUT.resolve("bounded/experiment_runs/smoke-bounded.parquet")));
+        assertEquals(1, runs.size());
+        assertEquals(2L, runs.get(0).get("end_time"));
     }
 
     static List<GenericRecord> readParquet(Path p) throws IOException {

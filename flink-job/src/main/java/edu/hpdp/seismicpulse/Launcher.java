@@ -39,14 +39,19 @@ public final class Launcher {
     public static void main(String[] argv) throws Exception {
         RunConfig cfg = RunConfig.parse(argv);
         Rules rules = Rules.load(cfg.ruleVersion);
-        ExperimentRuns.ensureNew(cfg);
+        if (!cfg.resume) ExperimentRuns.ensureNew(cfg);
 
         if (cfg.live() && cfg.endMs != null) {
             throw new IllegalArgumentException("--end yalnız bounded koşuda anlamlı");
         }
         Map<String, Map<TopicPartition, Long>> starts = new TreeMap<>(), ends = cfg.bounded() ? new TreeMap<>() : null;
-        starts.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic, cfg.startMs, false));
-        if (ends != null) ends.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic, cfg.endMs, true));
+        // Kafka timestamp'i chunk başlangıcı, ama chunk bitişinde (+ jitter) ve o anki heartbeat'ten sonra gönderilir:
+        // offset'ler pay bırakılarak çözülür, aralık job içinde start_event_ms'e göre süzülür (Pipeline.inWindow).
+        long pad = rules.l("uc1.max_chunk_ms") + Math.round(rules.d("uc2.agenda_slack_s") * 1000);
+        starts.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic,
+                cfg.startMs == null ? null : cfg.startMs - pad, false));
+        if (ends != null) ends.put(cfg.chunksTopic, SourceOffsets.resolve(cfg.bootstrap, cfg.chunksTopic,
+                cfg.endMs == null ? null : cfg.endMs + pad, true));
         boolean catalog = cfg.ucs.contains(2) || cfg.ucs.contains(3);
         if (catalog) {
             // Katalog live'da da bounded'da da aynı yerden başlar (spec §3.2: 2019-06-04, UC3 warm-up); bounded'da
@@ -60,6 +65,9 @@ public final class Launcher {
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
         // Bulk dosyalar her checkpoint'te kapanır; aralık hem dosya sayısını hem recovery süresini belirler.
         env.enableCheckpointing(cfg.checkpointMs);
+        // Deney 4 (fault tolerance): job iptal edilse de son checkpoint kalır; --resume ile ondan devam edilir.
+        env.getCheckpointConfig().setExternalizedCheckpointRetention(
+                org.apache.flink.configuration.ExternalizedCheckpointRetention.RETAIN_ON_CANCELLATION);
 
         KafkaSourceBuilder<Msg> src = KafkaSource.<Msg>builder()
                 .setBootstrapServers(cfg.bootstrap)
@@ -87,16 +95,18 @@ public final class Launcher {
                     .withTimestampAssigner((m, ts) -> m.timeMs), cfg.catalogTopic).uid("catalog-source").setParallelism(1);
         }
 
-        Pipeline.build(chunks, catalogStream, cfg, rules);
+        Pipeline.build(Pipeline.inWindow(chunks, cfg), catalogStream, cfg, rules);
 
         long startMs = System.currentTimeMillis();
+        // Satır job'dan önce yazılır: yarıda kalan bir koşunun run_id'si bir daha kullanılamaz (çift sayım olmaz).
+        // --resume (checkpoint'ten devam): ilk satır korunur.
+        if (!cfg.resume) ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, rules, offsets, startMs, null), false);
         JobClient job = env.executeAsync("seismic-pulse " + cfg.mode + " " + cfg.runId);
         if (cfg.live()) {
-            ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, rules, offsets, startMs, null));
             System.out.println("live job " + job.getJobID() + " gönderildi; experiment_runs: " + ExperimentRuns.path(cfg));
         } else {
             job.getJobExecutionResult().get();
-            ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, rules, offsets, startMs, System.currentTimeMillis()));
+            ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, rules, offsets, startMs, System.currentTimeMillis()), true);
             System.out.println("bounded job " + job.getJobID() + " bitti; experiment_runs: " + ExperimentRuns.path(cfg));
         }
     }

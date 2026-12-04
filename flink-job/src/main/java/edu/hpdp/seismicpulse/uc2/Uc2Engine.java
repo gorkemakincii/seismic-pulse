@@ -31,11 +31,17 @@ import java.util.TreeSet;
  * Eşleştirme (scorer'daki resmi kuralla aynı): ilk trigger origin'den 0–30 s sonra ve ilk istasyon episantra ≤ 150 km;
  * skor |Δt|/30 s + d/150 km; en düşük skordan greedy, 1-1, eşitlikte event_id sonra candidate_id. Her değişiklikte
  * (yeni aday, yeni olay, revizyon) değişen noktanın ±60 s çevresi (ve mevcut eşlerinin) yeniden eşleştirilir; değişen
- * adaylar için satır yazılır: ilk eşleşme MATCHED, daha önce eşleşmiş bir adayın eşi değişirse REVISED. İlk trigger'dan
- * 24 h sonra eşi yoksa UNMATCHED; sonra gelen katalog olayı → MATCHED.
+ * adaylar için satır yazılır: ilk eşleşme hemen MATCHED. Daha önce eşleşmiş bir adayın eşi değişirse REVISED satırı
+ * {@code revision_debounce_s} beklenip o andaki eşle tek satır yazılır (eş eskisine döndüyse hiç yazılmaz): scorer
+ * aynı rütbedeki satırlar arasında zamana bakmadığı için birden çok REVISED satırı yanlış son durumu seçtirebilir.
+ * İlk trigger'dan 24 h sonra hiç eşleşmemişse UNMATCHED; sonra gelen katalog olayı → MATCHED.
+ *
+ * Ajanda watermark'ın {@code agenda_slack_s} gerisine kadar işlenir: jitter &gt; L iken UC1, kendi istasyonuna göre
+ * zamanında sayılan gecikmiş bir chunk'ın trigger'ını watermark'tan sonra yayabilir; pay bu trigger'ları sıraya sokar.
+ * Yine de geç kalan girdiler {@link #lateItems}'ta sayılır (operatör metriği; beklenen 0).
  */
 public class Uc2Engine implements Serializable {
-    public static final int PUB = 0, TRIG = 1, CLOSE = 2, UNMATCHED_CHECK = 3;
+    public static final int PUB = 0, TRIG = 1, CLOSE = 2, UNMATCHED_CHECK = 3, EMIT_REVISION = 4;
 
     public static class Item implements Serializable {
         public long time;
@@ -60,9 +66,11 @@ public class Uc2Engine implements Serializable {
         public long firstMs;
         public String firstSeed;
         public ArrayList<String> stations = new ArrayList<>();
-        public boolean closed, eligible, everMatched;
+        public boolean closed, eligible, everMatched, revisionPending;
         public String state;
         public String matchedEvent;
+        /** Son MATCHED/REVISED satırındaki katalog olayı. */
+        public String emittedEvent;
     }
 
     public static class Event implements Serializable {
@@ -113,9 +121,10 @@ public class Uc2Engine implements Serializable {
         return agenda.isEmpty() ? null : agenda.firstKey();
     }
 
-    /** Zamanı ≤ wm olan her şeyi sırayla işler. */
+    /** Zamanı ≤ wm − pay olan her şeyi sırayla işler (girdinin sonunda, wm = MAX: hepsini). */
     public void advance(long wm, Stations stations, Uc2Params p, Out out) {
-        while (!agenda.isEmpty() && agenda.firstKey() <= wm) {
+        long limit = wm == Long.MAX_VALUE ? wm : wm - p.agendaSlackMs();
+        while (!agenda.isEmpty() && agenda.firstKey() <= limit) {
             Map.Entry<Long, ArrayList<Item>> e = agenda.pollFirstEntry();
             List<Item> items = e.getValue();
             items.sort(Comparator.comparingInt((Item i) -> i.kind).thenComparing(i -> i.id));
@@ -126,11 +135,12 @@ public class Uc2Engine implements Serializable {
                     case TRIG -> trigger(i.trigger, stations, p, out);
                     case CLOSE -> close(i.id, i.time, stations, p, out);
                     case UNMATCHED_CHECK -> unmatchedCheck(i.id, i.time, out);
+                    case EMIT_REVISION -> emitRevision(i.id, i.time, out);
                     default -> throw new IllegalStateException();
                 }
             }
         }
-        prune(wm, p);
+        prune(limit, p);
     }
 
     // ------------------------------------------------------------------ association
@@ -261,10 +271,24 @@ public class Uc2Engine implements Serializable {
             Candidate c = candidates.get(cid);
             String was = before.get(cid), now2 = c.matchedEvent;
             if (java.util.Objects.equals(was, now2)) continue;
-            Event e = now2 == null ? null : events.get(now2);
-            emit(c, c.everMatched ? "REVISED" : "MATCHED", now, e, out);
-            c.everMatched = true;
+            if (!c.everMatched) {
+                emit(c, "MATCHED", now, events.get(now2), out); // was == null, now2 != null
+                c.everMatched = true;
+                c.emittedEvent = now2;
+            } else if (!c.revisionPending) {
+                c.revisionPending = true;
+                add(Item.of(now + p.revisionDebounceMs(), EMIT_REVISION, c.id));
+            }
         }
+    }
+
+    void emitRevision(String id, long now, Out out) {
+        Candidate c = candidates.get(id);
+        if (c == null) return;
+        c.revisionPending = false;
+        if (java.util.Objects.equals(c.matchedEvent, c.emittedEvent)) return; // eski eşe döndü
+        emit(c, "REVISED", now, c.matchedEvent == null ? null : events.get(c.matchedEvent), out);
+        c.emittedEvent = c.matchedEvent;
     }
 
     // ------------------------------------------------------------------ yardımcılar
