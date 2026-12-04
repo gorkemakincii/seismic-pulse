@@ -16,6 +16,8 @@ x-flink: &flink
       execution.checkpointing.dir: hdfs://namenode:8020/flink/checkpoints
       execution.checkpointing.savepoint-dir: hdfs://namenode:8020/flink/savepoints
       execution.checkpointing.num-retained: 3
+      # flink run istemcisi kapanırken Hadoop'un shutdown hook'u kapalı classloader'a dokunuyor (zararsız uyarı)
+      classloader.check-leaked-classloader: false
   volumes:
     - ../../../flink-job/target:/opt/flink/usrlib:ro
   depends_on: [kafka, namenode, datanode]

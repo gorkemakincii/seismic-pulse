@@ -3,6 +3,10 @@
 #   infra/compose.sh up -d --build      infra/compose.sh ps      infra/compose.sh down
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ASSETS="$ROOT/course-assets-v1/course-assets-v1"
+# Kurs zip'i dosyaları 0600 izniyle saklıyor; Linux'ta bind mount edilen core-site.xml'i hive kullanıcısı
+# okuyamaz ve metastore açılmaz. İçerik değişmez (SHA256SUMS geçerli kalır).
+[ -d "$ASSETS" ] && chmod -R a+rX "$ASSETS"
 exec docker compose -p seismic \
-  -f "$ROOT/course-assets-v1/course-assets-v1/docker/docker-compose.yml" \
+  -f "$ASSETS/docker/docker-compose.yml" \
   -f "$ROOT/infra/docker-compose.flink.yml" "$@"

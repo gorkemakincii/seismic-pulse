@@ -1,0 +1,18 @@
+{
+ "live_run_id": "spike-live-j5",
+ "bounded_run_id": "spike-bounded-j5",
+ "live_rows": 100,
+ "bounded_rows": 100,
+ "identical_rows": 100,
+ "differing_values": [],
+ "only_live": [],
+ "only_bounded_unfinalized_tail": [],
+ "only_bounded_unexplained": [],
+ "too_late_live": 4135,
+ "too_late_bounded": 4135,
+ "too_late_only_live": [],
+ "too_late_only_bounded": [],
+ "closed_minute_live": 0,
+ "closed_minute_bounded": 0,
+ "verdict": "IDENTICAL"
+}

@@ -12,10 +12,14 @@ import java.time.Duration;
  * Veri güdümlü (punctuated) watermark: yalnızca heartbeat geldiğinde, o ana kadar görülen
  * en büyük event zamanı − L − 1 olarak ilerler. Periyodik (wall-clock) emisyon yok.
  *
- * Neden: periyodik watermark'ta bir elemanın geldiği andaki watermark işleme hızına bağlıdır;
- * "too late" kararı ve timer sırası live (yavaş) ile bounded (azami hız) arasında farklılaşır.
- * Burada her partition'ın watermark dizisi, o partition'ın offset sırasının saf bir fonksiyonudur.
- * withIdleness yalnızca hiç veri gelmeyen partition'lar için emniyet supabıdır.
+ * Kafka kaynağında her split (partition) kendi üretecini alır; aynı formül {@link PartitionClock}
+ * içinde de uygulanır, böylece "too late" kararı partition'ın kendi saatine dayanır ve
+ * diğer partition'ların okuma hızından bağımsızdır.
+ *
+ * withIdleness varsayılan olarak KAPALI (idleMs = 0). Her partition saniyede bir heartbeat
+ * aldığı için gerekmez; açıldığında duvar saatine bağlıdır ve job producer'dan önce başlarsa
+ * tüm split'leri idle sayıp watermark'ı ilk uyanan partition'a göre ilerletir (Faz 0 bulgusu,
+ * results/spike-dev-2026-12-04). Yalnızca heartbeat'i kesilen bir partition için emniyet supabı.
  */
 public final class HeartbeatWatermarks implements WatermarkGenerator<Msg> {
     private final long latenessMs;
@@ -27,15 +31,25 @@ public final class HeartbeatWatermarks implements WatermarkGenerator<Msg> {
 
     public static WatermarkStrategy<Msg> strategy(long latenessMs, long idleMs) {
         WatermarkGeneratorSupplier<Msg> gen = ctx -> new HeartbeatWatermarks(latenessMs);
-        return WatermarkStrategy.forGenerator(gen)
-                .withTimestampAssigner((m, kafkaTs) -> m.eventMs)
-                .withIdleness(Duration.ofMillis(idleMs));
+        WatermarkStrategy<Msg> s = WatermarkStrategy.forGenerator(gen)
+                .withTimestampAssigner((m, kafkaTs) -> m.eventMs);
+        return idleMs > 0 ? s.withIdleness(Duration.ofMillis(idleMs)) : s;
+    }
+
+    /** Bir mesajın partition saatini ne kadar ilerlettiği: chunk için bitişi, heartbeat için zamanı. */
+    public static long progress(Msg m) {
+        return m.isChunk() ? m.endMs() : m.eventMs;
+    }
+
+    /** Partition watermark'ı: görülen en büyük zaman − L − 1. */
+    public static long watermark(long maxTs, long latenessMs) {
+        return maxTs - latenessMs - 1;
     }
 
     @Override
     public void onEvent(Msg m, long ts, WatermarkOutput out) {
-        maxTs = Math.max(maxTs, m.isChunk() ? m.endMs() : ts);
-        if (!m.isChunk()) out.emitWatermark(new Watermark(maxTs - latenessMs - 1));
+        maxTs = Math.max(maxTs, progress(m));
+        if (!m.isChunk()) out.emitWatermark(new Watermark(watermark(maxTs, latenessMs)));
     }
 
     @Override

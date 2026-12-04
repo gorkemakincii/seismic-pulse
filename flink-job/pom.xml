@@ -16,6 +16,8 @@
     <flink.version>2.2.1</flink.version>
     <flink.kafka.version>5.1.0-2.2</flink.kafka.version>
     <jackson.version>2.18.2</jackson.version>
+    <hadoop.version>3.4.1</hadoop.version>
+    <parquet.version>1.15.2</parquet.version>
     <junit.version>5.11.4</junit.version>
     <!-- Kurs paketi (değiştirilmez); Java helper'ları (Dsp, StpPhase) buradan derlenir -->
     <assets.dir>${project.basedir}/../course-assets-v1/course-assets-v1</assets.dir>
@@ -52,6 +54,27 @@
       <groupId>org.apache.flink</groupId>
       <artifactId>flink-avro</artifactId>
       <version>${flink.version}</version>
+    </dependency>
+    <!-- Bounded koşu Parquet yazar (spec §7). parquet-avro sürümü flink-parquet'inkine bağlanır. -->
+    <dependency>
+      <groupId>org.apache.flink</groupId>
+      <artifactId>flink-parquet</artifactId>
+      <version>${flink.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.parquet</groupId>
+      <artifactId>parquet-avro</artifactId>
+      <version>${parquet.version}</version>
+      <exclusions>
+        <exclusion><groupId>org.apache.hadoop</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <!-- Hadoop kümede (HADOOP_CLASSPATH); derleme ve yerel testler için provided -->
+    <dependency>
+      <groupId>org.apache.hadoop</groupId>
+      <artifactId>hadoop-client</artifactId>
+      <version>${hadoop.version}</version>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
@@ -100,6 +123,11 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.5.2</version>
+        <configuration>
+          <systemPropertyVariables>
+            <assets.dir>${assets.dir}</assets.dir>
+          </systemPropertyVariables>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

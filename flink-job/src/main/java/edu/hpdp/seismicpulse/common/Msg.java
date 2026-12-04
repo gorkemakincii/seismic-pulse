@@ -25,6 +25,8 @@ public class Msg {
     public double samplingRate;
     /** Heartbeat için null. */
     public int[] samples;
+    /** Kafka partition'ı (kaynak dışı testlerde -1). Geç kalma kararı partition'ın kendi saatine göre verilir. */
+    public int partition = -1;
 
     public Msg() {}
 
