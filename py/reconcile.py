@@ -31,12 +31,21 @@ TABLES = {
     "station_health_avro": (("seed_id", "minute_event_ms"), "seed_id", "minute_event_ms"),
     # durum değişiklikleri (append-only): kuyruk, live'ın tek UC2 operatörünün ulaştığı son olay zamanına göre
     "candidates_avro": (("candidate_id", "state", "state_event_ms"), None, "state_event_ms"),
+    # UC3 (yalnız katalog; slot başına 140 hücre)
+    "region_profiles_pq": (("region_cell", "slot_start"), "region_cell", "slot_start"),
+    "predictions_avro": (("entity_id", "event_ms"), "entity_id", "event_ms"),
+    "labels_avro": (("entity_id", "event_ms"), "entity_id", "event_ms"),
+    "evaluation_avro": (("entity_id", "event_ms"), "entity_id", "event_ms"),
 }
+UC1_UC2 = "triggers_avro,station_health_avro,candidates_avro"
+UC3 = "region_profiles_pq,predictions_avro,labels_avro,evaluation_avro"
 FLOAT_TOL = 1e-9
 
 
 def ignored(field):
-    return field.endswith("_wall_ms") or field.endswith("_wall_ts") or field.endswith("_ts") or field == "run_id"
+    # duvar saati alanları, Parquet TIMESTAMP ikizleri ve partition'dan gelen kolonlar karşılaştırılmaz
+    return field.endswith("_wall_ms") or field.endswith("_ts") or field in ("run_id", "rule_version", "dt",
+                                                                         "model_name", "model_version")
 
 
 def read(root, mode, table, run_id):
@@ -60,6 +69,9 @@ def norm(v):
     if isinstance(v, float):
         return round(v, 9)
     if isinstance(v, list):
+        # pyarrow, Parquet map'ini (anahtar, değer) listesi olarak verir; Avro sözlük olarak: sırasız karşılaştır
+        if v and all(isinstance(x, tuple) and len(x) == 2 and isinstance(x[0], str) for x in v):
+            return tuple(sorted((k, norm(x)) for k, x in v))
         return tuple(norm(x) for x in v)
     if isinstance(v, dict):
         return tuple(sorted((k, norm(x)) for k, x in v.items()))
@@ -132,7 +144,7 @@ def main():
     ap.add_argument("export")
     ap.add_argument("--live", required=True)
     ap.add_argument("--bounded", required=True)
-    ap.add_argument("--tables", default=",".join(TABLES))
+    ap.add_argument("--tables", default=UC1_UC2, help=f"varsayılan UC1+UC2; UC3 için: {UC3}")
     ap.add_argument("--json")
     a = ap.parse_args()
     report = {"live_run_id": a.live, "bounded_run_id": a.bounded, "tables": {}}

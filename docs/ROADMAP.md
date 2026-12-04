@@ -135,6 +135,8 @@ Her faz: hedef → işler → **bitti kriteri**. Her fazı ayrı bir Claude Code
 - Etiketler + gecikmeli etiket join'i (PENDING_LABEL ≠ 0, label_cutoff = t + 14 gün).
 - Kabul: 3 hücre n_30d = bağımsız Hive sorgusu; revizyon fixture'ları; Brier + skill 2018/2019; kalibrasyon grafiği; Ridgecrest hücresi grafiği + paragraf.
 - **Bitti:** scorer UC3 + 2 grafik + fixture testleri.
+- **Durum (4 Ara):** bitti → `results/faz4-dev-2026-12-04/` (Brier skill 2018 0,287 / 2019 0,281; n_30d = Hive; live = bounded).
+  v1'in yoğun artçı günlerindeki ekstrapolasyon sorunu deney 3'ün v2'sine aday.
 
 ### Faz 5 — UC4 Erken büyüklük + ortak ML platformu (19–21 Ara)
 - Station operatörü trigger'dan sonraki 3 s'de Pd/τc hesaplar (counts → m/s, `stations.csv` sensitivity), state küçük kalır.
