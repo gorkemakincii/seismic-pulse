@@ -4,12 +4,14 @@ import edu.hpdp.seismicpulse.common.ExperimentRuns;
 import edu.hpdp.seismicpulse.common.HeartbeatWatermarks;
 import edu.hpdp.seismicpulse.common.Msg;
 import edu.hpdp.seismicpulse.common.MsgDeserializer;
+import edu.hpdp.seismicpulse.common.RestoredWatermark;
 import edu.hpdp.seismicpulse.common.Rules;
 import edu.hpdp.seismicpulse.common.RunConfig;
 import edu.hpdp.seismicpulse.common.SourceOffsets;
 import edu.hpdp.seismicpulse.uc2.CatalogDeserializer;
 import edu.hpdp.seismicpulse.uc2.CatalogMsg;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
+import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.KafkaSourceBuilder;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
@@ -122,6 +124,9 @@ public final class Launcher {
             long lo = catalogStart(cfg, rules), hi = cfg.catalogEndMs == null ? Long.MAX_VALUE : cfg.catalogEndMs;
             catalogStream = env.fromSource(cs.build(), WatermarkStrategy.<CatalogMsg>forMonotonousTimestamps()
                     .withTimestampAssigner((m, ts) -> m.timeMs), cfg.catalogTopic).uid("catalog-source").setParallelism(1)
+                    // restore'dan sonra katalog watermark'ı geri gelsin (deney 4; RestoredWatermark javadoc'u)
+                    .transform("catalog-clock", TypeInformation.of(CatalogMsg.class), new RestoredWatermark<CatalogMsg>())
+                    .uid("catalog-clock").setParallelism(1)
                     .filter(m -> m.timeMs >= lo && m.timeMs < hi).name("catalog-window").uid("catalog-window").setParallelism(1);
         }
 
