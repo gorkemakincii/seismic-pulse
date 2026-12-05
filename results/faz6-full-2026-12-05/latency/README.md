@@ -27,6 +27,7 @@ Skorlar kursun scorer'ı, pencereyle sınırlı:
   M7.1'de L 1 s ile 5 s arasındaki tek fark pencerenin son 3 s'sidir: L 1 koşusunda 03:44:54–03:44:57 arası 9 trigger
   (8 OFF + 1 ON) var, L 5'te yok — live job durdurulduğunda 5 s'lik sıralama tamponu henüz bırakılmamıştı. Daha önceki
   hiçbir trigger farklı değil.
+- Bütçenin kaynağı: `py/latency_budget.py` (3. istasyonun trigger'ı `uc4_features_avro.trigger_ms`'ten).
 - **Kafka = HDFS:** `kafka_seis_predictions_f6lat.txt` (seis.predictions'ın bu dört run'a ait 570 kaydı) = 107 + 107 + 179 + 177
   HDFS satırı; 148 alarm = 13 + 13 + 61 + 61. M7.1 penceresinin 61 alarmından 14'ü M ≥ 4 isabet, 47'si M < 4 artçılar
   (yanlış alarm, aşağıda).
@@ -51,17 +52,19 @@ M ≥ 6 olayın alarmı, olay zamanı ekseninde (duvar saati − replay_offset_m
 | Kalem (s) | M6.4 L1 | M6.4 L5 | M7.1 L1 | M7.1 L5 |
 |---|---|---|---|---|
 | fizik: origin → ilk trigger (P'nin ilk istasyona varışı + STA/LTA) | 6,70 | 6,70 | 1,04 | 1,04 |
-| veri: ilk trigger → 3. istasyonun 3 s P penceresini kapatan chunk'ın kaynağa varışı | 4,33 | 4,33 | 5,95 | 5,95 |
+| yürüme: ilk trigger → 3. istasyonun trigger'ı (P'nin 3. istasyona varışı) | 0,41 | 0,41 | 2,45 | 2,45 |
+| 3 s P penceresi | 3,00 | 3,00 | 3,00 | 3,00 |
+| chunk: pencere sonu → onu kapatan chunk'ın kaynağa varışı (≤ 2 s chunk + producer/Kafka) | 0,92 | 0,92 | 0,50 | 0,50 |
 | bekleme: varış → özellik hazır (sıralama tamponu L + heartbeat watermark'ı + UC2 ajandası, pay 0) | 2,02 | 6,11 | 1,10 | 5,11 |
 | skor: hazır → yayın (model + ML platform) | 0,08 | 0,09 | 0,10 | 0,09 |
 | **toplam: origin → alarm** | **13,12** | **17,23** | **8,19** | **12,18** |
 | tahmin (M̂) | 4,32 | 4,32 | 4,72 | 4,72 |
 
-- Bizim kontrolümüzdeki kalemler (bekleme + skor) L 1 ile ~1,2–2,1 s; geri kalanı fizik ve veri (P dalgasının 3 istasyona
-  yürümesi, 3 s pencere, 2 s chunk). Bekleme ≈ L + heartbeat taneciği (0–1 s): heartbeat'ler 1 s'de bir gelir.
+- Bizim kontrolümüzdeki kalemler (bekleme + skor) L 1 ile ~1,2–2,1 s; geri kalanı fizik (origin → ilk trigger, P'nin 3. istasyona
+  yürümesi), spec'in sabit 3 s penceresi ve chunk'ın bitmesini bekleme (0,5–0,9 s; üst sınır 2 s). Bekleme ≈ L + heartbeat taneciği (0–1 s): heartbeat'ler 1 s'de bir gelir.
 - UC2 ajanda payı kanonik girdide 0 (results/fixes-2026-12-05, A1); eski 10 s pay her alarma ~10 s eklerdi.
 - Uçtan uca ölçüm kaynağın deserializer'ından başlar (Kafka'da ve fetch kuyruğunda geçen süre dahil değil — alt sınır;
-  docs/report_notes.md). Buradaki "veri" kalemi bunu da içerir: varış anı duvar saatinden replay ofseti çıkarılarak
+  docs/report_notes.md). Buradaki "chunk" kalemi bunu da içerir: varış anı duvar saatinden replay ofseti çıkarılarak
   olay eksenine taşındı.
 
 ## Dürüst sınırlar (UC4 v1)
@@ -73,5 +76,5 @@ M ≥ 6 olayın alarmı, olay zamanı ekseninde (duvar saati − replay_offset_m
   (M 2,6–3,8 eşleşen 7, PENDING/DISCARDED 5). Model yalnız 3 s P penceresinin Pd, τc ve uzaklığını görür; yoğun artçı
   dizisinde kalibrasyonu M 4 civarında yukarı kayıyor (v1'in sınırı; arka plan gürültüsü özelliği yok).
 - **İlk trigger M6.4'te origin'den 6,7 s sonra:** en yakın istasyon CI.CLC 18,3 km (P ≈ 3,0 s @ 6 km/s); STA/LTA
-  tetiklemesi P varışından ~3,7 s sonra. M7.1'de en yakın istasyon 9,5 km (P ≈ 1,6 s), ilk trigger 1,04 s — katalog
+  tetiklemesi P varışından ~3,7 s sonra; ilk üç istasyon 0,41 s içinde tetiklendi (hesaplanan P varışları 3,0 / 4,1 / 4,3 s). M7.1'de en yakın istasyon 9,5 km (P ≈ 1,6 s), ilk trigger 1,04 s — katalog
   origin'i ile dalga hızı varsayımının belirsizliği içinde. M6.4'teki ek gecikmenin nedenini incelemedik.

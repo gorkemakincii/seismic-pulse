@@ -6,7 +6,9 @@
    "alerted": true,
    "s": {
     "fizik_origin_to_first_trigger": 6.698,
-    "veri_first_trigger_to_3rd_chunk_arrival": 4.326,
+    "yurume_first_to_3rd_trigger": 0.41,
+    "pencere_3s": 3.0,
+    "chunk_window_end_to_arrival": 0.916,
     "bekleme_arrival_to_ready": 2.017,
     "skor_ready_to_emit": 0.079,
     "toplam_origin_to_alert": 13.12
@@ -20,7 +22,9 @@
    "alerted": true,
    "s": {
     "fizik_origin_to_first_trigger": 6.698,
-    "veri_first_trigger_to_3rd_chunk_arrival": 4.326,
+    "yurume_first_to_3rd_trigger": 0.41,
+    "pencere_3s": 3.0,
+    "chunk_window_end_to_arrival": 0.916,
     "bekleme_arrival_to_ready": 6.109,
     "skor_ready_to_emit": 0.094,
     "toplam_origin_to_alert": 17.227
@@ -34,7 +38,9 @@
    "alerted": true,
    "s": {
     "fizik_origin_to_first_trigger": 1.038,
-    "veri_first_trigger_to_3rd_chunk_arrival": 5.952,
+    "yurume_first_to_3rd_trigger": 2.45,
+    "pencere_3s": 3.0,
+    "chunk_window_end_to_arrival": 0.502,
     "bekleme_arrival_to_ready": 1.099,
     "skor_ready_to_emit": 0.103,
     "toplam_origin_to_alert": 8.192
@@ -48,7 +54,9 @@
    "alerted": true,
    "s": {
     "fizik_origin_to_first_trigger": 1.038,
-    "veri_first_trigger_to_3rd_chunk_arrival": 5.951,
+    "yurume_first_to_3rd_trigger": 2.45,
+    "pencere_3s": 3.0,
+    "chunk_window_end_to_arrival": 0.501,
     "bekleme_arrival_to_ready": 5.106,
     "skor_ready_to_emit": 0.086,
     "toplam_origin_to_alert": 12.181

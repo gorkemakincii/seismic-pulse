@@ -3,8 +3,10 @@ nereden gecikiyor? Eşleştirme kursun scorer'ıyla aynıdır (final_candidates 
 
 Her alarm için olay zamanı ekseninde (duvar saati − replay_offset_ms; speed 1'de ikisi aynı ölçek):
   fizik      origin → ilk trigger (P dalgasının ilk istasyona varışı + STA/LTA)
-  veri       ilk trigger → 3. istasyonun 3 s P penceresini kapatan chunk'ın kaynağa varışı (P'nin 3. istasyona
-             yürümesi + 3 s pencere + chunk süresi 2 s + producer/Kafka)
+  yürüme     ilk trigger → 3. istasyonun trigger'ı (P'nin 3. istasyona yürümesi; uc4_features.trigger_ms)
+  pencere    3 s P penceresi (spec: "3 s window")
+  chunk      pencere sonu → onu kapatan chunk'ın kaynağa varışı (chunk'ın bitmesini bekleme, en fazla 2 s, + producer
+             ve Kafka; varış anı kaynağın deserializer'ında ölçülür)
   bekleme    kaynağa varış → özellik hazır (sıralama tamponu L + heartbeat'li watermark + UC2 ajandası)
   skor       hazır → yayın (model + ML platform; scorer'ın "scoring latency"si)
   toplam     origin → alarm yayını
@@ -27,6 +29,7 @@ def budget(export, run, catalog, sta, min_mag=6.0):
     preds = [r for r in scorer.load(export, "predictions_avro", run) if r.get("model_name") == "eew_magnitude"]
     t0 = min(r["event_ms"] for r in preds) - 3_600_000
     t1 = max(r["event_ms"] for r in preds) + 3_600_000
+    trig = {r["candidate_id"]: sorted(r["trigger_ms"]) for r in scorer.load(export, "uc4_features_avro", run)}
     cands = scorer.final_candidates(export, run, t0, t1)
     matches = scorer.official_matches(cands, catalog, sta)
     out = []
@@ -41,7 +44,9 @@ def budget(export, run, catalog, sta, min_mag=6.0):
         out.append({"event": f"M{catalog[e]['magnitude']} {e}", "prediction": round(r["prediction"], 2),
                     "alerted": r["alerted"],
                     "s": {"fizik_origin_to_first_trigger": (r["event_ms"] - o) / 1000,
-                          "veri_first_trigger_to_3rd_chunk_arrival": (arr - r["event_ms"]) / 1000,
+                          "yurume_first_to_3rd_trigger": (trig[r["entity_id"]][2] - r["event_ms"]) / 1000,
+                          "pencere_3s": 3.0,
+                          "chunk_window_end_to_arrival": (arr - trig[r["entity_id"]][2] - 3000) / 1000,
                           "bekleme_arrival_to_ready": (ready - arr) / 1000,
                           "skor_ready_to_emit": (emit - ready) / 1000,
                           "toplam_origin_to_alert": (emit - o) / 1000}})
