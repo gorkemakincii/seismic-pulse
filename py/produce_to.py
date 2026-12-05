@@ -16,6 +16,33 @@ PRODUCERS = os.path.join(HERE, "..", "course-assets-v1", "course-assets-v1", "pr
 sys.path.insert(0, PRODUCERS)
 
 
+class TieBreakHeap:
+    """Kurs producer'ının heap'i (send_ms, start_ms, seed, chunk) dörtlüleri tutar. Örtüşen (overlap) bir dosyada aynı
+    istasyonun aynı başlangıçlı iki chunk'ı ilk üç alanda eşit olur ve Python dict'leri karşılaştırmaya çalışıp
+    TypeError ile çöker (14 günlük tam tier, 2019-07-15 civarı). Eşitlik ekleme sırasıyla bozulur; gönderim sırası
+    (send_ms, start_ms, seed) aynı kalır, ikizler eklendikleri sırayla gider (UC1 tekrarı sayar ve atar)."""
+
+    def __init__(self):
+        import heapq
+        import itertools
+        self._h, self._n = heapq, itertools.count()
+
+    def heappush(self, heap, item):
+        self._h.heappush(heap, _Entry(item, next(self._n)))
+
+    def heappop(self, heap):
+        return self._h.heappop(heap).item
+
+
+class _Entry(tuple):
+    """(send_ms, start_ms, seed, sıra) ile sıralanır; [0] erişimi (pending[0][0]) send_ms'i verir."""
+
+    def __new__(cls, item, n):
+        e = super().__new__(cls, (item[0], item[1], item[2], n))
+        e.item = item
+        return e
+
+
 def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("waveform", "catalog"):
         raise SystemExit(__doc__)
@@ -24,6 +51,8 @@ def main():
     import replay
     mod = __import__(f"{kind}_producer")
     mod.TOPIC = topic
+    if kind == "waveform":
+        mod.heapq = TieBreakHeap()
     orig = replay.log_once
 
     def log_once(a, record):  # topic'i log satırına ekle
