@@ -34,7 +34,7 @@ uc2:                      # adaylar ve katalog eşleştirme
   agenda_slack_s: 0       # UC2 ajandası watermark'ın bu kadar gerisine kadar işlenir. Kanonik girdide (jitter 0) bir
                           # trigger'ın zamanı, onu yayan partition'ın önceki watermark'ından büyüktür (kaynak watermark'ı
                           # L + max_chunk_ms geride), pay gerekmez; her saniyelik pay UC4 gecikmesine ve lead time'a eklenir.
-                          # Jitter > L + max_chunk iken UC1 geç bir chunk'ın trigger'ını watermark'tan sonra yayabilir:
+                          # Jitter > L iken UC1 geç bir chunk'ın trigger'ını watermark'tan sonra yayabilir:
                           # bu koşular payı --agenda-slack-ms ile verir (deney 2: jitter 5 s → 10 000), değer args'a yazılır.
   revision_debounce_s: 600 # daha önce eşleşmiş bir adayın eşi değişince REVISED satırı bu kadar beklenip tek satır
                           # yazılır (araya giren değişiklikler toplanır; scorer aynı rütbeli satırlar arasında

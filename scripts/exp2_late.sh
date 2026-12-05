@@ -6,7 +6,7 @@
 # (jitter producer'da sıralamayı değiştirir), böylece koşular tekrarlanabilir. Jitter'li koşular ajanda payını
 # açıkça verir (--agenda-slack-ms 10000; docs/report_notes.md "Ajanda payı"); karşılaştırma için j0 koşuları da aynı
 # payla. Ek koşu exp2-j5-L1000-s0: aynı girdi pay 0 → UC2'de watermark'tan sonra gelen trigger sayısı (log).
-set -e
+set -e -o pipefail
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 export MSYS_NO_PATHCONV=1
 PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
@@ -24,9 +24,9 @@ case "$1" in
   run)
     for j in 0 5; do for L in 1000 5000; do
       "$ROOT/infra/run-job.sh" bounded exp2-j$j-L$L --uc 1,2 --chunks-topic seis.exp2.j$j.chunks --start $DAY0 --end $DAY1 \
-        --lateness-ms $L --agenda-slack-ms 10000 2>&1 | grep -E "JobID|xception|Job Runtime"
+        --lateness-ms $L --agenda-slack-ms 10000 2>&1 | tee -a "$ROOT/results/exp2_runs.log" | { grep -E "JobID|xception|sonuç" || true; }
     done; done
     "$ROOT/infra/run-job.sh" bounded exp2-j5-L1000-s0 --uc 1,2 --chunks-topic seis.exp2.j5.chunks --start $DAY0 --end $DAY1 \
-      --lateness-ms 1000 --agenda-slack-ms 0 2>&1 | grep -E "JobID|xception|Job Runtime" ;;
+      --lateness-ms 1000 --agenda-slack-ms 0 2>&1 | tee -a "$ROOT/results/exp2_runs.log" | { grep -E "JobID|xception|sonuç" || true; } ;;
   *) echo "kullanım: $0 produce|run"; exit 2 ;;
 esac

@@ -49,6 +49,11 @@ Raporun "Hard data problems" ve "Honest limits" bölümlerine girecek maddeler. 
   haftasına bakar; v2'de eklenir.
 - **v1 ekstrapolasyonu.** `rate_ratio_7d` ham sayım oranı olduğu için en yoğun artçı günlerinde lojistik model doymuyor,
   tersine ~0 veriyor; v2 log dönüşümlü özelliklerle (deney 3).
+- **v2 seçimi test yılını gördü.** log1p ve purge kararları v1'in 2019 artçı günlerindeki davranışına bakılarak verildi;
+  v2'nin 2019 Brier skill'i (0,334) tamamen dokunulmamış bir test değildir. Seçim ölçütü doğrulama yılı 2018'dir
+  (v1 0,287 → v2 0,293); 2019 sayısı raporda bu notla verilir.
+- **Son aday durumu.** `run_counts.py` ve deney sorguları son durumu en büyük `state_event_ms` ile seçer (eşitlikte dosya
+  sırası); resmi son durumlar kurs scorer'ının (durum rütbesi) ve `reconcile.py`'nin `candidates_final` kontrolünündür.
 
 ## Motor ayarları
 

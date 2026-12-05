@@ -11,7 +11,9 @@ tahmini ve alarmı, gereksiz yere ~9 s gecikiyordu.
 **Neden pay gerekmez (jitter 0).** Kaynak watermark'ı `maxTs − (L + max_chunk_ms) − 1`; UC1 bir chunk'ı `bitiş + L ≤ saat`
 olunca bırakır ve trigger zamanı ≥ chunk başı. Bırakılan chunk bir önceki saatte bırakılmamıştı (`bitiş > saat_önceki − L`),
 dolayısıyla trigger zamanı > `saat_önceki − L − max_chunk` = o partition'ın önceki watermark'ı ≥ UC2'deki watermark.
-Jitter > L + max_chunk iken geç bir chunk bu sınırı aşabilir: o koşular payı `--agenda-slack-ms` ile verir.
+Bir chunk bitişinden δ > L sonra gelirse (jitter > L; heartbeat ızgarası yüzünden en fazla +1 s) bu sınır aşılabilir:
+o koşular payı `--agenda-slack-ms` ile verir (`infra/run-job.sh` jitter > L iken jitter + 2 s ekler). *(Eşik ilk yazımda
+"L + max_chunk" idi; Doğrulama 1 düzeltti.)*
 
 **Değişiklik.** `rules/v1.yaml uc2.agenda_slack_s: 0`, koşu başına `--agenda-slack-ms` (experiment_runs.args). Offset
 çözümlemesindeki jitter payı ajanda payından ayrıldı (sabit 10 s, `Launcher.OFFSET_JITTER_PAD_MS`).
