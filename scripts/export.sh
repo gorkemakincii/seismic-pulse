@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# HDFS'teki /seismic/<mode>/<tablo> dizinlerini yerel export/seismic/ altına indirir (konteynerde silme yok:
-# her indirme benzersiz bir geçici dizine).  scripts/export.sh live:region_profiles_pq bounded:predictions_avro ...
+# HDFS'teki /seismic/<mode>/<tablo> dizinlerini yerel export/seismic/ altına indirir (her indirme benzersiz bir
+# geçici dizine; tar akışıyla kopyalanır, geçici dizin sonra silinir).  scripts/export.sh live:region_profiles_pq bounded:predictions_avro ...
 #   argümansız: bütün /seismic
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
@@ -14,6 +14,8 @@ for spec in "$@"; do
   docker exec seismic-namenode-1 hdfs dfs -test -d "$src" || { echo "yok: $src"; continue; }
   tmp="/tmp/export-$(date +%s%N)"
   docker exec seismic-namenode-1 hdfs dfs -get "$src" "$tmp"
-  rm -rf "$dst" && mkdir -p "$(dirname "$dst")"
-  docker cp "seismic-namenode-1:$tmp" "$dst" >/dev/null
+  rm -rf "$dst" && mkdir -p "$dst"
+  # Binlerce küçük dosya: docker cp (Windows'ta dosya başına yavaş) yerine tek tar akışı
+  docker exec seismic-namenode-1 tar -C "$tmp" -cf - . | tar --force-local -C "$dst" -xf -
+  docker exec seismic-namenode-1 rm -rf "$tmp"
 done

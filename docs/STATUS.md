@@ -62,6 +62,22 @@
 | S10 | §6 "heartbeats plus your engine's setting (withIdleness)" | Rapor notu: withIdleness kapalı (live = bounded'ı bozuyordu), her partition saniyede heartbeat alıyor | Raporda gerekçe |
 | S11 | §8.2 zip: "Avro schemas", "cluster and topic setup" | ⚠ Ek tabloların şemaları yalnız Java'da; topic kurulum scripti yok (producer'lar kuruyor) | `.avsc` dosyaları (testle Java'yla eşit tutulur) + `infra/topics.sh` |
 
+#### S1–S11 düzeltme durumu (5 Ara; kanıtlar `results/fixes-2026-12-05/README.md`)
+| # | Durum |
+|---|---|
+| S1 | ✅ `common/KafkaOut.java`: live → `seis.triggers` / `seis.candidates` / `seis.predictions` (JSON, AT_LEAST_ONCE, linger 0); M7.1 alarmı Kafka'da ms içinde |
+| S2 | ✅ Eğitimler `experiment_runs` satırı yazar (`run_kind=train`); `training_sets` / `model_registry`'de `run_id` |
+| S3 | ✅ forecast_m3_7d v1 (`uc3-features-2`) ve eew_magnitude v1 (`uc4-train-features-4`) yeni kodla birebir üretildi (`--register-only`) ve kaydedildi |
+| S4 | ✅ `uc3.warmup_from` spec'e döndü (2019-06-04). UC3 yeni kodla: live = bounded IDENTICAL (`uc3-live-3`/`uc3-bounded-3`), Brier skill 2019 live penceresi 0,331; 2018-07-04 varyantı 0,3335 (fark +0,0025 → sapmaya gerek yok) |
+| S5 | ✅ 2018 MAE kurs scorer'ından 0,253 (`uc4-eval-2018`, eğitim topic'i + katalog + model v1; 59 tahmin) |
+| S6 | ✅ `uc4_train.py` raporu: olay bazında büyüklük × sonuç; istasyon bazında P uyuşmazlığı |
+| S7 | ✅ Kanonik topic'ler bir kez basılır (`seis.waveform.chunks` 14 gün tam tier, `seis.catalog.feed`); deney koşuları ayrı topic'lerde (`py/produce_to.py`); eğitim/geçmiş için `seis.catalog.history`. 14 günlük live `--speed max` (iki producer adımlanmaz; UC2 kararları event-time'a bağlı, gecikmeler yalnız `--speed 1` pencerelerinde ölçülür) |
+| S8 | ✅ (önceden) |
+| S9 | ✅ Ajanda payı kanonik girdide 0 (`--agenda-slack-ms` jitter'li koşularda). Pay 0 ↔ 10 s kararlar aynı; scoring latency 8,7 s → 0,07 s, lead time her şehirde +9,1 s (Dev tier speed-1) |
+| S10 | ✅ `docs/report_notes.md` (withIdleness kapalı gerekçesi ve diğer sınırlar) |
+| S11 | ✅ `schemas/*.avsc` (+ `AvscFilesTest`), `infra/topics.sh` |
+| Ek | ✅ `arrivalWallMs` kaynakta; Windows'ta script'ler (`pwd -W`, venv python, CR); `ContractSinkTest` URI; geçersiz reconcile.json çıkarıldı |
+
 ### Hocaya sorulacaklar
 - [ ] Kurs chunker'ı (`seismohelpers.miniseed_to_chunks`) 8 ms ızgara kayması yüzünden 2 s yerine 199 + 1 örneklik chunk
       üretiyor (Dev tier'in 5 istasyonunun hepsinde; mesaj sayısı ~2×). Bilinen/kabul edilen bir durum mu?

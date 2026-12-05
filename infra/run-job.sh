@@ -3,6 +3,7 @@
 #   infra/run-job.sh live    RUN_ID [--uc 1,2 --lateness-ms 1000 ...]   (detached; experiment_runs hemen yazılır)
 #   infra/run-job.sh bounded RUN_ID [--start ISO --end ISO ...]        (attached; satır başta, end_time bitişte)
 #   SAVEPOINT=<chk yolu> infra/run-job.sh live RUN_ID ... --resume       (aynı run_id ile checkpoint'ten devam)
+#   PARALLELISM=4 infra/run-job.sh bounded RUN_ID ...                    (job paralelliği; varsayılan küme ayarı 2)
 # Ekler: --code-commit (git HEAD, değişiklik varsa -dirty), --replay-speed/--replay-offset-ms (replay_log.jsonl'deki
 # son waveform satırı; REPLAY_LOG ile değiştirilebilir).
 set -e
@@ -42,5 +43,7 @@ fi
 detach=(); [[ "$MODE" == live ]] && detach=(-d)
 # Checkpoint/savepoint'ten devam (deney 4): SAVEPOINT=hdfs://namenode:8020/flink/checkpoints/<job>/chk-N ... --resume
 [[ -n "$SAVEPOINT" ]] && detach+=(-s "$SAVEPOINT")
+# Varsayılan paralellik (deney 5: PARALLELISM=1|2|4; küme varsayılanı 2). experiment_runs.args'a --parallelism yazılır.
+if [[ -n "$PARALLELISM" ]]; then detach+=(-p "$PARALLELISM"); extra+=(--parallelism "$PARALLELISM"); fi
 exec "$ROOT/infra/flink-run.sh" "${detach[@]}" -c edu.hpdp.seismicpulse.Launcher \
   --mode "$MODE" --run-id "$RUN_ID" --code-commit "$COMMIT" "${extra[@]}" "$@"

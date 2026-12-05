@@ -56,3 +56,41 @@ Kanıt: yukarıdaki koşuda M7.1 alarmı `seis.predictions`'a, HDFS dosyası che
 - `scripts/stop-live.sh`: live koşuyu savepoint ile durdurur (açık Avro dosyaları commit edilir).
 
 Testler: 43/43 (Linux konteyneri, `maven:3.9.12-eclipse-temurin-21`).
+
+## A5 — Eğitim izi ve iki modelin kaydı (S2, S3)
+
+- `py/ml_platform.py`: `write_experiment_run` (run_kind = train, Java `ExperimentRuns.SCHEMA` ile aynı kolonlar),
+  `training_sets` / `model_registry`'de `run_id`; `scripts/publish_ml.sh` experiment_runs'ı da yayımlar.
+- `--register-only`: model yeniden eğitilir, kayıtlı JSON'la aynı olduğu doğrulanır (JSON'a dokunulmaz).
+  - eew_magnitude v1: `uc4-train-features-4` (eğitim topic'i, yeni kod) → 427 satır, MAE 0,214 / 0,242, katsayılar aynı.
+  - forecast_m3_7d v1: `uc3-features-2` (2000–2020, `seis.catalog.history`) → göreli katsayı farkı < 1e-6;
+    Brier skill 2018 0,287 / 2019 0,281.
+- Hive: `hive_ml_registry.txt` (model_registry 2 satır, experiment_runs'ta 2 eğitim satırı). code_commit `553e76beea34-dirty`:
+  eğitim script'lerinin değişiklikleri o an commit'lenmemişti (sonraki commit `20d0e21`).
+
+## A6 — UC3 warm-up spec'e döndü, yeni kodla yeniden koşu (S4)
+
+`uc3.warmup_from` = 2019-06-04 (spec §2.3 "fixed"). Kurs scorer'ı, live penceresi (`--uc 3`):
+
+| Koşu | Katalog başlangıcı | Brier skill (2019 live penceresi, n = 101 360) |
+|---|---|---|
+| `uc3-live-3` (resmi) | 2019-06-04 | **0,3310** |
+| `uc3-bounded-3` | 2019-06-04 | 0,3310 (live = bounded) |
+| `uc3-bounded-w18` (varyant) | 2018-07-04 | 0,3335 |
+
+Fark +0,0025: 30 günlük warm-up'ın train/serve farkı (hours_since_m3) ölçülebilir ama küçük; resmi sonuç spec'teki değerle.
+Live = bounded (`uc3-bounded-3/reconcile.json`): region_profiles 126 000, predictions 126 000, labels 118 160,
+evaluation 118 160 — hepsi IDENTICAL.
+2018 / 2019 Brier skill (`uc3-score-v1c`, katalog 2017'den, live_from 2018): **0,287 / 0,281**;
+`uc3_calibration_2019.png`, `uc3_ridgecrest_cell.png` (hücre: `uc3-live-3`).
+
+## A7 — UC4 2018 MAE'si kurs scorer'ından (S5) ve dışlananlar (S6)
+
+`uc4-eval-2018`: eğitim topic'i (`seis.training.chunks`) 2018 kısmı + `seis.catalog.history` + eew_magnitude v1,
+bounded, `--uc 1,2,4`; scorer `--start 2018-01-01 --end 2019-01-01`: **MAE 0,253** (59 eşleşen tahmin; Python doğrulama
+bölmesi 0,242, 28 satır, P pick süzgeçli). `uc4_train_v1_register.json`: `events_by_magnitude_and_outcome` (M ≥ 4: 13 olayın
+11'i eğitim satırı, 2'si P doğrulanamadı) ve `p_mismatch_by_station`.
+
+## A8 — Şemalar ve rapor notları (S10, S11)
+
+`schemas/*.avsc` (9 tablo × Avro/Parquet + experiment_runs; `AvscFilesTest`), `infra/topics.sh`, `docs/report_notes.md`.

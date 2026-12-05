@@ -1,0 +1,55 @@
+{
+ "live_run_id": "uc3-live-3",
+ "bounded_run_id": "uc3-bounded-3",
+ "tables": {
+  "region_profiles_pq": {
+   "live_rows": 126000,
+   "bounded_rows": 126000,
+   "identical": 126000,
+   "differing_values": [],
+   "only_live": [],
+   "only_bounded_tail": [],
+   "only_bounded_unexplained": [],
+   "only_bounded_missing_channel": [],
+   "max_tail_span": null,
+   "verdict": "IDENTICAL"
+  },
+  "predictions_avro": {
+   "live_rows": 126000,
+   "bounded_rows": 126000,
+   "identical": 126000,
+   "differing_values": [],
+   "only_live": [],
+   "only_bounded_tail": [],
+   "only_bounded_unexplained": [],
+   "only_bounded_missing_channel": [],
+   "max_tail_span": null,
+   "verdict": "IDENTICAL"
+  },
+  "labels_avro": {
+   "live_rows": 118160,
+   "bounded_rows": 118160,
+   "identical": 118160,
+   "differing_values": [],
+   "only_live": [],
+   "only_bounded_tail": [],
+   "only_bounded_unexplained": [],
+   "only_bounded_missing_channel": [],
+   "max_tail_span": null,
+   "verdict": "IDENTICAL"
+  },
+  "evaluation_avro": {
+   "live_rows": 118160,
+   "bounded_rows": 118160,
+   "identical": 118160,
+   "differing_values": [],
+   "only_live": [],
+   "only_bounded_tail": [],
+   "only_bounded_unexplained": [],
+   "only_bounded_missing_channel": [],
+   "max_tail_span": null,
+   "verdict": "IDENTICAL"
+  }
+ },
+ "verdict": "IDENTICAL"
+}
