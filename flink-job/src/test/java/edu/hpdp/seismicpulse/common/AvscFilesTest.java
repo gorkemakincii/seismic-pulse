@@ -29,6 +29,10 @@ class AvscFilesTest {
             out.add(new String[]{t + ".parquet.avsc", Contract.parquet(t).toString(true) + "\n"});
         }
         out.add(new String[]{"experiment_runs.avsc", ExperimentRuns.SCHEMA.toString(true) + "\n"});
+        // deney 3: v2 modelinin yazdığı predictions şeması (varsayılanı null olan "lift"); Hive tablosu bununla okur
+        out.add(new String[]{"predictions_avro.v2.avsc", Contract.predictions(List.of("lift")).toString(true) + "\n"});
+        out.add(new String[]{"predictions_avro.v2.parquet.avsc",
+                Contract.predictionsParquet(List.of("lift")).toString(true) + "\n"});
         return out;
     }
 

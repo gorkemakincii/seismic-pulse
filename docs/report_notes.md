@@ -13,6 +13,8 @@ Raporun "Hard data problems" ve "Honest limits" bölümlerine girecek maddeler. 
   istasyonlar. Spec "all stations available that year" diyor; kursun verdiği pencerelerin tamamı kullanıldı, eksik pencere
   üretilmedi. Etki: eğitimde PRELIMINARY'nin ilk 3 istasyonu, live'da tetiklenebilecek bazı istasyonları görmeyebilir.
   Kanıt: index.csv'de o yıl mevcut olmayan istasyona ait satır 0; durumlar ok 7962, no_file 115, unreadable 10, gap 5.
+- **Dışlanan olaylar.** `uc4_train.py` raporu dışlanan olayları büyüklük × neden olarak verir; istasyon boyutunda yalnız
+  P pick uyuşmazlığı istasyon başına sayılır (INCOMPLETE ve aday oluşmaması olay düzeyindedir).
 
 ## UC2
 
@@ -26,9 +28,13 @@ Raporun "Hard data problems" ve "Honest limits" bölümlerine girecek maddeler. 
   eşi tamamen kaybolan adayın son etiketi evaluation'da kalır (az sayıda, raporda sınır).
 - **Ajanda payı.** UC2 ajandası watermark'ın `agenda_slack` kadar gerisinde çalışır. Kanonik girdide (jitter 0) pay 0:
   kaynak watermark'ı L + max_chunk_ms geride olduğu için bir trigger'ın zamanı, onu yayan partition'ın önceki
-  watermark'ından büyüktür. Jitter > L + max_chunk_ms iken UC1 geç bir chunk'ın trigger'ını watermark'tan sonra
-  yayabilir; jitter'li koşular `--agenda-slack-ms 10000` ile koşar (değer experiment_runs.args'ta). Kanıt: Dev günü
-  bounded, pay 0 ↔ 10 s, 7 tablo birebir aynı (`results/fixes-2026-12-05/`).
+  watermark'ından büyüktür. Bir chunk bitişinden δ (0..jitter) sonra gönderilirse ve δ > L ise (heartbeat ızgarası
+  yüzünden en fazla +1 s), UC1 onu kabul edip hemen bırakır ama ilk örneğindeki trigger UC2 watermark'ının gerisinde
+  kalabilir: sınır **jitter > L**. `infra/run-job.sh` replay satırındaki jitter L'yi aşıyorsa ve pay verilmemişse
+  `--agenda-slack-ms = jitter + 2000` ekler; deney 2 koşuları 10 000 ms verir. Varsayımın diğer koşulları: `--idle-ms`
+  kapalı, topic'e tek producer koşusu (gönderim sırası = bitiş sırası), katalog topic'i available_at sırasında.
+  Geç girdi sayısı bounded bitişte experiment_runs.args'a yazılır (`result.uc2_late_items`).
+  Kanıt: Dev günü bounded, pay 0 ↔ 10 s, 7 tablo birebir aynı (`results/fixes-2026-12-05/`).
 
 ## UC3
 
@@ -54,7 +60,12 @@ Raporun "Hard data problems" ve "Honest limits" bölümlerine girecek maddeler. 
   farklı hızlarda okunduğu için aynı chunk live'da geç, bounded'da zamanında sayılabilirdi. UC1 kararları yalnız
   partition'ın offset sırasına bağlıdır.
 - **Kafka çıkış garantisi AT_LEAST_ONCE.** `seis.triggers`, `seis.candidates`, `seis.predictions` alarm gecikmesini
-  düşük tutmak için transactional değil; tüketici deterministik anahtarla tekilleştirir. HDFS tarafı exactly-once
-  (FileSink checkpoint commit'i).
+  düşük tutmak için transactional değil; tüketici deterministik anahtarla tekilleştirir: triggers (run_id, seed_id,
+  kind, trigger_event_ms), candidates (run_id, candidate_id, state, state_event_ms, catalog_event_id, catalog_version),
+  predictions (run_id, model_name, entity_id, event_ms). Bütün live koşular aynı topic'lere yazar; koşular JSON'daki
+  run_id ile ayrılır. Kafka kaydının zaman damgası yayın anıdır (duvar saati). HDFS tarafı exactly-once (FileSink
+  checkpoint commit'i).
 - **UC4 gecikme ölçümü.** `third_chunk_arrival_wall_ms` kaynak deserializer'ında atanır (UC1'de değil), böylece
-  end-to-end gecikme kaynak-UC1 arası kuyruklanmayı da içerir.
+  end-to-end gecikme kaynak-UC1 arası kuyruklanmayı da içerir. Deserialize, kaydın KafkaSource fetcher kuyruğundan
+  alındığı anda olur: Kafka'da ve fetcher kuyruğunda geçen süre girmez, end-to-end bir alt sınırdır. Ek referans:
+  `emitted − (replay_offset + chunk sonu)` (producer'ın gönderim anına göre).

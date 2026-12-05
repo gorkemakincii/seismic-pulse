@@ -1,5 +1,6 @@
 package edu.hpdp.seismicpulse;
 
+import java.util.List;
 import java.util.Map;
 import edu.hpdp.seismicpulse.common.KafkaOut;
 
@@ -24,7 +25,9 @@ import edu.hpdp.seismicpulse.uc3.Uc3Operator;
 import edu.hpdp.seismicpulse.uc4.Uc4Operator;
 import edu.hpdp.seismicpulse.uc4.Uc4Params;
 import edu.hpdp.seismicpulse.uc3.Uc3Params;
+import org.apache.avro.Schema;
 import org.apache.avro.generic.GenericRecord;
+import org.apache.flink.formats.avro.typeutils.GenericRecordAvroTypeInfo;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.functions.sink.v2.DiscardingSink;
@@ -144,9 +147,14 @@ public final class Pipeline {
                 .name(modelName + "-labels"), cfg, Contract.LABELS, model, "event_ms");
         if (modelVersion == null) return;
         String part = model + "/model_version=" + modelVersion;
-        DataStream<GenericRecord> predRows = predictions.map(p -> MlRecords.prediction(runId, p))
-                .returns(Contract.typeInfo(Contract.PREDICTIONS)).name(modelName + "-predictions");
-        ContractSink.write(predRows, cfg, Contract.PREDICTIONS, part, "event_ms");
+        // v2 modelleri predictions_avro'ya varsayılanlı alan ekleyebilir (deney 3, Avro şema evrimi)
+        List<String> outFields = Model.load(modelName, modelVersion).outputFields;
+        Schema predSchema = Contract.predictions(outFields);
+        DataStream<GenericRecord> predRows = predictions.map(new MlRecords.PredictionRows(runId, predSchema))
+                .returns(new GenericRecordAvroTypeInfo(predSchema)).name(modelName + "-predictions")
+                .setParallelism(1);  // tahmin operatörleri gibi 1: Kafka'da (seis.predictions) yayın sırası korunur
+        ContractSink.write(predRows, cfg, Contract.PREDICTIONS, predSchema, Contract.predictionsParquet(outFields), part,
+                "event_ms");
         KafkaOut.write(predRows, cfg, KafkaOut.PREDICTIONS, "entity_id",
                 Map.of("model_name", modelName, "model_version", modelVersion), modelName + "-predictions");
         DataStream<GenericRecord> eval = predictions.keyBy(PredictionEvent::joinKey)

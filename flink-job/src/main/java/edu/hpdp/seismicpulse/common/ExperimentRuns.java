@@ -14,6 +14,7 @@ import org.apache.parquet.hadoop.util.HadoopOutputFile;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.Map;
 import java.util.TreeMap;
 
 /**
@@ -67,6 +68,27 @@ public final class ExperimentRuns {
     }
 
     public static GenericRecord row(RunConfig cfg, Rules rules, String sourceOffsets, long startMs, Long endMs) {
+        return row(cfg, rules, sourceOffsets, startMs, endMs, Map.of());
+    }
+
+    /** args = komut satırı + ek anahtarlar (Launcher: etkin paralellik; bounded bitişte sonuç sayaçları "result.*"). */
+    public static String args(RunConfig cfg, Map<String, String> extra) {
+        TreeMap<String, String> m = new TreeMap<>(cfg.raw);
+        m.putAll(extra);
+        return m.toString();
+    }
+
+    /** UC3: kuralların feature_version'ı; UC4 (model verildiyse): modelin feature_version'ı (ör. uc4-f1). */
+    static String featureVersion(RunConfig cfg, Rules rules) {
+        java.util.List<String> v = new java.util.ArrayList<>();
+        if (cfg.ucs.contains(3)) v.add(rules.s("uc3.feature_version"));
+        String eew = edu.hpdp.seismicpulse.ml.Model.versionFor(cfg.modelVersions, "eew_magnitude");
+        if (cfg.ucs.contains(4) && eew != null) v.add(edu.hpdp.seismicpulse.ml.Model.load("eew_magnitude", eew).featureVersion);
+        return String.join(",", v);
+    }
+
+    public static GenericRecord row(RunConfig cfg, Rules rules, String sourceOffsets, long startMs, Long endMs,
+                                    Map<String, String> extraArgs) {
         GenericData.Record r = new GenericData.Record(SCHEMA);
         r.put("run_id", cfg.runId);
         r.put("track", TRACK);
@@ -74,7 +96,7 @@ public final class ExperimentRuns {
         r.put("assets_version", cfg.assetsVersion);
         r.put("code_commit", cfg.codeCommit);
         r.put("rule_version", rules.version);
-        r.put("feature_version", cfg.ucs.contains(3) ? rules.s("uc3.feature_version") : "");
+        r.put("feature_version", featureVersion(cfg, rules));
         r.put("model_versions", cfg.modelVersions);
         r.put("source_offsets", sourceOffsets);
         r.put("replay_speed", cfg.replaySpeed);
@@ -85,7 +107,7 @@ public final class ExperimentRuns {
         r.put("ucs", cfg.ucsString());
         r.put("rules_sha256", rules.sha256);
         r.put("models_sha256", modelHashes(cfg.modelVersions));
-        r.put("args", new TreeMap<>(cfg.raw).toString());
+        r.put("args", args(cfg, extraArgs));
         return r;
     }
 
@@ -111,6 +133,11 @@ public final class ExperimentRuns {
 
     /** Bounded bitişi: job'dan önce yazılan satır korunur (offset'ler, start_time), yalnız end_time güncellenir. */
     public static void finish(RunConfig cfg, long endMs) throws IOException {
+        finish(cfg, endMs, null);
+    }
+
+    /** @param args null değilse args kolonu bununla değiştirilir (sonuç sayaçlarıyla). */
+    public static void finish(RunConfig cfg, long endMs, String args) throws IOException {
         Configuration conf = new Configuration();
         org.apache.hadoop.fs.Path p = new org.apache.hadoop.fs.Path(path(cfg));
         GenericRecord row;
@@ -125,6 +152,7 @@ public final class ExperimentRuns {
             copy.put(f.name(), v instanceof org.apache.avro.util.Utf8 ? v.toString() : v);
         }
         copy.put("end_time", endMs);
+        if (args != null) copy.put("args", args);
         write(cfg, copy, true);
     }
 

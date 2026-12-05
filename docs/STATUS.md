@@ -3,7 +3,7 @@
 > Bu dosya her çalışma oturumunun sonunda güncellenir. Yeni oturum buradan başlar.
 > Plan: `docs/ROADMAP.md` · Spec: `Seismic_Pulse_Term_Project.pdf` · Teslim + sunum: **30 Aralık 2026**.
 
-**Son güncelleme:** 4 Aralık 2026 · Branch: `faz0-dogrulama` (fork `mertcoder/seismic-pulse`) · Asıl repoya henüz PR açılmadı.
+**Son güncelleme:** 5 Aralık 2026 · Branch: `faz0-dogrulama` (fork `mertcoder/seismic-pulse`) · Asıl repoya henüz PR açılmadı.
 
 ## 1. Fazlar
 
@@ -27,8 +27,8 @@
 | Launcher (live/bounded tek giriş) | `flink-job/.../Launcher.java`, `RunConfig.java` | Offset'ler başta sabitlenir; bounded kaydedilen son offset'te durur; `--start/--end` Kafka timestamp'i; run_id benzersiz; `--resume` yalnız savepoint/checkpoint ile |
 | Tek pipeline grafiği | `Pipeline.java` | `--uc 1,2,3,4` (UC2 için UC1, UC4 için UC2 zorunlu); `--uc 3` tek başına waveform okumaz |
 | UC1 | `uc1/Uc1.java`, `Uc1Operator.java`, `StationState.java`, `Uc1Params.java`, `TriggerEvent.java`, `PwaveFeature.java` | Kursun `reference_uc1`'i birebir; keyBy(partition); triggers + station_health + late_chunks; trigger başına 3 s P penceresi → Pd/τc |
-| UC2 | `uc2/Uc2Engine.java`, `Uc2Operator.java`, `Uc2Params.java`, `CatalogMsg.java`, `CatalogDeserializer.java`, `PreliminaryEvent.java` | Tek anahtarlı event-time ajandası (watermark − 10 s); association + scorer'la aynı eşleştirme; REVISED 600 s debounce; UC4'e PRELIMINARY ve etiket yan çıktıları |
-| Katalog kaynağı | `Launcher.java` | Paralellik 1; başlangıç `uc3.warmup_from` (2018-07-04) ya da `--catalog-start`; `--catalog-topic none` → katalogsuz (eğitim koşusu) |
+| UC2 | `uc2/Uc2Engine.java`, `Uc2Operator.java`, `Uc2Params.java`, `CatalogMsg.java`, `CatalogDeserializer.java`, `PreliminaryEvent.java` | Tek anahtarlı event-time ajandası (watermark − pay; kanonik girdide pay 0, `--agenda-slack-ms`); association + scorer'la aynı eşleştirme; REVISED 600 s debounce; UC4'e PRELIMINARY ve etiket yan çıktıları |
+| Katalog kaynağı | `Launcher.java` | Paralellik 1; başlangıç `uc3.warmup_from` (2019-06-04, spec) ya da `--catalog-start`; `--catalog-topic none` → katalogsuz (eğitim koşusu) |
 | UC3 | `uc3/Uc3Engine.java`, `Uc3Operator.java`, `Cells.java`, `Uc3Params.java`; `features/f1/cell_rates.csv` (`py/uc3_static.py`) | Son sürüm haritası, slot başına 140 hücre × 8 özellik, tahmin + base-rate, t + 14 g etiket |
 | UC4 | `uc4/Uc4Engine.java`, `Uc4Operator.java`, `Uc4Params.java` | PRELIMINARY + ilk 3 istasyonun P özellikleri → mean_log_pd / mean_tauc / mean_log_dist → M̂, alert ≥ 4,0, üç wall-clock alanı; COMPLETE / INCOMPLETE (60 s) / INVALID |
 | Ortak ML platformu | `ml/Model.java`, `DelayedLabelJoin.java`, `MlRecords.java`, `PredictionEvent.java`, `LabelEvent.java`; `py/ml_platform.py`, `scripts/publish_ml.sh` | Tek JSON biçimi ve skorlama (Java = Python); predictions / labels / evaluation (model_name partition); training_sets + model_registry (Python yazar, HDFS + Hive) |
@@ -40,7 +40,7 @@
 | experiment_runs | `common/ExperimentRuns.java` | Koşu başına tek Parquet; job'dan önce yazılır, bounded bitişte yalnız end_time |
 | Hive | `infra/hive/contract.hql`, `repair.hql`, `uc2_acceptance.hql`, `uc3_acceptance.hql`, `uc4_acceptance.hql`, `spike.hql` | Live Avro + `*_bounded` Parquet ikizleri; kabul sorguları |
 | Script'ler | `infra/compose.sh`, `run-job.sh`, `flink-run.sh`, `recover.sh`; `scripts/score.sh`, `hive.sh`, `export.sh`, `load_catalog_csv.sh`, `publish_ml.sh`, `prefetch_waveforms.py` | |
-| Testler | `mvn test` (39 test) | Spike, kurs test vektörleri, kurallar + sözleşme, sink'ler, UC1 fixture'ları (10 vaka × saf + Flink), health boşlukları, P penceresi, UC2 motoru (8), UC3 (4), model skorlama, gecikmeli etiket join'i (2), UC4 motoru (3) |
+| Testler | `mvn test` (43+ test; bkz. results README'leri) | Spike, kurs test vektörleri, kurallar + sözleşme, sink'ler, UC1 fixture'ları (10 vaka × saf + Flink), health boşlukları, P penceresi, UC2 motoru (8), UC3 (4), model skorlama, gecikmeli etiket join'i (2), UC4 motoru (3) |
 
 ## 3. Eksikler — spec'e göre kontrol listesi
 
@@ -68,10 +68,10 @@
 | S1 | ✅ `common/KafkaOut.java`: live → `seis.triggers` / `seis.candidates` / `seis.predictions` (JSON, AT_LEAST_ONCE, linger 0); M7.1 alarmı Kafka'da ms içinde |
 | S2 | ✅ Eğitimler `experiment_runs` satırı yazar (`run_kind=train`); `training_sets` / `model_registry`'de `run_id` |
 | S3 | ✅ forecast_m3_7d v1 (`uc3-features-2`) ve eew_magnitude v1 (`uc4-train-features-4`) yeni kodla birebir üretildi (`--register-only`) ve kaydedildi |
-| S4 | ✅ `uc3.warmup_from` spec'e döndü (2019-06-04). UC3 yeni kodla: live = bounded IDENTICAL (`uc3-live-3`/`uc3-bounded-3`), Brier skill 2019 live penceresi 0,331; 2018-07-04 varyantı 0,3335 (fark +0,0025 → sapmaya gerek yok) |
+| S4 | ✅ `uc3.warmup_from` spec'e döndü (2019-06-04). UC3 yeni kodla: live = bounded IDENTICAL (`uc3-live-3`/`uc3-bounded-3`), Brier skill 2019-07-04 → 12-31 (warm-up dışı) 0,331; 2018-07-04 varyantı 0,3335 (fark +0,0025 → sapmaya gerek yok) |
 | S5 | ✅ 2018 MAE kurs scorer'ından 0,253 (`uc4-eval-2018`, eğitim topic'i + katalog + model v1; 59 tahmin) |
 | S6 | ✅ `uc4_train.py` raporu: olay bazında büyüklük × sonuç; istasyon bazında P uyuşmazlığı |
-| S7 | ✅ Kanonik topic'ler bir kez basılır (`seis.waveform.chunks` 14 gün tam tier, `seis.catalog.feed`); deney koşuları ayrı topic'lerde (`py/produce_to.py`); eğitim/geçmiş için `seis.catalog.history`. 14 günlük live `--speed max` (iki producer adımlanmaz; UC2 kararları event-time'a bağlı, gecikmeler yalnız `--speed 1` pencerelerinde ölçülür) |
+| S7 | ✅ (karar; 14 günlük tam tier basımı Faz 6'da) Kanonik topic'ler bir kez basılır (`seis.waveform.chunks` 14 gün tam tier, `seis.catalog.feed`); deney koşuları ayrı topic'lerde (`py/produce_to.py`); eğitim/geçmiş için `seis.catalog.history`. 14 günlük live `--speed max` (iki producer adımlanmaz; UC2 kararları event-time'a bağlı, gecikmeler yalnız `--speed 1` pencerelerinde ölçülür) |
 | S8 | ✅ (önceden) |
 | S9 | ✅ Ajanda payı kanonik girdide 0 (`--agenda-slack-ms` jitter'li koşularda). Pay 0 ↔ 10 s kararlar aynı; scoring latency 8,7 s → 0,07 s, lead time her şehirde +9,1 s (Dev tier speed-1) |
 | S10 | ✅ `docs/report_notes.md` (withIdleness kapalı gerekçesi ve diğer sınırlar) |
@@ -104,8 +104,7 @@
 - [x] Son sürüm haritası, 140 hücre × 8 özellik, is_warmup, hücre oranları (f1), lojistik regresyon, base-rate, t + 14 g etiket
 - [x] Kabul: revizyon fixture'ları 9/9; n_30d = Hive; Brier skill 2018 0,287 / 2019 0,281; kalibrasyon + Ridgecrest grafikleri; live = bounded
 - [ ] v2 (deney 3): `rate_ratio_7d` ekstrapolasyonu yüzünden v1 en yoğun artçı günlerinde ~0 veriyor → log dönüşümlü özellikler
-- [ ] UC3 v1'in training_sets / model_registry kaydı: özellik koşusu (`uc3-features-1`) HDFS sıfırlanınca kayboldu; Faz 6'da
-      yeniden koşulup `uc3_train.py`'ye platform yazıcıları eklenmeli (UC4'teki gibi; model JSON'u değişmemeli, sha256 ile kontrol)
+- [x] UC3 v1'in training_sets / model_registry kaydı (S3: `uc3-features-2`, `--register-only`, 5 Ara)
 - [ ] Hive ekran görüntüleri
 
 ### UC4 (10 puan) — Faz 5 ✅ (gecikme kısmı Faz 6)
@@ -115,13 +114,13 @@
 - [x] Büyük depremler küçümseniyor: M7.1 → M̂ 4,72 (alarm verdi), M5.5 → 4,42; M ≥ 4 bias −0,45, M ≥ 5 −1,73
 - [x] Live = bounded (uc4_features, predictions, labels, evaluation IDENTICAL)
 - [ ] İki `--speed 1` penceresi (tam tier): 07-04 17:00–18:00 (M6.4), 07-06 02:45–03:45 (M7.1) → gecikme p50/p95, şehir başına lead time + kör bölge
-- [ ] Gecikme bütçesi L = 1 s / 5 s (3 s pencere + ≤ 2 s chunk + L + UC2 ajanda payı 10 s + işlem)
+- [ ] Gecikme bütçesi L = 1 s / 5 s (3 s pencere + ≤ 2 s chunk + L + işlem; ajanda payı kanonik girdide 0 — S9)
 - [ ] 2019 MAE'si tam tier 14 günlük live penceresinde (Faz 6)
 
 ### Ortak ML platformu (§4.5) — Faz 4–5 ✅
 - [x] Model JSON + tek skorlama (Java = Python); predictions / labels / evaluation (model_name partition); gecikmeli etiket join'i (UC3 + UC4)
 - [x] training_sets ve model_registry (HDFS + Hive) — eew_magnitude v1 kayıtlı
-- [ ] forecast_m3_7d v1 kaydı (yukarıda, UC3)
+- [x] forecast_m3_7d v1 kaydı (S3, 5 Ara)
 
 ### Kappa (15 puan)
 - [x] Spike (4 madde) — `results/spike-dev-2026-12-04/`
@@ -147,7 +146,7 @@
 | Provenance: dirty kontrolü models/features'ı kapsamıyordu; model hash'i yok; feature_version elle | ✅ `206696f` |
 | `--resume` checkpoint'siz başlayabiliyordu; bounded bitiş satırı offset'leri eziyordu | ✅ yalnız savepoint ile; bitişte yalnız end_time |
 | §7: live region_profiles'ta slot_start BIGINT olmalı | ✅ |
-| UC3 warm-up 30 gün: hours_since_m3 eğitimden farklı (ilk live slotunda 27 hücre) | ✅ `uc3.warmup_from` 2018-07-04 (spec sapması, raporda) |
+| UC3 warm-up 30 gün: hours_since_m3 eğitimden farklı (ilk live slotunda 27 hücre) | ✅ Spec'teki 2019-06-04'e dönüldü (S4); 2018-07-04 ek varyant, fark +0,0025 Brier skill |
 | REVISED çok satırlı (2/651) | ⏳ hocaya soru |
 | Live katalog adımlama: katalog topic'i `--speed max` basıldığı için live'da katalog dalga formundan önce gelir | ⏳ Faz 6 planı (§4) |
 | UC3 v1 ekstrapolasyonu | ⏳ deney 3 (v2) |
@@ -158,11 +157,11 @@
 
 - **Ortam:** bulut oturumu geçici (container geri alınabilir). 14 günlük tam koşu ve deneyler kalıcı bir makinede yapılmalı. Her iş commit + push ile korunur.
 - **Docker yeniden başlarsa:** `infra/recover.sh`. Kursun compose'unda HDFS ve metastore için volume yok: HDFS içeriği ve Hive tabloları silinir, Kafka topic'leri kalır. Uzun koşuların sonuçları hemen `scripts/score.sh` / `scripts/export.sh` ile dışarı alınmalı. Bu bulut ortamında `dockerd` izlenen bir arka plan görevi olarak başlatılmalı (2 saat sınırı).
-- **Live katalog planı (Faz 6):** spec'teki gibi katalog canlı adımlı basılmalı: `seis.catalog.feed` 2018-07-04'ten
+- **Live katalog planı (Faz 6):** spec'teki gibi katalog canlı adımlı basılmalı: `seis.catalog.feed` 2018-07-04'ten *(5 Ara: yerine S7 kararı — kanonik `seis.catalog.feed` 2000–2020 tam, warm-up job'da `uc3.warmup_from`'dan okunur)*
   (`--align-at 2019-07-04 --pace-until 2019-07-18`, waveform'la aynı `--wall-zero`). Eğitim/bounded tarih için ayrı
   `seis.catalog.history` (kursun producer'ı topic'i sabit tutuyor → `catalog_producer.TOPIC`'i değiştiren küçük bir sarmalayıcı).
   Dev tier koşularında katalog `--speed max` basıldı; UC2 kararları event-time ajandasıyla aynı kalır, yalnız gecikme ölçümleri etkilenir.
-- **UC2 ajanda payı ve gecikme:** ajanda watermark'ın 10 s gerisinde çalışıyor (jitter > L için). `--speed 1` pencerelerinde UC4 end-to-end gecikmesinin çoğu bu pay olacak; gecikme bütçesinde ayrı kalem. Jitter'siz pencereler için bir override (`--agenda-slack-ms`, experiment_runs.args'a yazılır) değerlendirilecek.
+- **UC2 ajanda payı ve gecikme:** ajanda watermark'ın 10 s gerisinde çalışıyor (jitter > L için). `--speed 1` pencerelerinde UC4 end-to-end gecikmesinin çoğu bu pay olacak; gecikme bütçesinde ayrı kalem. Jitter'siz pencereler için bir override (`--agenda-slack-ms`, experiment_runs.args'a yazılır) değerlendirilecek. *(5 Ara: yapıldı — S9, pay 0, `--agenda-slack-ms`)*
 - **Komut zincirleri:** `grep ERROR` eşleşme bulamazsa 1 döner; `&&` zincirinde sonraki adımı (ör. topic silme) atlar. İlk `dev-uc4` koşusu bu yüzden iki günün verisiyle koştu ve geçersiz sayıldı.
 - **Live koşu sırası:** experiment_runs satırı job gönderilirken yazılır. `replay_offset_ms` (UC4 lead time için şart) dolsun diye producer önce başlatılır (`--wall-zero` ileri bir an), log satırı yazılınca live job gönderilir.
 - **Jitter > L:** jitter 5 s / L 1 s'de chunk'ların üçte biri geç, UC1 günde 2 trigger üretiyor (referans kuralın sonucu; deney 2'nin bulgusu).

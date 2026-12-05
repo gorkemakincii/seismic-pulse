@@ -1,8 +1,11 @@
 package edu.hpdp.seismicpulse.ml;
 
 import edu.hpdp.seismicpulse.common.Contract;
+import org.apache.avro.Schema;
 import org.apache.avro.generic.GenericData;
 import org.apache.avro.generic.GenericRecord;
+
+import org.apache.flink.api.common.functions.RichMapFunction;
 
 import java.util.LinkedHashMap;
 
@@ -11,7 +14,12 @@ public final class MlRecords {
     private MlRecords() {}
 
     public static GenericRecord prediction(String runId, PredictionEvent p) {
-        GenericData.Record r = Contract.record(Contract.PREDICTIONS);
+        return prediction(runId, p, Contract.avro(Contract.PREDICTIONS));
+    }
+
+    /** Şema modelin çıktı alanlarını içerebilir (v2, {@link Contract#predictions}); her biri burada hesaplanır. */
+    public static GenericRecord prediction(String runId, PredictionEvent p, Schema schema) {
+        GenericData.Record r = new GenericData.Record(schema);
         r.put("run_id", runId);
         r.put("entity_id", p.entityId);
         r.put("features", new LinkedHashMap<>(p.features));
@@ -23,7 +31,27 @@ public final class MlRecords {
         r.put("third_chunk_arrival_wall_ms", p.thirdChunkArrivalWallMs);
         r.put("ready_wall_ms", p.readyWallMs);
         r.put("emitted_wall_ms", p.emittedWallMs);
+        if (schema.getField("lift") != null) {
+            r.put("lift", p.baseline != null && p.baseline > 0 ? p.prediction / p.baseline : null);
+        }
         return r;
+    }
+
+    /** PredictionEvent → predictions_avro satırı; şema JSON olarak taşınır (Schema operatörle serileştirilmez). */
+    public static final class PredictionRows extends RichMapFunction<PredictionEvent, GenericRecord> {
+        private final String runId, schemaJson;
+        private transient Schema schema;
+
+        public PredictionRows(String runId, Schema schema) {
+            this.runId = runId;
+            this.schemaJson = schema.toString();
+        }
+
+        @Override
+        public GenericRecord map(PredictionEvent p) {
+            if (schema == null) schema = new Schema.Parser().parse(schemaJson);
+            return prediction(runId, p, schema);
+        }
     }
 
     public static GenericRecord label(String runId, LabelEvent l) {

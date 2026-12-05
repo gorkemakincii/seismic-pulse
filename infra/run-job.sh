@@ -23,9 +23,14 @@ if [[ -f "$REPLAY_LOG" ]]; then
   [[ -n "$PY" ]] || { echo "run-job: python bulunamadı, replay_offset_ms okunamıyor" >&2; exit 2; }
   # Job'ın okuduğu chunk topic'ine yazan son waveform başlangıç satırı (producer job'dan önce başlatılır, STATUS §4;
   # kursun producer'ı topic yazmaz → seis.waveform.chunks; py/produce_to.py topic'i ekler). Seçilen satır yazdırılır.
-  TOPIC=seis.waveform.chunks; prev=""
-  for x in "$@"; do [[ "$prev" == --chunks-topic ]] && TOPIC=$x; prev=$x; done
-  read -r SPEED OFFSET < <("$PY" - "$REPLAY_LOG" "$TOPIC" <<'PY' | tr -d '\r'
+  TOPIC=seis.waveform.chunks; prev=""; UCS=""; LAT=1000; SLACK=""
+  for x in "$@"; do
+    case "$prev" in --chunks-topic) TOPIC=$x ;; --uc) UCS=$x ;; --lateness-ms) LAT=$x ;; --agenda-slack-ms) SLACK=$x ;; esac
+    prev=$x
+  done
+  # --uc 3 tek başına waveform topic'ini okumaz: replay satırı (waveform producer'ının) eklenmez
+  [[ "$UCS" == 3 ]] && TOPIC=""
+  read -r SPEED OFFSET JITTER < <("$PY" - "$REPLAY_LOG" "$TOPIC" <<'PY' | tr -d '\r'
 import json, sys
 rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 w = [r for r in rows if r.get("producer") == "waveform" and "replay_offset_ms" in r
@@ -33,17 +38,24 @@ w = [r for r in rows if r.get("producer") == "waveform" and "replay_offset_ms" i
 if w:
     print(f"run-job: replay satırı {w[-1].get('start')}..{w[-1].get('end')} speed={w[-1]['speed']} "
           f"jitter={w[-1].get('jitter_s')} wall_zero={w[-1].get('wall_zero_ms')}", file=sys.stderr)
-    print(w[-1]["speed"], w[-1]["replay_offset_ms"])
+    print(w[-1]["speed"], w[-1]["replay_offset_ms"], int(float(w[-1].get("jitter_s") or 0) * 1000))
 else:
-    print("", "")
+    print("-", "-", 0)  # boş alan read ile kayardı
 PY
 )
+  [[ "$SPEED" == "-" ]] && SPEED=""
   [[ -n "$SPEED" ]] && extra+=(--replay-speed "$SPEED" --replay-offset-ms "$OFFSET")
+  # Jitter > L iken UC1 geç bir chunk'ın trigger'ını UC2 watermark'ının gerisinde yayabilir (docs/report_notes.md
+  # "Ajanda payı"): pay verilmemişse jitter + max_chunk (2 s) kadar pay eklenir ve yazdırılır.
+  if [[ -n "$JITTER" && "$JITTER" -gt "$LAT" && -z "$SLACK" ]]; then
+    extra+=(--agenda-slack-ms $(( JITTER + 2000 )))
+    echo "run-job: jitter ${JITTER} ms > L ${LAT} ms → --agenda-slack-ms $(( JITTER + 2000 ))" >&2
+  fi
 fi
 detach=(); [[ "$MODE" == live ]] && detach=(-d)
 # Checkpoint/savepoint'ten devam (deney 4): SAVEPOINT=hdfs://namenode:8020/flink/checkpoints/<job>/chk-N ... --resume
 [[ -n "$SAVEPOINT" ]] && detach+=(-s "$SAVEPOINT")
-# Varsayılan paralellik (deney 5: PARALLELISM=1|2|4; küme varsayılanı 2). experiment_runs.args'a --parallelism yazılır.
-if [[ -n "$PARALLELISM" ]]; then detach+=(-p "$PARALLELISM"); extra+=(--parallelism "$PARALLELISM"); fi
+# Paralellik (deney 5: PARALLELISM=1|2|4; varsayılan küme ayarı 2). Etkin değeri Launcher experiment_runs.args'a yazar.
+[[ -n "$PARALLELISM" ]] && detach+=(-p "$PARALLELISM")
 exec "$ROOT/infra/flink-run.sh" "${detach[@]}" -c edu.hpdp.seismicpulse.Launcher \
   --mode "$MODE" --run-id "$RUN_ID" --code-commit "$COMMIT" "${extra[@]}" "$@"

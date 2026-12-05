@@ -14,15 +14,20 @@ import java.util.Map;
 /**
  * Ortak model biçimi ve tek skorlama fonksiyonu (spec §4.5): models/&lt;name&gt;/&lt;version&gt;.json, jar'a gömülü.
  * <pre>{"model_name", "model_version", "type": "linear"|"logistic", "feature_version",
- *  "features": [ad, ...], "coefficients": {"intercept": b0, ad: b, ...}}</pre>
- * linear → b0 + Σ b·x; logistic → 1 / (1 + e^−(b0 + Σ b·x)). Python tarafı aynı JSON'u aynı formülle skorlar
- * (py/ml_platform.py); test vektörü ModelTest'te.
+ *  "features": [ad, ...], "coefficients": {"intercept": b0, ad: b, ...},
+ *  "transforms": {ad: "log1p", ...},        // isteğe bağlı (v2): özellik skorlamadan önce dönüştürülür
+ *  "output_fields": ["lift", ...]}           // isteğe bağlı (v2): predictions_avro'ya eklenen varsayılanlı alanlar</pre>
+ * linear → b0 + Σ b·t(x); logistic → 1 / (1 + e^−(b0 + Σ b·t(x))), t = dönüşüm (yoksa birim). Python tarafı aynı JSON'u
+ * aynı formülle skorlar (py/ml_platform.py); test vektörü ModelTest'te.
  */
 public final class Model implements Serializable {
     public final String name, version, type, featureVersion;
     public final List<String> features;
     public final double intercept;
     public final Map<String, Double> coefficients;
+    public final Map<String, String> transforms = new LinkedHashMap<>();
+    /** predictions_avro'ya eklenen alanlar (Contract.PREDICTION_OUTPUT_FIELDS içinden); v1'de boş. */
+    public final List<String> outputFields = new ArrayList<>();
 
     private Model(JsonNode n) {
         name = n.get("model_name").asText();
@@ -39,6 +44,14 @@ public final class Model implements Serializable {
             coefficients.put(f, c.get(f).asDouble());
         }
         if (!"linear".equals(type) && !"logistic".equals(type)) throw new IllegalArgumentException("type: " + type);
+        JsonNode t = n.get("transforms");
+        if (t != null) t.fields().forEachRemaining(e -> {
+            if (!features.contains(e.getKey())) throw new IllegalArgumentException("dönüşüm, özellik değil: " + e.getKey());
+            if (!"log1p".equals(e.getValue().asText())) throw new IllegalArgumentException("dönüşüm: " + e.getValue());
+            transforms.put(e.getKey(), e.getValue().asText());
+        });
+        JsonNode o = n.get("output_fields");
+        if (o != null) o.forEach(f -> outputFields.add(f.asText()));
     }
 
     public static Model parse(String json) {
@@ -64,6 +77,7 @@ public final class Model implements Serializable {
         for (Map.Entry<String, Double> e : coefficients.entrySet()) {
             Double v = x.get(e.getKey());
             if (v == null) throw new IllegalArgumentException(name + ": özellik eksik: " + e.getKey());
+            if (transforms.containsKey(e.getKey())) v = Math.log1p(v);  // tek dönüşüm: log1p
             z += e.getValue() * v;
         }
         return "logistic".equals(type) ? 1.0 / (1.0 + Math.exp(-z)) : z;

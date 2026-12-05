@@ -7,10 +7,15 @@ Etiket(hücre, t) = 1 ⇔ hücrede origin ∈ (t, t + 7 g] olan M ≥ 3 olay var
 7 gün sonra kesinleştiği için bu, son katalogla aynıdır (scorer da son katalogu kullanır). Olgun: t + 14 g ≤ feed sonu.
 Bölme zamana göre (spec §2.3, §9): eğitim 2000–2017 (is_warmup hariç), doğrulama 2018, test 2019.
 
-Model: ham 8 özellik üzerinde lojistik regresyon; standartlaştırma katsayılara katlanır, böylece Java ve Python aynı
+Model: 8 özellik üzerinde lojistik regresyon; standartlaştırma katsayılara katlanır, böylece Java ve Python aynı
 ham özellik vektörünü aynı formülle skorlar (ml_platform.score). Çıktı: models/forecast_m3_7d/<sürüm>.json + rapor.
 
-    python py/uc3_train.py EXPORT_DIR --run-id uc3-features-1 [--version v1] [--report results/.../train_report.json]
+v1: ham özellikler, purge yok.  v2 (deney 3): --log1p (sayım/oran/süre özellikleri log1p; model JSON'unda "transforms"),
+--purge-days 7 (eğitim satırları 2018-01-01 − 7 g'de biter: etiket penceresi doğrulama yılına taşmaz),
+--output-fields lift (predictions_avro'ya varsayılanı null olan yeni alan; Avro şema evrimi).
+
+    python py/uc3_train.py EXPORT_DIR --run-id uc3-features-1 --version v1 [--report results/.../train_report.json]
+    python py/uc3_train.py EXPORT_DIR --run-id uc3-features-2 --version v2 --log1p --purge-days 7 --output-fields lift
 """
 import argparse
 import bisect
@@ -30,6 +35,8 @@ import ml_platform  # noqa: E402
 from uc3_static import cell_id, ms  # noqa: E402
 
 FEATURES = ["n_1d", "n_7d", "n_30d", "n_m3_30d", "max_mag_7d", "hours_since_m3", "rate_ratio_7d", "fault_km"]
+# v2 --log1p: sağa çarpık, ≥ 0 özellikler (max_mag_7d büyüklük ölçeğinde zaten logaritmik, negatif olabilir)
+LOG1P = ["n_1d", "n_7d", "n_30d", "n_m3_30d", "hours_since_m3", "rate_ratio_7d", "fault_km"]
 DAY = 86_400_000
 FEED_END = ms("2020-01-15T00:00:00Z")
 SPLITS = {"train": (ms("2000-01-01T00:00:00Z"), ms("2018-01-01T00:00:00Z")),
@@ -99,6 +106,9 @@ def main():
     ap.add_argument("--c", type=float, default=1.0, help="L2 düzenlileştirme (sklearn C)")
     ap.add_argument("--report")
     ap.add_argument("--train-run-id", help="eğitim koşusunun run_id'si (experiment_runs; varsayılan train-forecast_m3_7d-<sürüm>)")
+    ap.add_argument("--log1p", action="store_true", help="v2: LOG1P özelliklerine log1p dönüşümü")
+    ap.add_argument("--purge-days", type=int, default=0, help="v2: eğitim bitişinden önce bırakılan boşluk (gün)")
+    ap.add_argument("--output-fields", default="", help="v2: predictions_avro'ya eklenecek alanlar (virgüllü; lift)")
     ap.add_argument("--register-only", action="store_true",
                     help="modeli yeniden eğitir, kayıtlı JSON'la aynı olduğunu doğrular; JSON'a dokunmadan kaydeder "
                          "(training_sets, model_registry, experiment_runs)")
@@ -116,8 +126,16 @@ def main():
     base = np.array([1 - np.exp(-7 * lam[c]) for c in d["cell"]])
 
     sel = {k: (d["slot"] >= lo) & (d["slot"] < hi) & mature & ~d["warmup"] for k, (lo, hi) in SPLITS.items()}
+    # purge: eğitim satırının etiket penceresi (t, t + 7 g] doğrulama yılına girmesin
+    sel["train"] &= d["slot"] < SPLITS["train"][1] - a.purge_days * DAY
     tr = sel["train"]
-    X, mu, sd = d["X"], d["X"][tr].mean(axis=0), d["X"][tr].std(axis=0)
+    transforms = {f: "log1p" for f in LOG1P} if a.log1p else {}
+    X_raw = d["X"]
+    X = X_raw.copy()
+    for j, f in enumerate(FEATURES):
+        if f in transforms:
+            X[:, j] = np.log1p(X[:, j])
+    mu, sd = X[tr].mean(axis=0), X[tr].std(axis=0)
     sd[sd == 0] = 1.0
     clf = LogisticRegression(C=a.c, max_iter=2000)
     clf.fit((X[tr] - mu) / sd, y[tr])
@@ -125,15 +143,20 @@ def main():
     intercept = float(clf.intercept_[0] - np.sum(clf.coef_[0] * mu / sd))
     model = {"model_name": "forecast_m3_7d", "model_version": a.version, "type": "logistic", "feature_version": "f1",
              "features": FEATURES, "coefficients": {"intercept": intercept, **{f: float(c) for f, c in zip(FEATURES, coef)}}}
+    if transforms:
+        model["transforms"] = transforms
+    if a.output_fields:
+        model["output_fields"] = [f for f in a.output_fields.split(",") if f]
 
     p = 1.0 / (1.0 + np.exp(-(intercept + X @ coef)))
     # ml_platform.score (= Java Model.score) ile aynı mı: rastgele 1000 satır
     idx = np.random.default_rng(0).choice(len(p), size=min(1000, len(p)), replace=False)
     for i in idx:
-        assert abs(ml_platform.score(model, dict(zip(FEATURES, X[i]))) - p[i]) < 1e-9
+        assert abs(ml_platform.score(model, dict(zip(FEATURES, X_raw[i]))) - p[i]) < 1e-9
     assert np.allclose(p[tr], clf.predict_proba((X[tr] - mu) / sd)[:, 1], atol=1e-9)
 
     report = {"run_id": a.run_id, "model": f"forecast_m3_7d/{a.version}", "rows": int(len(y)), "C": a.c,
+              "transforms": transforms, "purge_days": a.purge_days, "output_fields": model.get("output_fields", []),
               "label_rule": "M>=3, origin in (t, t+7d], final catalog (= decision at t+14d)", "splits": {}}
     for k, m in sel.items():
         b, bb = brier(p[m], y[m]), brier(base[m], y[m])
@@ -149,7 +172,7 @@ def main():
         model = saved  # kayıtlı JSON'un kendisi skorlanır/kaydedilir
     else:
         path = ml_platform.save(model, {"training": {"run_id": a.run_id, "train": "2000-2017", "validate": "2018",
-                                                     "test": "2019", "C": a.c,
+                                                     "test": "2019", "C": a.c, "purge_days": a.purge_days,
                                                      "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}})
     # ortak ML platformu (spec §4.5): eğitim seti (olgun, warm-up dışı satırlar; split etiketli), kayıt, koşu satırı
     out_root = os.path.join(here, "..", "export", "ml")
@@ -158,7 +181,7 @@ def main():
         split_of[m] = k
     rows = [{"entity_id": f"{c}|{int(t)}", "event_ms": int(t), "features": dict(zip(FEATURES, map(float, x))),
              "label": float(l), "split": sp, "source_run_id": a.run_id}
-            for c, t, x, l, sp in zip(d["cell"], d["slot"], X, y, split_of) if sp]
+            for c, t, x, l, sp in zip(d["cell"], d["slot"], X_raw, y, split_of) if sp]
     ml_platform.write_training_set("forecast_m3_7d", a.version, rows, out_root, train_run_id)
     metrics = {k: {x: v[x] for x in ("n", "positive_rate", "brier", "brier_base_rate", "brier_skill")}
                for k, v in report["splits"].items()}

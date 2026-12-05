@@ -96,6 +96,35 @@ public final class Contract {
                     .optionalDouble("mean_log_dist")
                     .endRecord());
 
+    /**
+     * Deney 3 (v2, Avro şema evrimi): modelin {@code output_fields}'ı predictions_avro'ya varsayılanı null olan alanlar
+     * olarak eklenir. Eski (v1) dosyalar alanı içermez; yeni şemayla okuyan (Hive tablosu) varsayılanı görür.
+     */
+    public static final Map<String, String> PREDICTION_OUTPUT_FIELDS = Map.of(
+            "lift", "prediction / baseline (baseline > 0; yoksa null): tahminin taban orana göre kaç kat olduğu");
+    private static final Map<String, Schema> PRED = new ConcurrentHashMap<>();
+
+    /** predictions_avro şeması: çıktı alanı yoksa kursunki, varsa sonuna varsayılanı null olan alanlar. */
+    public static Schema predictions(List<String> outputFields) {
+        if (outputFields == null || outputFields.isEmpty()) return avro(PREDICTIONS);
+        return PRED.computeIfAbsent(String.join(",", outputFields), k -> {
+            Schema base = avro(PREDICTIONS);
+            List<Schema.Field> fields = new ArrayList<>();
+            for (Schema.Field f : base.getFields()) fields.add(new Schema.Field(f.name(), f.schema(), f.doc(), f.defaultVal()));
+            for (String x : outputFields) {
+                String doc = PREDICTION_OUTPUT_FIELDS.get(x);
+                if (doc == null) throw new IllegalArgumentException("Bilinmeyen tahmin alanı: " + x);
+                fields.add(new Schema.Field(x, Schema.createUnion(Schema.create(Schema.Type.NULL),
+                        Schema.create(Schema.Type.DOUBLE)), doc, JsonProperties.NULL_VALUE));
+            }
+            return Schema.createRecord(base.getName(), base.getDoc(), base.getNamespace(), false, fields);
+        });
+    }
+
+    public static Schema predictionsParquet(List<String> outputFields) {
+        return withTimestamps(predictions(outputFields));
+    }
+
     private static final Map<String, Schema> AVRO = new ConcurrentHashMap<>();
     private static final Map<String, Schema> PARQUET = new ConcurrentHashMap<>();
 

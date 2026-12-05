@@ -44,7 +44,11 @@ public final class KafkaOut {
                 .setDeliveryGuarantee(DeliveryGuarantee.AT_LEAST_ONCE)
                 .setProperty("linger.ms", "0")
                 .build();
-        rows.sinkTo(sink).name(topic + "-kafka").uid(uid + "-kafka");
+        var s = rows.sinkTo(sink).name(topic + "-kafka").uid(uid + "-kafka");
+        // Aday durumları ve tahminler tek partition'lı topic'lere üretici sırasıyla gitmeli: UC2/UC3/UC4 operatörleri
+        // paralellik 1; sink de 1 olursa zincir forward kalır (yoksa rebalance satırları birden çok üreticiye dağıtır ve
+        // aynı adayın PRELIMINARY/CONFIRMED satırları Kafka'da yer değiştirebilir). Triggers istasyon anahtarlı: UC1'le aynı.
+        if (!TRIGGERS.equals(topic)) s.setParallelism(1);
     }
 
     /** GenericRecord → JSON (Avro'nun JSON gösterimi; map/array dahil) + sabit ek alanlar. */
@@ -62,7 +66,9 @@ public final class KafkaOut {
         public ProducerRecord<byte[], byte[]> serialize(GenericRecord r, KafkaSinkContext ctx, Long timestamp) {
             Object k = r.get(keyField);
             byte[] key = k == null ? null : k.toString().getBytes(StandardCharsets.UTF_8);
-            return new ProducerRecord<>(topic, null, timestamp, key, json(r, extra).getBytes(StandardCharsets.UTF_8));
+            // Zaman damgası null → üreticinin duvar saati (CreateTime = yayın anı; alarm gecikmesi ve deney 4'ün kurtarma
+            // süresi buradan okunur). Olay zamanı JSON'da.
+            return new ProducerRecord<>(topic, null, null, key, json(r, extra).getBytes(StandardCharsets.UTF_8));
         }
 
         static String json(GenericRecord r, Map<String, String> extra) {

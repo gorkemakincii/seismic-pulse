@@ -72,7 +72,7 @@ Testler: 43/43 (Linux konteyneri, `maven:3.9.12-eclipse-temurin-21`).
 
 `uc3.warmup_from` = 2019-06-04 (spec §2.3 "fixed"). Kurs scorer'ı, live penceresi (`--uc 3`):
 
-| Koşu | Katalog başlangıcı | Brier skill (2019 live penceresi, n = 101 360) |
+| Koşu | Katalog başlangıcı | Brier skill (2019-07-04 → 2019-12-31, warm-up dışı, olgun etiket; n = 101 360 = 724 slot × 140 hücre) |
 |---|---|---|
 | `uc3-live-3` (resmi) | 2019-06-04 | **0,3310** |
 | `uc3-bounded-3` | 2019-06-04 | 0,3310 (live = bounded) |

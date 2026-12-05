@@ -36,10 +36,10 @@ import java.util.TreeMap;
 public final class Launcher {
     private Launcher() {}
 
-    /** Katalog başlangıcı: --catalog-start ya da rules uc3.warmup_from (2019-06-04, spec §3.2). */
     /** Offset çözümlemesinde jitter payı (deney 2: jitter ≤ 5 s); doğruluk job içindeki start_event_ms süzgecinden gelir. */
     static final long OFFSET_JITTER_PAD_MS = 10_000;
 
+    /** Katalog başlangıcı: --catalog-start ya da rules uc3.warmup_from (2019-06-04, spec §3.2). */
     static long catalogStart(RunConfig cfg, Rules rules) {
         return cfg.catalogStartMs != null ? cfg.catalogStartMs : Instant.parse(rules.s("uc3.warmup_from")).toEpochMilli();
     }
@@ -137,13 +137,20 @@ public final class Launcher {
         long startMs = System.currentTimeMillis();
         // Satır job'dan önce yazılır: yarıda kalan bir koşunun run_id'si bir daha kullanılamaz (çift sayım olmaz).
         // --resume (checkpoint'ten devam): ilk satır korunur.
-        if (!cfg.resume) ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, rules, offsets, startMs, null), false);
+        // Etkin paralellik her zaman kayda girer (deney 5); -p verilmediyse küme varsayılanı (parallelism.default).
+        Map<String, String> extra = new TreeMap<>();
+        extra.put("parallelism", String.valueOf(env.getParallelism() > 0 ? env.getParallelism()
+                : env.getConfiguration().get(org.apache.flink.configuration.CoreOptions.DEFAULT_PARALLELISM)));
+        if (!cfg.resume) ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, rules, offsets, startMs, null, extra), false);
         JobClient job = env.executeAsync("seismic-pulse " + cfg.mode + " " + cfg.runId);
         if (cfg.live()) {
             System.out.println("live job " + job.getJobID() + " gönderildi; experiment_runs: " + ExperimentRuns.path(cfg));
         } else {
-            job.getJobExecutionResult().get();
-            ExperimentRuns.finish(cfg, System.currentTimeMillis());
+            org.apache.flink.api.common.JobExecutionResult res = job.getJobExecutionResult().get();
+            Object late = res.getAllAccumulatorResults().get(edu.hpdp.seismicpulse.uc2.Uc2Operator.LATE_ACCUMULATOR);
+            if (late != null) extra.put("result.uc2_late_items", String.valueOf(late));
+            System.out.println("sonuç: " + extra);
+            ExperimentRuns.finish(cfg, System.currentTimeMillis(), ExperimentRuns.args(cfg, extra));
             System.out.println("bounded job " + job.getJobID() + " bitti; experiment_runs: " + ExperimentRuns.path(cfg));
         }
     }

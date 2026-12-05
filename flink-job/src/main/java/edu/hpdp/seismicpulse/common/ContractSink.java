@@ -40,14 +40,18 @@ public final class ContractSink {
      */
     public static void write(DataStream<GenericRecord> records, RunConfig cfg, String table, String partitions,
                              String dtField) {
+        write(records, cfg, table, Contract.avro(table), Contract.parquet(table), partitions, dtField);
+    }
+
+    /** Şemalar açıkça verilir (predictions_avro v2: modelin çıktı alanlarıyla, {@link Contract#predictions}). */
+    public static void write(DataStream<GenericRecord> records, RunConfig cfg, String table, Schema avro, Schema pq,
+                             String partitions, String dtField) {
         String dir = cfg.tableDir(table);
         Bucket bucket = new Bucket(partitions, dtField);
         if (cfg.live()) {
-            Schema avro = Contract.avro(table);
             records.sinkTo(sink(dir, AvroWriters.forGenericRecord(avro), bucket, ".avro"))
                     .name(table + "-avro").uid(table + "-sink");
         } else {
-            Schema pq = Contract.parquet(table);
             records.map(new ToParquet(pq.toString())).returns(new GenericRecordAvroTypeInfo(pq)).name(table + "-to-parquet")
                     .sinkTo(sink(dir, AvroParquetWriters.forGenericRecord(pq), bucket, ".parquet"))
                     .name(table + "-parquet").uid(table + "-sink");

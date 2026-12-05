@@ -23,4 +23,16 @@ class ModelTest {
         assertEquals("v2", Model.versionFor("forecast_m3_7d=v2, eew_magnitude=v1", "forecast_m3_7d"));
         assertEquals(null, Model.versionFor("", "forecast_m3_7d"));
     }
+
+    /** v2: log1p dönüşümü ve çıktı alanı (aynı vektör py/ml_platform.py self-test'inde). */
+    @Test
+    void transformsAndOutputFields() {
+        Model m = Model.parse(LIN.replace("}}", "},\"transforms\":{\"a\":\"log1p\"},\"output_fields\":[\"lift\"]}"));
+        assertEquals(1.5 + 2.0 * Math.log1p(3) - 0.5 * 4, m.score(Map.of("a", 3.0, "b", 4.0)), 1e-12);
+        assertEquals(java.util.List.of("lift"), m.outputFields);
+        assertThrows(IllegalArgumentException.class,
+                () -> Model.parse(LIN.replace("}}", "},\"transforms\":{\"a\":\"sqrt\"}}")));
+        assertThrows(IllegalArgumentException.class,
+                () -> Model.parse(LIN.replace("}}", "},\"transforms\":{\"c\":\"log1p\"}}")));
+    }
 }

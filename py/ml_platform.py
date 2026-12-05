@@ -98,7 +98,7 @@ def write_experiment_run(out_root, run_id, model_name, model_version, feature_ve
     ts = pa.timestamp("ms", tz="UTC")
     models_sha = f"{model_name}/{model_version}={sha256(model_path)}" if model_path else ""
     cols = {
-        "run_id": (run_id, pa.string()), "track": ("C", pa.string()), "run_kind": ("train", pa.string()),
+        "run_id": (run_id, pa.string()), "track": ("C-flink", pa.string()), "run_kind": ("train", pa.string()),
         "assets_version": ("course-assets-v1", pa.string()), "code_commit": (code_commit(), pa.string()),
         "rule_version": ("", pa.string()), "feature_version": (feature_version, pa.string()),
         "model_versions": (f"{model_name}={model_version}", pa.string()),
@@ -111,8 +111,19 @@ def write_experiment_run(out_root, run_id, model_name, model_version, feature_ve
     return path
 
 
+def transform(model, f, v):
+    """İsteğe bağlı özellik dönüşümü (v2; Java Model ile aynı): yalnız log1p."""
+    t = model.get("transforms", {}).get(f)
+    if t is None:
+        return float(v)
+    if t == "log1p":
+        return math.log1p(float(v))
+    raise ValueError(t)
+
+
 def score(model, x):
-    z = model["coefficients"]["intercept"] + sum(model["coefficients"][f] * float(x[f]) for f in model["features"])
+    z = model["coefficients"]["intercept"] + sum(model["coefficients"][f] * transform(model, f, x[f])
+                                                 for f in model["features"])
     if model["type"] == "logistic":
         return 1.0 / (1.0 + math.exp(-z)) if z >= 0 else math.exp(z) / (1.0 + math.exp(z))
     if model["type"] == "linear":
@@ -125,6 +136,8 @@ def _self_test():
          "features": ["a", "b"], "coefficients": {"intercept": 1.5, "a": 2.0, "b": -0.5}}
     assert abs(score(m, {"a": 3, "b": 4}) - 5.5) < 1e-12  # Java ModelTest ile aynı vektör
     assert abs(score(dict(m, type="logistic"), {"a": 3, "b": 4}) - 1 / (1 + math.exp(-5.5))) < 1e-12
+    m2 = dict(m, transforms={"a": "log1p"}, output_fields=["lift"])  # Java ModelTest.transformsAndOutputFields
+    assert abs(score(m2, {"a": 3, "b": 4}) - (1.5 + 2.0 * math.log1p(3) - 0.5 * 4)) < 1e-12
     print("ml_platform self-test OK")
 
 

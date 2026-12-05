@@ -13,6 +13,7 @@ mk() {  # ad partition [ek config]
 }
 mk seis.waveform.chunks 12            # kaynak: anahtar SEED id, Kafka timestamp = chunk başlangıcı
 mk seis.catalog.feed 1                # kaynak: available_at sırasıyla (tek partition: toplam sıra)
+mk seis.catalog.history 1             # 2000–2020 tamamı, --speed max: eğitim ve bounded geçmiş koşuları (py/produce_to.py)
 mk seis.training.chunks 12            # UC4 eğitim pencereleri (py/training_producer.py)
 mk seis.triggers 12                   # türetilmiş: anahtar seed_id
 mk seis.candidates 1                  # türetilmiş: anahtar candidate_id (tek partition: durum sırası)

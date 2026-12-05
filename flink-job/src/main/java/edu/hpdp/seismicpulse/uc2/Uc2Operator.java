@@ -36,6 +36,9 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, C
     }
 
     private transient volatile long lateItems, ignoredFar, ignoredOld;
+    /** Bounded bitişte experiment_runs.args'a yazılır (Launcher): geç girdi kanıtı kalıcı olsun. */
+    public static final String LATE_ACCUMULATOR = "uc2LateItems";
+    private transient org.apache.flink.api.common.accumulators.LongCounter lateAcc;
 
     @Override
     public void open(OpenContext ctx) {
@@ -43,6 +46,8 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, C
         engine = getRuntimeContext().getState(new ValueStateDescriptor<>("uc2-engine", Uc2Engine.class));
         // Beklenen 0: watermark'ı (− pay) geçtikten sonra gelen girdi. Flink UI / REST metriklerinde görünür.
         getRuntimeContext().getMetricGroup().gauge("uc2LateItems", () -> lateItems);
+        lateAcc = new org.apache.flink.api.common.accumulators.LongCounter();
+        getRuntimeContext().addAccumulator(LATE_ACCUMULATOR, lateAcc);
         getRuntimeContext().getMetricGroup().gauge("uc2IgnoredFarEvents", () -> ignoredFar);
         getRuntimeContext().getMetricGroup().gauge("uc2IgnoredOldVersions", () -> ignoredOld);
     }
@@ -100,6 +105,7 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, TriggerEvent, C
         if (next != null) ctx.timerService().registerEventTimeTimer(next + params.agendaSlackMs());
         if (e.lateItems > lateItems) {
             LOG.warn("UC2: {} girdi watermark − pay geçtikten sonra geldi (toplam)", e.lateItems);
+            lateAcc.add(e.lateItems - lateItems);
         }
         lateItems = e.lateItems;
         ignoredFar = e.ignoredFarEvents;
