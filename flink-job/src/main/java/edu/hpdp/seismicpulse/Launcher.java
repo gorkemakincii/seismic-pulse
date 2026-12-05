@@ -139,8 +139,9 @@ public final class Launcher {
         // --resume (checkpoint'ten devam): ilk satır korunur.
         // Etkin paralellik her zaman kayda girer (deney 5); -p verilmediyse küme varsayılanı (parallelism.default).
         Map<String, String> extra = new TreeMap<>();
-        extra.put("parallelism", String.valueOf(env.getParallelism() > 0 ? env.getParallelism()
-                : env.getConfiguration().get(org.apache.flink.configuration.CoreOptions.DEFAULT_PARALLELISM)));
+        int parallelism = env.getParallelism() > 0 ? env.getParallelism()
+                : env.getConfiguration().get(org.apache.flink.configuration.CoreOptions.DEFAULT_PARALLELISM);
+        extra.put("parallelism", Integer.toString(parallelism));
         if (!cfg.resume) ExperimentRuns.write(cfg, ExperimentRuns.row(cfg, rules, offsets, startMs, null, extra), false);
         JobClient job = env.executeAsync("seismic-pulse " + cfg.mode + " " + cfg.runId);
         if (cfg.live()) {
