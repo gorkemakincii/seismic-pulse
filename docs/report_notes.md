@@ -1,0 +1,60 @@
+# Rapor notları — dürüst sınırlar ve tasarım gerekçeleri
+
+Raporun "Hard data problems" ve "Honest limits" bölümlerine girecek maddeler. Her madde: ne, neden, etkisi, kanıt.
+
+## Veri
+
+- **Kurs chunker'ı 199 + 1 örneklik chunk üretiyor.** `seismohelpers.miniseed_to_chunks`, 8 ms'lik ızgara kayması yüzünden
+  2 s'lik chunk'lar yerine sırayla 199 ve 1 örneklik chunk üretiyor (Dev tier'in 5 istasyonunun hepsinde, mesaj sayısı ~2×:
+  Dev günü 432 000 chunk / 5 istasyon). Chunk sonu her yerde `start + n·dt` ile hesaplanır, örnek sayısı varsayılmaz.
+  Hocaya sorulacaklar listesinde.
+- **UC4 eğitim pencereleri istasyonların bir kısmını kapsıyor.** `training_windows/index.csv`'de bir olayın pencereleri,
+  `stations_by_year.csv`'ye göre o yıl çalışan istasyonların medyan %62'si (en az %5) — büyük olasılıkla yalnız P pick'i olan
+  istasyonlar. Spec "all stations available that year" diyor; kursun verdiği pencerelerin tamamı kullanıldı, eksik pencere
+  üretilmedi. Etki: eğitimde PRELIMINARY'nin ilk 3 istasyonu, live'da tetiklenebilecek bazı istasyonları görmeyebilir.
+  Kanıt: index.csv'de o yıl mevcut olmayan istasyona ait satır 0; durumlar ok 7962, no_file 115, unreadable 10, gap 5.
+
+## UC2
+
+- **Yerel yeniden eşleştirme (±60 s).** Her değişiklikte değişen noktanın ±60 s çevresi ve mevcut eşleri yeniden
+  eşleştirilir; global greedy'nin geçişli zincirleri (bir yeniden eşleşmenin 60 s dışındaki bir eşi zincirleme
+  değiştirmesi) yakalanmaz. Spec'in ±60 s kuralıyla tutarlı; çok uç durumlarda scorer'ın global greedy sonucundan
+  sapabilir. Dev tier'de son durumlar scorer'la tutarlı.
+- **REVISED satırları 600 s toplanır.** Scorer aynı rütbedeki satırlar (iki REVISED) arasında zamana bakmadığı için
+  birden çok REVISED satırı yanlış son durumu seçtirebilir; `revision_debounce_s` etkiyi 2/651 eşleşmeye indirdi.
+- **REVISED → eşleşmesiz kalan adayın UC4 etiketi geri çekilmez.** Etiket sürümü yalnız yeni bir eşle güncellenir;
+  eşi tamamen kaybolan adayın son etiketi evaluation'da kalır (az sayıda, raporda sınır).
+- **Ajanda payı.** UC2 ajandası watermark'ın `agenda_slack` kadar gerisinde çalışır. Kanonik girdide (jitter 0) pay 0:
+  kaynak watermark'ı L + max_chunk_ms geride olduğu için bir trigger'ın zamanı, onu yayan partition'ın önceki
+  watermark'ından büyüktür. Jitter > L + max_chunk_ms iken UC1 geç bir chunk'ın trigger'ını watermark'tan sonra
+  yayabilir; jitter'li koşular `--agenda-slack-ms 10000` ile koşar (değer experiment_runs.args'ta). Kanıt: Dev günü
+  bounded, pay 0 ↔ 10 s, 7 tablo birebir aynı (`results/fixes-2026-12-05/`).
+
+## UC3
+
+- **Hücre oranları 2000–2017'den.** `lambda_m3_per_day` (base rate) ve `weekly_avg_m15` (rate_ratio_7d'nin paydası)
+  2000–2017 eğitim döneminden hesaplanır ve eğitim yıllarının özelliklerinde de kullanılır: eğitim satırları için küçük
+  bir geleceğe bakma (look-ahead). Spec'in özellik tanımına uygun (uzun dönem ortalaması), test yılları (2018, 2019)
+  kullanılmaz.
+- **Warm-up başlangıcı.** Spec (§2.3, "fixed"): live koşu katalogdan 2019-06-04'ten okumaya başlar. Resmi koşular bu
+  değerle yapılır. 30 günlük durumla `hours_since_m3` (üst sınır 1 yıl) ilk live slotlarında eğitimdekinden farklı
+  olabilir (Dev tier'de 104 hücrenin 27'si); 2018-07-04'ten başlayan ek koşu farkın etkisini ölçer.
+- **Eğitim ile doğrulama arasında 7 günlük boşluk (purge) yok.** 2017 sonundaki satırların etiketleri 2018'in ilk
+  haftasına bakar; v2'de eklenir.
+- **v1 ekstrapolasyonu.** `rate_ratio_7d` ham sayım oranı olduğu için en yoğun artçı günlerinde lojistik model doymuyor,
+  tersine ~0 veriyor; v2 log dönüşümlü özelliklerle (deney 3).
+
+## Motor ayarları
+
+- **withIdleness kapalı.** Spec "heartbeats plus your engine's setting (withIdleness)" diyor. Her partition saniyede bir
+  heartbeat aldığı için gerekmez; açıldığında duvar saatine bağlıdır ve job producer'dan önce başlarsa tüm split'leri
+  idle sayıp watermark'ı ilk uyanan partition'a göre ilerletir (Faz 0 bulgusu, live ≠ bounded). `--idle-ms` ile
+  açılabilir (yalnız heartbeat'i kesilen bir partition için emniyet supabı).
+- **"Too late" partition saatine göre.** Global watermark tüm partition'ların minimumudur; bounded koşuda partition'lar
+  farklı hızlarda okunduğu için aynı chunk live'da geç, bounded'da zamanında sayılabilirdi. UC1 kararları yalnız
+  partition'ın offset sırasına bağlıdır.
+- **Kafka çıkış garantisi AT_LEAST_ONCE.** `seis.triggers`, `seis.candidates`, `seis.predictions` alarm gecikmesini
+  düşük tutmak için transactional değil; tüketici deterministik anahtarla tekilleştirir. HDFS tarafı exactly-once
+  (FileSink checkpoint commit'i).
+- **UC4 gecikme ölçümü.** `third_chunk_arrival_wall_ms` kaynak deserializer'ında atanır (UC1'de değil), böylece
+  end-to-end gecikme kaynak-UC1 arası kuyruklanmayı da içerir.

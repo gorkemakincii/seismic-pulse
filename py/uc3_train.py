@@ -98,7 +98,14 @@ def main():
     ap.add_argument("--version", required=True, help="yeni model sürümü (var olanın üzerine yazılmaz)")
     ap.add_argument("--c", type=float, default=1.0, help="L2 düzenlileştirme (sklearn C)")
     ap.add_argument("--report")
+    ap.add_argument("--train-run-id", help="eğitim koşusunun run_id'si (experiment_runs; varsayılan train-forecast_m3_7d-<sürüm>)")
+    ap.add_argument("--register-only", action="store_true",
+                    help="modeli yeniden eğitir, kayıtlı JSON'la aynı olduğunu doğrular; JSON'a dokunmadan kaydeder "
+                         "(training_sets, model_registry, experiment_runs)")
     a = ap.parse_args()
+    import time
+    t_start = int(time.time() * 1000)
+    train_run_id = a.train_run_id or f"train-forecast_m3_7d-{a.version}"
 
     d = load(a.export, a.run_id)
     origins = m3_origins(a.assets)
@@ -133,9 +140,33 @@ def main():
         report["splits"][k] = {"n": int(m.sum()), "positive_rate": float(y[m].mean()), "brier": b,
                                "brier_base_rate": bb, "brier_skill": 1 - b / bb if bb else None,
                                "calibration": calibration(p[m], y[m]) if k == "test_2019" else None}
-    path = ml_platform.save(model, {"training": {"run_id": a.run_id, "train": "2000-2017", "validate": "2018",
-                                                 "test": "2019", "C": a.c,
-                                                 "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}})
+    if a.register_only:
+        path = os.path.join(here, "..", "models", "forecast_m3_7d", f"{a.version}.json")
+        saved = json.load(open(path))
+        diff = max(abs(saved["coefficients"][k] - v) / max(1.0, abs(v)) for k, v in model["coefficients"].items())
+        report["max_rel_coef_diff_vs_saved"] = diff
+        assert diff < 1e-6, f"yeniden eğitim kayıtlı modelden farklı (göreli fark {diff})"
+        model = saved  # kayıtlı JSON'un kendisi skorlanır/kaydedilir
+    else:
+        path = ml_platform.save(model, {"training": {"run_id": a.run_id, "train": "2000-2017", "validate": "2018",
+                                                     "test": "2019", "C": a.c,
+                                                     "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}})
+    # ortak ML platformu (spec §4.5): eğitim seti (olgun, warm-up dışı satırlar; split etiketli), kayıt, koşu satırı
+    out_root = os.path.join(here, "..", "export", "ml")
+    split_of = np.full(len(y), "", dtype=object)
+    for k, m in sel.items():
+        split_of[m] = k
+    rows = [{"entity_id": f"{c}|{int(t)}", "event_ms": int(t), "features": dict(zip(FEATURES, map(float, x))),
+             "label": float(l), "split": sp, "source_run_id": a.run_id}
+            for c, t, x, l, sp in zip(d["cell"], d["slot"], X, y, split_of) if sp]
+    ml_platform.write_training_set("forecast_m3_7d", a.version, rows, out_root, train_run_id)
+    metrics = {k: {x: v[x] for x in ("n", "positive_rate", "brier", "brier_base_rate", "brier_skill")}
+               for k, v in report["splits"].items()}
+    ml_platform.register(path, a.run_id, len(rows), metrics, out_root, run_id=train_run_id)
+    ml_platform.write_experiment_run(out_root, train_run_id, "forecast_m3_7d", a.version, "f1",
+                                     {"features_run_id": a.run_id, "labels": "catalog_feed.csv (son sürüm, t + 14 g)"},
+                                     t_start, int(time.time() * 1000), sys.argv[1:], "3", model_path=path)
+    report["train_run_id"] = train_run_id
     report["model_path"] = os.path.relpath(path, os.path.join(here, ".."))
     text = json.dumps(report, indent=1)
     if a.report:

@@ -46,7 +46,13 @@ def main():
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--version", required=True)
     ap.add_argument("--report")
+    ap.add_argument("--train-run-id", help="eğitim koşusunun run_id'si (experiment_runs; varsayılan train-eew_magnitude-<sürüm>)")
+    ap.add_argument("--register-only", action="store_true",
+                    help="modeli yeniden eğitir, kayıtlı JSON'la aynı olduğunu doğrular; JSON'a dokunmadan kaydeder")
     a = ap.parse_args()
+    import time
+    t_start = int(time.time() * 1000)
+    train_run_id = a.train_run_id or f"train-eew_magnitude-{a.version}"
 
     idx = [r for r in csv.DictReader(open(os.path.join(ASSETS, "training_windows", "index.csv"))) if r["status"] == "ok"]
     events = {}
@@ -66,6 +72,7 @@ def main():
     excl = collections.Counter()
     excl_by_station = collections.Counter()
     best = {}
+    reasons = collections.defaultdict(set)  # olay → adaylarının dışlanma nedenleri (S6: büyüklük × neden tablosu)
     for r in sorted(rows, key=lambda r: r["event_ms"]):
         t0 = r["event_ms"]
         i = bisect.bisect_right(origins, t0) - 1
@@ -76,6 +83,7 @@ def main():
         ev = max(cand, key=lambda k: events[k]["origin"])  # en yakın önceki olay
         if r["status"] != "COMPLETE":
             excl[f"status_{r['status']}"] += 1
+            reasons[ev].add(f"status_{r['status']}")
             continue
         ok = True
         for seed, tm in zip(r["seeds"], r["trigger_ms"]):
@@ -85,6 +93,7 @@ def main():
                 excl_by_station[seed] += 1
         if not ok:
             excl["p_not_confirmed_1s"] += 1
+            reasons[ev].add("p_not_confirmed_1s")
             continue
         if ev in best:
             excl["later_candidate_same_event"] += 1
@@ -102,6 +111,14 @@ def main():
     covered = set(best)
     missed = collections.Counter(mag_bin(e["mag"]) for k, e in events.items() if k not in covered)
     total = collections.Counter(mag_bin(e["mag"]) for e in events.values())
+    # olay bazında: neden eğitim satırı yok (birden çok aday farklı nedenlerle düşebilir: hepsi yazılır, birleşik etiket)
+    by_mag_reason = collections.defaultdict(collections.Counter)
+    for k, e in events.items():
+        if k in covered:
+            by_mag_reason[mag_bin(e["mag"])]["training_row"] += 1
+        else:
+            why = "+".join(sorted(reasons[k])) or "no_preliminary_candidate"
+            by_mag_reason[mag_bin(e["mag"])][why] += 1
 
     X = {s: np.array([[1.0] + [r["features"][f] for f in FEATURES] for r in train_rows if r["split"] == s]) for s in ("train", "val_2018")}
     Y = {s: np.array([r["label"] for r in train_rows if r["split"] == s]) for s in ("train", "val_2018")}
@@ -116,17 +133,26 @@ def main():
         metrics[s] = {"n": int(len(Y[s])), "mae": float(np.mean(np.abs(err))), "bias": float(np.mean(err)),
                       "mae_m_ge_4": float(np.mean(np.abs(err[big]))) if big.any() else None,
                       "bias_m_ge_4": float(np.mean(err[big])) if big.any() else None, "n_m_ge_4": int(big.sum())}
-    path = ml_platform.save(model, {"training": {"run_id": a.run_id, "train": "2010-2017", "validate": "2018",
-                                                 "rows": len(train_rows)}})
+    if a.register_only:
+        path = os.path.join(HERE, "..", "models", "eew_magnitude", f"{a.version}.json")
+        saved = json.load(open(path))
+        for k, v in model["coefficients"].items():
+            assert abs(saved["coefficients"][k] - v) < 1e-9, f"yeniden eğitim kayıtlı modelden farklı: {k}"
+    else:
+        path = ml_platform.save(model, {"training": {"run_id": a.run_id, "train": "2010-2017", "validate": "2018",
+                                                     "rows": len(train_rows)}})
     out_root = os.path.join(HERE, "..", "export", "ml")
-    ml_platform.write_training_set("eew_magnitude", a.version, train_rows, out_root)
-    ml_platform.register(path, a.run_id, len(train_rows), metrics, out_root)
-
-    report = {"run_id": a.run_id, "model": f"eew_magnitude/{a.version}", "coefficients": model["coefficients"],
+    ml_platform.write_training_set("eew_magnitude", a.version, train_rows, out_root, train_run_id)
+    ml_platform.register(path, a.run_id, len(train_rows), metrics, out_root, run_id=train_run_id)
+    ml_platform.write_experiment_run(out_root, train_run_id, "eew_magnitude", a.version, "uc4-f1",
+                                     {"features_run_id": a.run_id, "labels": "training_windows/index.csv"},
+                                     t_start, int(time.time() * 1000), sys.argv[1:], "4", model_path=path)
+    report = {"run_id": a.run_id, "train_run_id": train_run_id, "model": f"eew_magnitude/{a.version}", "coefficients": model["coefficients"],
               "uc4_feature_rows": len(rows), "status": dict(status), "events": len(events),
               "training_rows": len(train_rows), "excluded": dict(excl),
               "p_mismatch_by_station": dict(excl_by_station.most_common()),
               "events_without_training_row_by_magnitude": {k: f"{missed[k]}/{total[k]}" for k in sorted(total)},
+              "events_by_magnitude_and_outcome": {k: dict(v.most_common()) for k, v in sorted(by_mag_reason.items())},
               "metrics": metrics}
     text = json.dumps(report, indent=1)
     if a.report:

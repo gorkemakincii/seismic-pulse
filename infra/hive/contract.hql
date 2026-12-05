@@ -122,12 +122,12 @@ STORED AS PARQUET LOCATION '/seismic/bounded/evaluation_avro/';
 
 -- training_sets / model_registry: Python eğitim işleri yazar (py/ml_platform.py), HDFS'e konur
 CREATE EXTERNAL TABLE IF NOT EXISTS training_sets (
-  entity_id STRING, event_ms BIGINT, features MAP<STRING,DOUBLE>, label DOUBLE, split STRING, source_run_id STRING)
+  run_id STRING, entity_id STRING, event_ms BIGINT, features MAP<STRING,DOUBLE>, label DOUBLE, split STRING, source_run_id STRING)
 PARTITIONED BY (model_name STRING, model_version STRING)
 STORED AS PARQUET LOCATION '/seismic/bounded/training_sets/';
 
 CREATE EXTERNAL TABLE IF NOT EXISTS model_registry (
-  model_name STRING, model_version STRING, type STRING, feature_version STRING, features STRING, coefficients STRING,
+  run_id STRING, model_name STRING, model_version STRING, type STRING, feature_version STRING, features STRING, coefficients STRING,
   model_sha256 STRING, training_run_id STRING, training_rows BIGINT, metrics STRING, code_commit STRING, created_at STRING)
 STORED AS PARQUET LOCATION '/seismic/bounded/model_registry/';
 

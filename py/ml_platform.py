@@ -33,14 +33,15 @@ def sha256(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 
-def write_training_set(model_name, version, rows, out_root):
+def write_training_set(model_name, version, rows, out_root, run_id):
     """training_sets (spec §4.5): model_name/model_version partition'lı Parquet; rows: entity_id, event_ms,
-    features (dict), label, split, source_run_id. HDFS'e scripts/publish_ml.sh koyar."""
+    features (dict), label, split, source_run_id. run_id = eğitim koşusu (spec §7: her satır run_id taşır).
+    HDFS'e scripts/publish_ml.sh koyar."""
     import pyarrow as pa
     import pyarrow.parquet as pq
     d = os.path.join(out_root, "training_sets", f"model_name={model_name}", f"model_version={version}")
     os.makedirs(d, exist_ok=True)
-    t = pa.table({"entity_id": [r["entity_id"] for r in rows], "event_ms": [int(r["event_ms"]) for r in rows],
+    t = pa.table({"run_id": [run_id] * len(rows), "entity_id": [r["entity_id"] for r in rows], "event_ms": [int(r["event_ms"]) for r in rows],
                   "features": pa.array([list(r["features"].items()) for r in rows], type=pa.map_(pa.string(), pa.float64())),
                   "label": [float(r["label"]) for r in rows], "split": [r["split"] for r in rows],
                   "source_run_id": [r["source_run_id"] for r in rows]})
@@ -49,18 +50,16 @@ def write_training_set(model_name, version, rows, out_root):
     return path
 
 
-def register(model_path, training_run_id, training_rows, metrics, out_root):
-    """model_registry (spec §4.5): sürüm başına bir satır (katsayılar, sha256, eğitim koşusu, metrikler, commit)."""
+def register(model_path, training_run_id, training_rows, metrics, out_root, run_id=None):
+    """model_registry (spec §4.5): sürüm başına bir satır (katsayılar, sha256, eğitim koşusu, metrikler, commit).
+    run_id = kaydı yazan eğitim koşusu (experiment_runs'taki satır); training_run_id = özelliklerin geldiği koşu."""
     import subprocess
     from datetime import datetime, timezone
     import pyarrow as pa
     import pyarrow.parquet as pq
     m = json.load(open(model_path))
-    try:
-        commit = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--short=12", "HEAD"], text=True).strip()
-    except Exception:
-        commit = "unknown"
-    row = {"model_name": m["model_name"], "model_version": m["model_version"], "type": m["type"],
+    commit = code_commit()
+    row = {"run_id": run_id or training_run_id, "model_name": m["model_name"], "model_version": m["model_version"], "type": m["type"],
            "feature_version": m["feature_version"], "features": json.dumps(m["features"]),
            "coefficients": json.dumps(m["coefficients"]), "model_sha256": sha256(model_path),
            "training_run_id": training_run_id, "training_rows": int(training_rows), "metrics": json.dumps(metrics),
@@ -69,6 +68,46 @@ def register(model_path, training_run_id, training_rows, metrics, out_root):
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, f"{m['model_name']}__{m['model_version']}.parquet")
     pq.write_table(pa.table({k: [v] for k, v in row.items()}), path)
+    return path
+
+
+def code_commit():
+    """git HEAD (12), eğitimi etkileyen dosyalarda değişiklik varsa -dirty (infra/run-job.sh ile aynı kural)."""
+    import subprocess
+    try:
+        c = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--short=12", "HEAD"], text=True).strip()
+        dirty = subprocess.check_output(["git", "-C", ROOT, "status", "--porcelain", "--", "py", "models", "features",
+                                         "rules"], text=True).strip()
+        return c + ("-dirty" if dirty else "")
+    except Exception:
+        return "unknown"
+
+
+def write_experiment_run(out_root, run_id, model_name, model_version, feature_version, source, start_ms, end_ms, args,
+                         ucs, model_path=None):
+    """Eğitim koşusunun experiment_runs satırı (spec §5.6: her koşu bir satır; §4.5: eğitim bir bounded job).
+    Şema Java'daki ExperimentRuns.SCHEMA ile aynı; run_kind = "train". HDFS'e scripts/publish_ml.sh koyar
+    (/seismic/bounded/experiment_runs/<run_id>.parquet). Aynı run_id ikinci kez yazılmaz."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    d = os.path.join(out_root, "experiment_runs")
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, f"{run_id}.parquet")
+    if os.path.exists(path):
+        raise SystemExit(f"run_id zaten kullanılmış: {path}")
+    ts = pa.timestamp("ms", tz="UTC")
+    models_sha = f"{model_name}/{model_version}={sha256(model_path)}" if model_path else ""
+    cols = {
+        "run_id": (run_id, pa.string()), "track": ("C", pa.string()), "run_kind": ("train", pa.string()),
+        "assets_version": ("course-assets-v1", pa.string()), "code_commit": (code_commit(), pa.string()),
+        "rule_version": ("", pa.string()), "feature_version": (feature_version, pa.string()),
+        "model_versions": (f"{model_name}={model_version}", pa.string()),
+        "source_offsets": (json.dumps(source, sort_keys=True), pa.string()),
+        "replay_speed": (None, pa.string()), "replay_offset_ms": (None, pa.int64()),
+        "reorder_lateness_ms": (0, pa.int64()), "start_time": (int(start_ms), ts), "end_time": (int(end_ms), ts),
+        "ucs": (ucs, pa.string()), "rules_sha256": ("", pa.string()), "models_sha256": (models_sha, pa.string()),
+        "args": (json.dumps(args), pa.string())}
+    pq.write_table(pa.table({k: pa.array([v], type=t) for k, (v, t) in cols.items()}), path)
     return path
 
 
