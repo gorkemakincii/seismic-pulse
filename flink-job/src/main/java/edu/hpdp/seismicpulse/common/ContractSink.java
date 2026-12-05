@@ -48,13 +48,17 @@ public final class ContractSink {
                              String partitions, String dtField) {
         String dir = cfg.tableDir(table);
         Bucket bucket = new Bucket(partitions, dtField);
+        // ML tabloları (predictions/labels/evaluation) her model için ayrı sink: uid model adını içerir (UC3 ve UC4
+        // aynı job'da; aksi hâlde "Hash collision on user-specified ID"). Diğer tabloların uid'si değişmez.
+        String uid = table + (partitions.startsWith("model_name=")
+                ? "-" + partitions.split("/")[0].substring("model_name=".length()) : "") + "-sink";
         if (cfg.live()) {
             records.sinkTo(sink(dir, AvroWriters.forGenericRecord(avro), bucket, ".avro"))
-                    .name(table + "-avro").uid(table + "-sink");
+                    .name(table + "-avro").uid(uid);
         } else {
             records.map(new ToParquet(pq.toString())).returns(new GenericRecordAvroTypeInfo(pq)).name(table + "-to-parquet")
                     .sinkTo(sink(dir, AvroParquetWriters.forGenericRecord(pq), bucket, ".parquet"))
-                    .name(table + "-parquet").uid(table + "-sink");
+                    .name(table + "-parquet").uid(uid);
         }
     }
 
