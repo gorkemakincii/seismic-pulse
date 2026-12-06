@@ -1,0 +1,42 @@
+{
+ "triggers_avro": {
+  "a": 11454,
+  "b": 11454,
+  "identical": true
+ },
+ "station_health_avro": {
+  "a": 7200,
+  "b": 7200,
+  "identical": true
+ },
+ "late_chunks_avro": {
+  "a": 0,
+  "b": 0,
+  "identical": true
+ },
+ "candidates_avro": {
+  "a": 3706,
+  "b": 3706,
+  "identical": true
+ },
+ "uc4_features_avro": {
+  "a": 1021,
+  "b": 1021,
+  "identical": true
+ },
+ "predictions_avro": {
+  "a": 1021,
+  "b": 1021,
+  "identical": true
+ },
+ "labels_avro": {
+  "a": 1557,
+  "b": 1557,
+  "identical": true
+ },
+ "evaluation_avro": {
+  "a": 1557,
+  "b": 1557,
+  "identical": true
+ }
+}

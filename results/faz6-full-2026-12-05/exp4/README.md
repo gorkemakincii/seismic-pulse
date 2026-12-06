@@ -98,3 +98,9 @@ Kurtarma süresinin çoğu hatanın fark edilmesi (konteyner yeniden doğduktan 
 15 s'lik yapay kesinti; restore'un kendisi ~1 s, restore'dan ilk çıktıya ~2,3 s. Bu sürede producer yazmaya devam etti
 (×10 hızda 28 s ≈ 4,7 dk olay zamanı); job restore'dan sonra bunu topic'ten okudu — kaynak offset'leri checkpoint'te.
 f6-exp4c'nin satır sayıları f6-exp4d'ninkilerle aynıdır (aynı girdi, deterministik kod); UC3 yalnız f6-exp4d'de var.
+
+## Tekrar: bölünmüş UC2 ve kursun scorer'ı (6 Ara)
+
+UC2 iki operatöre bölündükten sonra deney aynı script'le yeniden koşuldu (`f6-exp4e`, `results/exp4-f6-exp4e/`):
+aynı satır ve anahtar sayıları, kayıp 0 / fazlalık 0, kill → ilk çıktı 29,7 s, Kafka 58 tekrar; kursun scorer'ı
+öldürülüp kurtarılan live koşu ile referansın karar ölçütlerini aynı buldu (fark yalnız ufuktan sonraki kuyruk).

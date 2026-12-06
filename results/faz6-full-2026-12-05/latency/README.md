@@ -91,12 +91,14 @@ M ≥ 6 olayın alarmı, olay zamanı ekseninde (duvar saati − replay_offset_m
   yeni trigger'da yeniden değerlendirilmesi). M7.1'de en yakın istasyon 9,5 km (P ≈ 1,6 s), ilk trigger 1,04 s —
   katalog origin'i ve dalga hızı varsayımının belirsizliği içinde (bu saat için pick dosyası yok).
 
-## Sınır: katalog dalga formuyla adımlı değil (Doğrulama 3, M2)
+## Sınır: katalog dalga formuyla adımlı değil (Doğrulama 3, M2) — giderildi, 6 Ara
 
 UC2 ajandasını trigger ve katalog watermark'larının minimumunda işler (live ve bounded aynı sırada karar versin diye).
 Tüm koşular önceden yazılmış katalog topic'ini okur (`--speed max`, 2000 → 2020-01-15), bu yüzden katalog watermark'ı
 çok öndedir ve UC2 yalnız chunk heartbeat'leriyle ilerler. Spec §3.2'deki gibi katalog aynı `--wall-zero` ile adımlı
 oynatılsaydı (olay dakikası başına bir heartbeat), PRELIMINARY ve dolayısıyla her UC4 alarmı bir sonraki katalog
 heartbeat'ini bekleyecekti: en çok 60 s, ortalama ~30 s. Buradaki gecikme ve lead time değerleri önceden yazılmış katalog
-düzeni içindir. Düzeltme (yapılmadı): aday yaşam döngüsü (PRELIMINARY, CONFIRMED, DISCARDED) yalnız trigger
-watermark'ıyla, katalog eşleştirmesi minimumla ilerler (rapor §5.4, `docs/report_notes.md`).
+düzeni içindir. Düzeltme (6 Ara, yapıldı ve ölçüldü): UC2 ikiye bölündü — aday yaşam döngüsü yalnız trigger
+watermark'ıyla, katalog eşleştirmesi minimumla ilerler (`results/uc2-split-2026-12-06/`). Katalog adımlıyken aynı iki
+pencere (`results/latency-instep-2026-12-06/`): bölünmüş UC2 ile kararlar ve gecikmeler buradakilerle aynı; tek
+operatörlü eski kodla puanlama gecikmesi p95 25 s, en çok 44 s (ölçüldü).

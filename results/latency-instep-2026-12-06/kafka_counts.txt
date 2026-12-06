@@ -1,0 +1,6 @@
+seis.triggers {'f6-instep-m71-L1000': 3139, 'f6-instep-m64-L1000': 2214, 'f6-instep-m71-L1000-old': 3139}
+seis.candidates {'f6-instep-m71-L1000': 584, 'f6-instep-m64-L1000': 338, 'f6-instep-m71-L1000-old': 570}
+seis.predictions {'f6-instep-m71-L1000': 179, 'f6-instep-m64-L1000': 107, 'f6-instep-m71-L1000-old': 174}
+HDFS f6-instep-m64-L1000 {'triggers_avro': 2214, 'candidates_avro': 338, 'predictions_avro': 107}
+HDFS f6-instep-m71-L1000 {'triggers_avro': 3139, 'candidates_avro': 584, 'predictions_avro': 179}
+HDFS f6-instep-m71-L1000-old {'triggers_avro': 3139, 'candidates_avro': 570, 'predictions_avro': 174}

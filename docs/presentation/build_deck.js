@@ -105,7 +105,7 @@ s.addText("Deployment: Docker Compose on one laptop", { placeholder: "title" });
 const boxes = [
   ["Course producers", "waveform chunks (12 partitions, heartbeat per event-second) · catalog feed", 0.6, C.accent4],
   ["Kafka 4.1 (KRaft)", "seis.waveform.chunks · seis.catalog.feed · retention −1 = the replay log", 3.65, C.accent3],
-  ["Flink 2.2.1 job", "UC1 keyBy(partition) → UC2 → UC4; catalog → UC3; ML platform", 6.7, C.accent1],
+  ["Flink 2.2.1 job", "UC1 → UC2 assoc → UC4; catalog → UC2 match, UC3; ML platform", 6.7, C.accent1],
   ["HDFS 3.4 + Hive 4.0.1", "live: Avro + Kafka outputs · bounded: Parquet · experiment_runs", 9.75, C.accent2],
 ];
 boxes.forEach(([h, b, x, col], i) => {
@@ -178,7 +178,7 @@ s.addChart(pres.charts.BAR, [
 });
 stat(s, "uc4 e2e", 8.8, 1.6, 3.9, "1.16 s", "end-to-end latency p50 (p95 2.14 s), L = 1 s", C.accent1);
 stat(s, "uc4 origin", 8.8, 3.2, 3.9, "8.2 s", "origin → alert for the M7.1; L = 5 s adds ~4 s to every city", C.accent1);
-s.addText("Blind zone: Ridgecrest and Trona. M̂ saturates (M7.1 → 4.72): 3 s of P wave cannot size a large event. Measured with the catalog topic written ahead.", {
+s.addText("Blind zone: Ridgecrest and Trona. M̂ saturates (M7.1 → 4.72): 3 s of P wave cannot size a large event. Same with the catalog in step (split UC2).", {
   objectName: "uc4 note", isTextBox: true, x: 8.8, y: 4.9, w: 3.9, h: 1.8, fontSize: 14, color: C.text1, valign: "top", margin: 0,
 });
 s.addNotes("Run f6-lat-m71-L1000 (M7.1) and f6-lat-m64-L1000 (M6.4). Two --speed 1 windows, L = 1 s and 5 s. MAE 0.253 on 2018, 0.941 over the 14 live days; 29 hits, 78 misses, 155 false alarms against catalog M >= 4 within 100 km.");
@@ -220,7 +220,7 @@ s.addNotes("Runs exp2-j5-L1000 (late data), f6-exp4d (kill), f6-bounded14-p1/p2/
 // ---------------------------------------------------------------- 10 honest limits
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Experiments" });
 s.addText("What we would tell the next group", { placeholder: "title" });
-card(s, "limit 1", 0.6, 1.6, 3.9, 2.4, "Catalog not in step", "UC2 waits on the slower of trigger and catalog watermarks; with an in-step catalog alerts could wait up to 60 s. Not measured.", C.accent1);
+card(s, "limit 1", 0.6, 1.6, 3.9, 2.4, "Catalog in step: fixed, measured", "One UC2 operator waited for the catalog watermark: in step, alerts were delayed up to 44 s. Split UC2: same decisions and latency.", C.accent1);
 card(s, "limit 2", 4.7, 1.6, 3.9, 2.4, "Modest reference models", "UC1 recall 0.47, UC4 underestimates large events by 2–2.4 units, UC3 v1 collapses outside its range.", C.accent3);
 card(s, "limit 3", 8.8, 1.6, 3.9, 2.4, "Course chunker", "199 + 1-sample chunks: 59.3 M messages instead of ~24 M; we treat the pieces as contiguous.", C.accent4);
 card(s, "limit 4", 0.6, 4.3, 3.9, 2.4, "v2 is a parallel run", "Not a catch-up of a late v2; the v2 forecast is compared in Hive, not by the course scorer.", C.accent2);

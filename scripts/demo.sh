@@ -17,7 +17,7 @@ set -e -o pipefail
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 export MSYS_NO_PATHCONV=1
 RUN=${1:-demo-$(date +%Y%m%d-%H%M%S)}; START=${2:-2019-07-06T03:17:00Z}; MIN=${3:-6}; SPEED=${4:-4}
-PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
+PY="$ROOT/.venv/bin/python"; [[ -x "$PY" ]] || PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
 END=$("$PY" -c "import sys,datetime as d; t=d.datetime.fromisoformat(sys.argv[1].replace('Z','+00:00'))+d.timedelta(minutes=int(sys.argv[2])); print(t.strftime('%Y-%m-%dT%H:%M:%SZ'))" "$START" "$MIN")
 TOPIC=seis.demo.chunks
 K="docker exec seismic-kafka-1 /opt/kafka/bin"

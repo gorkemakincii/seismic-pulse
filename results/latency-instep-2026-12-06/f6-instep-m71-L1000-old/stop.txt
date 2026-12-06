@@ -1,0 +1,5 @@
+Suspending job "04ebbd5a2e9fffb2a88b232a654311a5" with a CANONICAL savepoint.
+Triggering stop-with-savepoint for job 04ebbd5a2e9fffb2a88b232a654311a5.
+Savepoint completed. Path: hdfs://namenode:8020/flink/savepoints/f6-instep-m71-L1000-old/savepoint-04ebbd-b8f4a39ed611
+stopped: f6-instep-m71-L1000-old (04ebbd5a2e9fffb2a88b232a654311a5) 2026-12-06T22:06:40Z
+experiment_runs f6-instep-m71-L1000-old: end_time = 2026-12-06T22:06:40+00:00 (start 2026-12-06T21:04:22.933000+00:00)

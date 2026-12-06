@@ -9,7 +9,7 @@
 set -e -o pipefail
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 export MSYS_NO_PATHCONV=1
-PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
+PY="$ROOT/.venv/bin/python"; [[ -x "$PY" ]] || PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
 DAY0=2019-07-06T00:00:00Z; DAY1=2019-07-07T00:00:00Z
 K="docker exec seismic-kafka-1 /opt/kafka/bin"
 case "$1" in

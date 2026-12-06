@@ -84,6 +84,9 @@ public final class Launcher {
         String offsets = SourceOffsets.json(starts, ends);
 
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
+        // Spec §5: bounded koşu da STREAMING modunda (sınırlı KafkaSource, aynı timer/watermark anlamı); BATCH değil.
+        // Varsayılan da STREAMING'dir; açıkça yazılır ki yapılandırma (execution.runtime-mode) değiştiremesin.
+        env.setRuntimeMode(org.apache.flink.api.common.RuntimeExecutionMode.STREAMING);
         // Bulk dosyalar her checkpoint'te kapanır; aralık hem dosya sayısını hem recovery süresini belirler.
         env.enableCheckpointing(cfg.checkpointMs);
         if (cfg.resume && env.getConfiguration().getOptional(

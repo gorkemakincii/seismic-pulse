@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 cd "$ROOT"
 OUT=${1:-"$ROOT/dist/seismic-pulse-trackC.zip"}
 mkdir -p "$(dirname "$OUT")"
-PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
+PY="$ROOT/.venv/bin/python"; [[ -x "$PY" ]] || PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
 COMMIT=$(git rev-parse --short=12 HEAD)
 git ls-files -z | "$PY" -c '
 import sys, zipfile, subprocess, os
@@ -17,7 +17,8 @@ out, commit = sys.argv[1], sys.argv[2]
 names = [n for n in sys.stdin.buffer.read().decode("utf-8").split("\0") if n]
 skip_prefix = ("course-assets-v1/", "export/", "export_runs/", "cache/", "dist/")
 skip_exact = {"Seismic_Pulse_Term_Project.pdf",
-              "docs/ROADMAP.md", "docs/STATUS.md"}  # iç planlama ve iş takibi belgeleri, teslimin parçası değil
+              "docs/ROADMAP.md", "docs/STATUS.md",
+              "docs/audit/report_audit_requirements.md"}  # iç planlama ve iş takibi belgeleri, teslimin parçası değil
 skip_suffix = ("triggers_kafka.txt",)
 kept = 0; size = 0
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:

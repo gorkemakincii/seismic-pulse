@@ -4,7 +4,7 @@ Producer ile aynı dosya adlandırması (S3 anahtarının basename'i) kullanıl�
 `waveform_producer.py --cache cache/waveforms` indirme yapmadan okur.
 Dev tier istasyonları önce iner. Yarım kalan dosyalar (.part) yeniden indirilir; biten atlanır.
 
-    python scripts/prefetch_waveforms.py [--assets DIR] [--cache DIR] [--dev-only]
+    python scripts/prefetch_waveforms.py [--assets DIR] [--cache DIR] [--dev-only] [--dates 2019-07-04,2019-07-06]
 """
 import argparse
 import csv
@@ -22,6 +22,7 @@ def main():
     ap.add_argument("--assets", default=os.path.join(ROOT, "course-assets-v1", "course-assets-v1", "data"))
     ap.add_argument("--cache", default=os.path.join(ROOT, "cache", "waveforms"))
     ap.add_argument("--dev-only", action="store_true")
+    ap.add_argument("--dates", help="yalnız bu günler (virgülle, YYYY-MM-DD), ör. iki --speed 1 penceresi için")
     a = ap.parse_args()
 
     with open(os.path.join(a.assets, "stations.csv"), newline="") as f:
@@ -31,6 +32,8 @@ def main():
     rows.sort(key=lambda r: (r["seed_id"] not in dev, r["date"], r["seed_id"]))
     if a.dev_only:
         rows = [r for r in rows if r["seed_id"] in dev]
+    if a.dates:
+        rows = [r for r in rows if r["date"] in set(a.dates.split(","))]
 
     os.makedirs(a.cache, exist_ok=True)
     done = skipped = failed = 0

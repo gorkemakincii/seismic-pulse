@@ -1,0 +1,3 @@
+candidates_avro: only in new-code run 14 rows, state_event_ms from 03:44:34 to 03:44:53 (window ends 03:45:00)
+  states: {'PENDING_VALIDATION': 4, 'PRELIMINARY': 5, 'CONFIRMED': 5}
+predictions_avro: only in new-code run 5 rows, event_ms from 03:44:27 to 03:44:51 (window ends 03:45:00)

@@ -5,7 +5,10 @@ Term project for High Performance Data Processing (spec: `Seismic_Pulse_Term_Pro
 - **Report:** `docs/report/report.md` (PDF: `docs/report/report.pdf`). Every number names its `run_id`.
 - **Honest limits and design notes:** `docs/report_notes.md`.
 - **Evidence:** `results/<phase>-<date>/README.md` (commands, scorer JSON, Hive outputs and screenshots).
-  Final full-tier runs and the five experiments: `results/faz6-full-2026-12-05/`.
+  Final full-tier runs and the five experiments: `results/faz6-full-2026-12-05/`; UC2 split, the latency windows with
+  the catalog in step and the experiment 4 repetition with the course scorer: `results/uc2-split-2026-12-06/`,
+  `results/latency-instep-2026-12-06/`, `results/exp4-f6-exp4e/`.
+- **Report checks:** `python -m pytest tests/report` (offline; paths, images, run_ids and numbers against the evidence).
 
 | Directory | Contents |
 |---|---|
