@@ -144,51 +144,7 @@ CREATE EXTERNAL TABLE IF NOT EXISTS uc4_features_bounded (
 PARTITIONED BY (rule_version STRING, dt STRING)
 STORED AS PARQUET LOCATION '/seismic/bounded/uc4_features_avro/';
 
--- ---------------------------------------------------------------- Parquet sözleşme tabloları
-CREATE EXTERNAL TABLE IF NOT EXISTS region_profiles_pq (
-  run_id STRING, region_cell STRING, slot_start TIMESTAMP,
-  n_1d INT, n_7d INT, n_30d INT, n_m3_30d INT, max_mag_7d DOUBLE,
-  hours_since_m3 DOUBLE, rate_ratio_7d DOUBLE, fault_km DOUBLE,
-  is_warmup BOOLEAN, feature_version STRING)  -- ek kolonlar
-PARTITIONED BY (rule_version STRING, dt STRING)
-STORED AS PARQUET LOCATION '/seismic/bounded/region_profiles_pq/';
-
--- live koşunun bölge profilleri (Avro; spec §7: Avro'da zamanlar epoch ms BIGINT)
-CREATE EXTERNAL TABLE IF NOT EXISTS region_profiles_live (
-  run_id STRING, region_cell STRING, slot_start BIGINT,
-  n_1d INT, n_7d INT, n_30d INT, n_m3_30d INT, max_mag_7d DOUBLE,
-  hours_since_m3 DOUBLE, rate_ratio_7d DOUBLE, fault_km DOUBLE,
-  is_warmup BOOLEAN, feature_version STRING)
-PARTITIONED BY (rule_version STRING, dt STRING)
-STORED AS AVRO LOCATION '/seismic/live/region_profiles_pq/';
-
--- ---------------------------------------------------------------- ortak ML platformu (spec §4.5)
--- Dosyalarda model_name/model_version kolonları da var; Hive'da partition kolonu olarak (dizin adından) okunur.
-CREATE EXTERNAL TABLE IF NOT EXISTS labels_avro (
-  run_id STRING, entity_id STRING, event_ms BIGINT, label INT, label_status STRING,
-  label_cutoff_ms BIGINT, decided_event_ms BIGINT)
-PARTITIONED BY (model_name STRING, dt STRING)
-STORED AS AVRO LOCATION '/seismic/live/labels_avro/';
-
-CREATE EXTERNAL TABLE IF NOT EXISTS labels_bounded (
-  run_id STRING, entity_id STRING, event_ms BIGINT, label INT, label_status STRING,
-  label_cutoff_ms BIGINT, decided_event_ms BIGINT, event_ts TIMESTAMP, decided_event_ts TIMESTAMP)
-PARTITIONED BY (model_name STRING, dt STRING)
-STORED AS PARQUET LOCATION '/seismic/bounded/labels_avro/';
-
-CREATE EXTERNAL TABLE IF NOT EXISTS evaluation_avro (
-  run_id STRING, entity_id STRING, event_ms BIGINT,
-  prediction DOUBLE, baseline DOUBLE, label INT, sq_err DOUBLE, sq_err_baseline DOUBLE, is_warmup BOOLEAN)
-PARTITIONED BY (model_name STRING, model_version STRING, dt STRING)
-STORED AS AVRO LOCATION '/seismic/live/evaluation_avro/';
-
-CREATE EXTERNAL TABLE IF NOT EXISTS evaluation_bounded (
-  run_id STRING, entity_id STRING, event_ms BIGINT,
-  prediction DOUBLE, baseline DOUBLE, label INT, sq_err DOUBLE, sq_err_baseline DOUBLE, is_warmup BOOLEAN,
-  event_ts TIMESTAMP)
-PARTITIONED BY (model_name STRING, model_version STRING, dt STRING)
-STORED AS PARQUET LOCATION '/seismic/bounded/evaluation_avro/';
-
+-- ---------------------------------------------------------------- deney kayıtları (spec §7)
 CREATE EXTERNAL TABLE IF NOT EXISTS experiment_runs (
   run_id STRING, track STRING, run_kind STRING, assets_version STRING, code_commit STRING,
   rule_version STRING, feature_version STRING, model_versions STRING, source_offsets STRING,

@@ -36,7 +36,7 @@ rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 w = [r for r in rows if r.get("producer") == "waveform" and "replay_offset_ms" in r
      and r.get("topic", "seis.waveform.chunks") == sys.argv[2]]
 if w:
-    print(f"run-job: replay satırı {w[-1].get('start')}..{w[-1].get('end')} speed={w[-1]['speed']} "
+    print(f"run-job: replay line {w[-1].get('start')}..{w[-1].get('end')} speed={w[-1]['speed']} "
           f"jitter={w[-1].get('jitter_s')} wall_zero={w[-1].get('wall_zero_ms')}", file=sys.stderr)
     print(w[-1]["speed"], w[-1]["replay_offset_ms"], int(float(w[-1].get("jitter_s") or 0) * 1000))
 else:

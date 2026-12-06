@@ -10,7 +10,7 @@ J=$(docker exec seismic-jobmanager-1 bash -c "curl -s localhost:8081/jobs/overvi
 [[ -n "$J" ]] || { echo "koşan live job yok: $RUN"; exit 1; }
 docker exec seismic-jobmanager-1 flink stop --savepointPath hdfs://namenode:8020/flink/savepoints/$RUN "$J" | grep -E "Savepoint completed|savepoint" || true
 END=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-echo "durduruldu: $RUN ($J) $END"
+echo "stopped: $RUN ($J) $END"
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY="$ROOT/.venv/bin/python"; [[ -x "$PY" ]] || PY=python3
 "$PY" "$ROOT/py/set_end_time.py" "$RUN" "$END"

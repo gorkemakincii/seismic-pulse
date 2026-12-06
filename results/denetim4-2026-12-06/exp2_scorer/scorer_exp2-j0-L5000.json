@@ -1,0 +1,37 @@
+{
+ "run_id": "exp2-j0-L5000",
+ "window": [
+  "2019-07-06T00:00:00Z",
+  "2019-07-07T00:00:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc1": {
+  "triggers": 42431,
+  "picks": 25175,
+  "matched": 10699,
+  "precision": 0.2521505503052014,
+  "recall": 0.4249851042701092,
+  "trigger_minus_pick_ms": {
+   "median": 170.0,
+   "p95": 1580.0
+  }
+ },
+ "station_health": {
+  "rows": 57629,
+  "duplicates": 0,
+  "chunks_too_late": 0,
+  "gap_seconds": 46988.0
+ },
+ "uc2": {
+  "candidates": 4611,
+  "discarded_share": 0.16569073953589242,
+  "matched_rate": 0.5614764751754614,
+  "false_candidates_per_day": 1687.0,
+  "catalog_recall_m2_5_within_100km": 0.7282958199356914,
+  "group_matches_agreeing_with_official": 0.9976851851851852,
+  "time_to_match_s": {
+   "median": 361.894,
+   "p95": 583.5132
+  }
+ }
+}

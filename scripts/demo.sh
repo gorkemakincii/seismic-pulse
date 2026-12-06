@@ -37,7 +37,7 @@ until grep -q "\"wall_zero_ms\": $WZ" "$ROOT/replay_log.jsonl" 2>/dev/null; do s
 "$ROOT/infra/run-job.sh" live "$RUN" --uc 1,2,4 --model-versions eew_magnitude=v1 --chunks-topic $TOPIC --start $START \
   2>&1 | tee "$OUT/submit.log" | grep -E "run-job|JobID"
 
-echo "== Kafka'dan canlı akış (Ctrl-C değil: producer bitince kendiliğinden durur)"
+echo "== live stream from Kafka (no Ctrl-C needed: stops by itself when the producer ends)"
 for t in seis.triggers seis.candidates seis.predictions; do
   $K/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic $t 2>/dev/null \
     | grep --line-buffered "\"$RUN\"" | "$PY" -u -c "
@@ -48,7 +48,7 @@ for line in sys.stdin:
     if '$t' == 'seis.triggers' and r.get('kind') == 'TRIGGER_ON':
         print(f\"  trigger   {f(r['trigger_event_ms'])}  {r['seed_id']:<15} peak {r['peak_ratio']:.1f}\", flush=True)
     elif '$t' == 'seis.candidates':
-        print(f\"  candidate {f(r['first_trigger_event_ms'])}  {r['candidate_id']}  {r['state']:<18} {len(r['stations'])} ist. {r.get('catalog_event_id') or ''}\", flush=True)
+        print(f\"  candidate {f(r['first_trigger_event_ms'])}  {r['candidate_id']}  {r['state']:<18} {len(r['stations'])} sta. {r.get('catalog_event_id') or ''}\", flush=True)
     elif '$t' == 'seis.predictions':
         print(f\"  UC4       {f(r['event_ms'])}  {r['entity_id']}  M̂ {r['prediction']:.2f}  {'ALARM' if r['alerted'] else ''}\", flush=True)
 " | tee -a "$OUT/stream.txt" &
@@ -58,7 +58,7 @@ sleep 20   # son chunk'lar sıralama tamponundan ve ajandadan çıksın
 pkill -f "kafka-console-consumer" 2>/dev/null || true
 docker exec seismic-kafka-1 pkill -f ConsoleConsumer 2>/dev/null || true
 
-echo "== durdur (savepoint) + Hive"
+echo "== stop (savepoint) + Hive"
 "$ROOT/scripts/stop-live.sh" "$RUN"
 # yalnız demo tabloları (bütün tabloların onarımı dakikalar sürer)
 "$ROOT/scripts/hive.sh" -e "MSCK REPAIR TABLE triggers_avro; MSCK REPAIR TABLE candidates_avro;
@@ -69,4 +69,4 @@ FROM triggers_avro WHERE run_id='$RUN' AND kind='TRIGGER_ON' ORDER BY t LIMIT 15
 SELECT candidate_id, state, size(stations) AS n_sta, catalog_event_id FROM candidates_avro WHERE run_id='$RUN' ORDER BY candidate_id, state;
 SELECT entity_id, round(prediction,2) AS m_hat, alerted, emitted_wall_ms - third_chunk_arrival_wall_ms AS e2e_ms
 FROM predictions_avro WHERE run_id='$RUN' AND model_name='eew_magnitude' ORDER BY m_hat DESC LIMIT 5;" 2>/dev/null | tee "$OUT/hive.txt"
-echo "== kayıt: $OUT"
+echo "== saved: $OUT"
