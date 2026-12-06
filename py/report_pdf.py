@@ -2,7 +2,8 @@
 
     python py/report_pdf.py docs/report/report.md docs/report/report.pdf
 
-Gerekenler: `markdown` paketi (.venv) ve Microsoft Edge ya da Google Chrome (Windows'ta standart yollar).
+Gerekenler: `markdown` paketi (.venv) ve Microsoft Edge ya da Google Chrome/Chromium (Windows'ta standart yollar; Linux'ta
+$CHROME, PATH'teki chromium/google-chrome ya da Playwright'ın Chromium'u).
 """
 import os
 import pathlib
@@ -30,16 +31,26 @@ BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe"]
 
 
+def browser():
+    import glob
+    import shutil
+    cands = [os.environ.get("CHROME")] + BROWSERS
+    cands += [shutil.which(n) for n in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable")]
+    cands += sorted(glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome"))
+    return next((b for b in cands if b and os.path.exists(b)), None)
+
+
 def main(src, out):
     src, out = pathlib.Path(src).resolve(), pathlib.Path(out).resolve()
     body = markdown.markdown(src.read_text(encoding="utf-8"), extensions=["tables", "fenced_code", "sane_lists"])
     html = src.with_suffix(".html")  # görseller md ile aynı dizine göre çözülür
     html.write_text(f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{src.stem}</title>"
                     f"<style>{CSS}</style></head><body>{body}</body></html>", encoding="utf-8")
-    exe = next((b for b in BROWSERS if os.path.exists(b)), None)
+    exe = browser()
     if not exe:
         sys.exit("Edge/Chrome bulunamadı; HTML: " + str(html))
-    subprocess.run([exe, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+    extra = ["--no-sandbox"] if os.name != "nt" else []  # konteynerde root olarak
+    subprocess.run([exe, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", *extra,
                     f"--print-to-pdf={out}", html.as_uri()], check=True, capture_output=True, timeout=180)
     html.unlink()
     print(f"{out} ({out.stat().st_size / 1e6:.1f} MB)")
