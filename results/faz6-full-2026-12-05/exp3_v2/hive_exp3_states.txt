@@ -1,0 +1,14 @@
++---------------+----------------+---------------------+--------+
+| rule_version  |     run_id     |        state        |   n    |
++---------------+----------------+---------------------+--------+
+| v1            | f6-live14b-v1  | DISCARDED           | 10592  |
+| v1            | f6-live14b-v1  | MATCHED             | 13461  |
+| v1            | f6-live14b-v1  | PENDING_VALIDATION  | 2039   |
+| v1            | f6-live14b-v1  | REVISED             | 1422   |
+| v1            | f6-live14b-v1  | UNMATCHED           | 23061  |
+| v2            | f6-live14b-v2  | DISCARDED           | 11604  |
+| v2            | f6-live14b-v2  | MATCHED             | 14249  |
+| v2            | f6-live14b-v2  | PENDING_VALIDATION  | 2531   |
+| v2            | f6-live14b-v2  | REVISED             | 1427   |
+| v2            | f6-live14b-v2  | UNMATCHED           | 28244  |
++---------------+----------------+---------------------+--------+

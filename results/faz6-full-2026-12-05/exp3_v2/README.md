@@ -50,12 +50,14 @@ dosyası v1 şemasıyla okunur).
 | trigger satırı / TRIGGER_ON | 841 176 / 420 616 | 957 299 / 478 679 (+%13,8) |
 | aday: MATCHED | 13 461 | 14 249 |
 | aday: UNMATCHED | 23 061 | 28 244 |
-| aday: DISCARDED | 10 586 | 11 598 |
+| aday: DISCARDED | 10 592 | 11 604 |
 | aday: REVISED | 1 422 | 1 427 |
-| aday: PENDING_VALIDATION (live sonu, henüz karar yok) | 2 038 | 2 529 |
+| aday: PENDING_VALIDATION (live sonu, henüz karar yok) | 2 039 | 2 531 |
 | UC4 tahmini (her PRELIMINARY) | 50 561 | 58 040 |
 
 Düşük eşik daha çok eşleşme (+788) ama orantısız daha çok eşleşmeyen aday (+5 183) getiriyor.
+(Aday son durumları eşitlik bozuculu sorguyla, `hive_exp3_states.txt`; `hive_exp3.txt`'teki ilk sorgu aynı ms'deki iki
+durumda rastgele seçiyordu ve birkaç adayı CONFIRMED/PRELIMINARY gösteriyordu — infra/hive/exp3_v2.hql düzeltildi.)
 <!-- scorer: UC1 P/R ve UC2 metrikleri, v1 ↔ v2 (scorer_v1.json, scorer_v2.json) -->
 
 **Model v2, aynı slotlar (2019-07-04 → 2019-12-31, warm-up dışı, olgun etiket; n = 101 360):**
