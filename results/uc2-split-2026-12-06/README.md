@@ -29,6 +29,10 @@ etiketleri verir; PRELIMINARY, DISCARDED, MATCHED, UNMATCHED, REVISED ve etiket 
 | labels_avro | 1 557 | 1 557 | 0 / 0 |
 | evaluation_avro | 1 557 | 1 557 | 0 / 0 |
 
+Tekrar (`eq-old-2` / `eq-new-2`, aynı komutlar, `compare_eq-old-2_eq-new-2.json`): yine 8 tablonun hepsi aynı. Bu iki
+koşunun experiment_runs satırları tam olarak `../provenance-2026-12-06/experiment_runs_extra.txt`'te (eq-*-1'in tam
+satırları Docker yeniden başlatılınca HDFS'le birlikte gitti; yalnız `experiment_runs.txt`'teki kolonlar kayıtlı).
+
 Yani Faz 6'nın önceden yazılmış katalogla koşulmuş bütün sonuçları bu kodla da aynıdır; yalnız katalog adımlıyken
 alarmın zamanı değişir (bkz. `results/latency-instep-2026-12-06/`).
 

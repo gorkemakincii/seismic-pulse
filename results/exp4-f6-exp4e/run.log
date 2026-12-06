@@ -1,0 +1,4 @@
+stopped: f6-exp4e (69020c176bb868b0436a00ac303995c2) 2026-12-06T22:19:32Z
+experiment_runs f6-exp4e: end_time = 2026-12-06T22:19:32+00:00 (start 2026-12-06T22:07:50.934000+00:00)
+run-job: replay line 2019-07-06T02:45:00Z..2019-07-06T04:15:00Z speed=10 jitter=0.0 wall_zero=1796594956000
+bounded job 2bf52264630f5a47485c5cb42efeb55a bitti; experiment_runs: hdfs://namenode:8020/seismic/bounded/experiment_runs/f6-exp4e-ref.parquet
