@@ -17,8 +17,8 @@
 | 4 — UC3 bölge profilleri + tahmin | 16–18 Ara | ✅ Bitti; mevcut kodla tekrar koşulmalı (S4) | `results/faz4-dev-2026-12-04/` |
 | İnceleme 2 (Faz 0–4, ayrı ajan) | — | ✅ Kritik bulgu yok; düzeltmeler `206696f` | §3 "İnceleme 2" |
 | 5 — UC4 erken büyüklük + ML platformu | 19–21 Ara | ✅ Kod + Dev tier; eksikler S1–S6 | `results/faz5-dev-2026-12-04/` |
-| 6 — Tam veri + 5 deney | 22–26 Ara | ⏳ Sıradaki | — |
-| 7 — Rapor, paket, demo | 27–29 Ara | ☐ | — |
+| 6 — Tam veri + 5 deney | 22–26 Ara | ✅ Bitti (5–6 Ara); Doğrulama 2 bekliyor | `results/faz6-full-2026-12-05/README.md` |
+| 7 — Rapor, paket, demo | 27–29 Ara | ⏳ Rapor parçaları yazıldı (`docs/report/part_*.md`), `scripts/package.sh`, `scripts/demo.sh` | — |
 
 ## 2. Neler var (kod)
 
@@ -126,13 +126,13 @@
 - [x] Spike (4 madde) — `results/spike-dev-2026-12-04/`
 - [x] Provenance: experiment_runs (rules_sha256, models_sha256, code_commit + dirty, replay bilgisi), run_id benzersiz
 - [x] Reconciliation aracı tüm tablolar için (Dev tier'de UC1–UC4 IDENTICAL)
-- [ ] Deney 1 — reconciliation: 14 gün live → bounded, tam tier, her fark sınıflandırılmış
-- [ ] Deney 3 — v2: `rules/v2.yaml` (on 3.5) + bir modelin v2'si (yeni, default'lu alan); yeni consumer group; Hive'da v1/v2; Avro schema evolution; switch/rollback
+- [x] Deney 1 — reconciliation: 14 gün live → bounded, tam tier, her fark sınıflandırılmış (`exp1/`: ufka kadar 0 fark)
+- [x] Deney 3 — v2 (`exp3_v2/`): `rules/v2.yaml` (on 3.5) + bir modelin v2'si (yeni, default'lu alan); yeni consumer group; Hive'da v1/v2; Avro schema evolution; switch/rollback
 
 ### Robustness (20 puan) — Faz 6
-- [ ] Deney 2 — geç veri: 1 gün × jitter 0/5 × L 1/5 s (Dev tier ön sonuçları `results/review-fixes-2026-12-04/`)
-- [ ] Deney 4 — fault tolerance: M7.1 saatinde kill → `SAVEPOINT=… infra/run-job.sh … --resume`; Hive ile kayıp/tekrar yok; garanti adı; recovery süresi
-- [ ] Deney 5 — performans: 14 gün `--speed max`, parallelism 1/2/4; iki `--speed 1` penceresinde latency; Avro vs Parquet bayt + sorgu süresi
+- [x] Deney 2 — geç veri (`exp2/`): 1 gün × jitter 0/5 × L 1/5 s (Dev tier ön sonuçları `results/review-fixes-2026-12-04/`)
+- [x] Deney 4 — fault tolerance (`exp4/`, TaskManager SIGKILL → otomatik checkpoint restore): Hive ile kayıp/tekrar yok; garanti adı; recovery süresi
+- [x] Deney 5 — performans (`exp5/`, `latency/`): 14 gün `--speed max`, parallelism 1/2/4; iki `--speed 1` penceresinde latency; Avro vs Parquet bayt + sorgu süresi
 
 ### Rapor + demo (10 puan) — Faz 7
 - [ ] Rapor: isim/numara, track gerekçesi, spike, deployment diyagramı, nasıl çalıştırılır, her kabul kontrolü ve deney için bölüm (run_id + scorer JSON + Hive ekran görüntüsü), zor veri problemleri, diğer track'ler, dürüst sınırlar, SCEDC/SCSN DOI
@@ -187,10 +187,8 @@ scripts/hive.sh -f infra/hive/repair.hql && scripts/score.sh <run_id> --uc 1,2,4
 python py/reconcile.py export/seismic --live <live> --bounded <bounded> --tables <reconcile.py UC4 listesi>
 ```
 
-**Sıradaki iş (Faz 6):**
-1. Tam tier (40 istasyon) miniSEED: önce iki `--speed 1` penceresi (07-04 17:00–18:00, 07-06 02:45–03:45; küçük indirme),
-   sonra 14 gün (kalıcı makinede).
-2. Live katalog için `seis.catalog.feed` (canlı adımlı) + `seis.catalog.history` (§4).
-3. `--speed 1` pencereleri → UC4 gecikme p50/p95, lead time + kör bölge, gecikme bütçesi (L = 1 / 5 s).
-4. Deneyler: 1 reconciliation (14 gün), 2 geç veri, 3 v2 (rules on 3.5 + UC3 v2 log özellikler), 4 fault tolerance, 5 performans.
-5. UC3 v1'i training_sets / model_registry'ye kaydet.
+**Sıradaki iş (Faz 7, 6 Ara):**
+1. Doğrulama 2 (ayrı ajan, Faz 6 ↔ spec §5) ve bulguları.
+2. Rapor: `docs/report/part_uc.md` (§5, §7) + `part_experiments.md` (§6) → `report.md`; PDF; tam tier scorer sayıları.
+3. Demo provası (`scripts/demo.sh`, çıktı `results/demo-*`), teslim zip'i (`scripts/package.sh`).
+4. Doğrulama 3 (rapor + paket ↔ spec §8).
