@@ -160,7 +160,7 @@ s.addTable([
 s.addText("v1 collapses to ~0 when n_7d passes 5 000 (raw rate_ratio_7d ≈ 2 700); v2 uses log features. v2's design saw 2019 — not a blind test.", {
   objectName: "uc3 note", isTextBox: true, x: 8.4, y: 4.4, w: 4.3, h: 1.7, fontSize: 14, color: C.text1, valign: "top", margin: 0,
 });
-s.addNotes("Brier and skill from the course scorer; mature labels only, PENDING_LABEL never counted as 0. n_30d of three cells matches an independent Hive query.");
+s.addNotes("v1 skills from the course scorer (v2 0.411 from Hive on the same slots, f6-live14b-v2); mature labels only, PENDING_LABEL never counted as 0. n_30d of three cells matches an independent Hive query.");
 
 // ---------------------------------------------------------------- 7 UC4 latency + lead time
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });

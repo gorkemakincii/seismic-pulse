@@ -98,8 +98,9 @@ compose file). Flink: `parallelism.default 2`, hashmap state backend, checkpoint
 
 - **Layout.** `/seismic/<live|bounded>/<contract table>/<partition columns>/dt=YYYY-MM-DD/`, partitions as in the
   contract (`rule_version` for UC1–UC3, `model_name` and `model_version` for predictions; `station_health` by `dt`);
-  every row carries `run_id`. The DDL is `infra/hive/contract.hql` (the course's contract tables unchanged, plus our
-  extra tables); new partitions are registered with `MSCK REPAIR TABLE` (`infra/hive/repair.hql`).
+  every row carries `run_id`. The DDL is `infra/hive/contract.hql`: the course's contract tables with a few added
+  columns (`candidates.state_event_ms`; `region_profiles.is_warmup`, `feature_version`; `experiment_runs.ucs`,
+  `rules_sha256`, `models_sha256`, `args`), plus our extra tables; new partitions are registered with `MSCK REPAIR TABLE` (`infra/hive/repair.hql`).
 - **Live = Avro, bounded = Parquet, two Hive tables per contract table.** The course DDL points each contract table
   (`triggers_avro`, `candidates_avro`, …) at the live Avro directory, so those names keep their contract meaning. The
   bounded run's Parquet files of the same table sit in `/seismic/bounded/<contract table>/` (the scorer finds them there)
@@ -380,7 +381,7 @@ training events, 427 training rows):
 | 3.5–4.0 | 6 / 40 | 2 | 1 | 2 | 1 |
 | ≥ 4.0 | 2 / 13 | 1 | 0 | 0 | 1 |
 
-P-pick mismatches by station (32 stations, 123 in total), largest: LMR2 14, WOR 12, ISA 11, SLA 10, TEH 9, SPG2 8,
+P-pick mismatches by station (152 station-event mismatches at 32 stations; 123 events excluded for this reason), largest: LMR2 14, WOR 12, ISA 11, SLA 10, TEH 9, SPG2 8,
 CCC 8. In live runs a PRELIMINARY candidate whose third P window is not complete within 60 s ends INCOMPLETE and one with
 Pd ≤ 0 or undefined τc ends INVALID; neither produces a prediction (full tier: 50 561 predictions for 50 575
 PRELIMINARY candidates).
@@ -464,7 +465,7 @@ coefficients) and one scoring function, implemented twice with a shared test vec
 Shared tables with a `model_name` column: `training_sets`, `model_registry` (written by the Python training jobs, which
 also write their own `experiment_runs` row with `run_kind = train`), `predictions_avro`, `labels_avro`,
 `evaluation_avro`; one delayed-label join in Flink evaluates a prediction when its label arrives (UC3 at t + 14 d, UC4 when
-UC2 matches the candidate, re-labelled with a new `label_version` on a revision). The registry holds three models,
+UC2 matches the candidate, re-labelled with a new `label_version` on a revision). The registry holds three model versions (two models),
 each with its training run, feature run, row count, commit and SHA-256 (`img/ml_registry.png`, read from the Parquet
 files `scripts/publish_ml.sh` publishes to `/seismic/bounded/model_registry/`; the Hive query of the registry,
 `results/fixes-2026-12-05/hive_ml_registry.txt`, was taken before v2 existed and shows the two v1 rows; the v2 training
@@ -822,6 +823,8 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
   UC3). In experiment 4 the job was RUNNING again 1.1 s after Flink began the restart, but checkpoint sizes were not recorded.
 - **Small output files.** Live sinks roll a file per checkpoint and partition (786 Avro files for 14 days of
   station_health); no compaction step (§3.1, §6.5).
+- **Experiment 4 was not scored by the course scorer.** Its check is key-level in Hive (§6.4): rows equal up to the
+  horizon imply equal scores over that range, but no scorer JSON was produced (exporting it needs the cluster).
 - **Runtime mode by default.** Bounded runs use a bounded `KafkaSource` in Flink's default STREAMING runtime mode; the
   launcher does not set the mode explicitly.
 - **Latency** is measured from the source deserializer (time in Kafka and the fetcher queue is not included), only in
