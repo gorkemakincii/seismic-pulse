@@ -17,7 +17,7 @@ RUN=${1:?run_id}; KILL_ISO=${2:-2019-07-06T03:25:00Z}; DOWN=${3:-15}
 # UC1–UC4 (spec: trigger, aday, alarm ve forecast kaybolmamalı); UC=1,2,4 ile UC3'süz koşulabilir
 UC=${UC:-1,2,3,4}; MV=forecast_m3_7d=v1,eew_magnitude=v1
 TOPIC=seis.exp4.$RUN.chunks; START=2019-07-06T02:45:00Z; END=2019-07-06T04:15:00Z; SPEED=10
-PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
+PY="$ROOT/.venv/bin/python"; [[ -x "$PY" ]] || PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
 OUT="$ROOT/results/exp4-$RUN"; mkdir -p "$OUT"
 K="docker exec seismic-kafka-1 /opt/kafka/bin"
 vmnow() { docker exec seismic-jobmanager-1 date +%s%3N; }

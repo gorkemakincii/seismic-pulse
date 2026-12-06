@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 cd "$ROOT"
 OUT=${1:-"$ROOT/dist/seismic-pulse-trackC.zip"}
 mkdir -p "$(dirname "$OUT")"
-PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
+PY="$ROOT/.venv/bin/python"; [[ -x "$PY" ]] || PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
 COMMIT=$(git rev-parse --short=12 HEAD)
 git ls-files -z | "$PY" -c '
 import sys, zipfile, subprocess, os
