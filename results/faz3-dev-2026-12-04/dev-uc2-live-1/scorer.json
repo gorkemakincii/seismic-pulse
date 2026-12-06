@@ -1,0 +1,37 @@
+{
+ "run_id": "dev-uc2-live-1",
+ "window": [
+  "2019-07-06T00:00:00Z",
+  "2019-07-07T00:00:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc1": {
+  "triggers": 5727,
+  "picks": 5972,
+  "matched": 2295,
+  "precision": 0.4007333682556312,
+  "recall": 0.38429336905559275,
+  "trigger_minus_pick_ms": {
+   "median": 100.0,
+   "p95": 1639.2999999999997
+  }
+ },
+ "station_health": {
+  "rows": 7190,
+  "duplicates": 0,
+  "chunks_too_late": 0,
+  "gap_seconds": 0.0
+ },
+ "uc2": {
+  "candidates": 0,
+  "discarded_share": null,
+  "matched_rate": null,
+  "false_candidates_per_day": 0.0,
+  "catalog_recall_m2_5_within_100km": 0.0,
+  "group_matches_agreeing_with_official": null,
+  "time_to_match_s": {
+   "median": null,
+   "p95": null
+  }
+ }
+}

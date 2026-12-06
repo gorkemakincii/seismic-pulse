@@ -1,0 +1,4 @@
+station_health_avro run=f6-live14b-v1 files=786 bytes=35737950 rows=799651
+station_health_bounded run=f6-bounded14-p2 files=97 bytes=4983899 rows=799731
+triggers_avro run=f6-live14b-v1 files=764 bytes=63237442 rows=841176
+triggers_bounded run=f6-bounded14-p2 files=96 bytes=43357620 rows=841176

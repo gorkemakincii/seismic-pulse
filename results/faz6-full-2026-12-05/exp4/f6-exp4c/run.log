@@ -1,0 +1,12 @@
+Created topic seis.exp4.f6-exp4c.chunks.
+run-job: replay satırı 2019-07-06T02:45:00Z..2019-07-06T04:15:00Z speed=10 jitter=0.0 wall_zero=1796522278000
+Job has been submitted with JobID 4a5d41469b436202013c5e676de51fea
+kill (VM saati): 1796522518386 ms, olay zamanı ≈ 2019-07-06T03:25:00Z; host−VM saat farkı: -222 ms
+taskmanager yeniden başladı (VM saati): 1796522534921 ms
+producer bitti
+REST durum zamanları: {'RUNNING': 1796522544825, 'CREATED': 1796522198033, 'RESTARTING': 1796522543739, 'INITIALIZING': 1796522197874}
+kafka seis.triggers: kill öncesi 1604 anahtar, sonrası 3559 kayıt, 49 tekrar (AT_LEAST_ONCE)
+kurtarma: kill → ilk çıktı 28099 ms, kill → ilk yeni anahtar 28110 ms
+sonraki: scripts/stop-live.sh f6-exp4c; infra/run-job.sh bounded f6-exp4c-ref --uc 1,2,4 --model-versions eew_magnitude=v1 \
+  --chunks-topic seis.exp4.f6-exp4c.chunks --start 2019-07-06T02:45:00Z --end 2019-07-06T04:15:00Z; scripts/hive.sh -f infra/hive/repair.hql; scripts/hive.sh \
+  --hivevar run=f6-exp4c --hivevar ref=f6-exp4c-ref --hivevar hz=$HZ -f infra/hive/exp4_faults.hql

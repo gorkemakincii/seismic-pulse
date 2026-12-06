@@ -1,0 +1,39 @@
+2026-12-05 11:53:36 producer bekleniyor
+2026-12-05 12:41:42 producer bitti: {"producer": "waveform", "done": true, "chunks": 44786249, "messages": 59301449, "topic": "seis.waveform.chunks"}
+2026-12-05 12:42:18 lag 0; 120 s daha (son heartbeat'ler, UC2 ajandası, checkpoint)
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+Suspending job "d1b16aefedc79a6e4e1611880ec665e9" with a CANONICAL savepoint.
+Triggering stop-with-savepoint for job d1b16aefedc79a6e4e1611880ec665e9.
+Savepoint completed. Path: hdfs://namenode:8020/flink/savepoints/f6-live14b-v1/savepoint-d1b16a-701e0143870d
+durduruldu: f6-live14b-v1 (d1b16aefedc79a6e4e1611880ec665e9) 2026-12-05T09:44:21Z
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+Suspending job "8e97bc8d9268169584e3f2152e1e3c97" with a CANONICAL savepoint.
+Triggering stop-with-savepoint for job 8e97bc8d9268169584e3f2152e1e3c97.
+Savepoint completed. Path: hdfs://namenode:8020/flink/savepoints/f6-live14b-v2/savepoint-8e97bc-e3a3503de04d
+durduruldu: f6-live14b-v2 (8e97bc8d9268169584e3f2152e1e3c97) 2026-12-05T09:44:24Z
+2026-12-05 12:44:24 bounded f6-bounded14-p2 başlıyor
+2026-12-05 12:48:06 bounded f6-bounded14-p2 bitti: çıkış 0 süre 221 s; sonuç: {parallelism=2, result.uc2_late_items=0}
+2026-12-05 12:48:06 bounded f6-bounded14-p4 başlıyor
+2026-12-05 12:51:21 bounded f6-bounded14-p4 bitti: çıkış 0 süre 195 s; sonuç: {parallelism=4, result.uc2_late_items=0}
+2026-12-05 12:51:21 bounded f6-bounded14-p1 başlıyor
+2026-12-05 12:56:46 bounded f6-bounded14-p1 bitti: çıkış 0 süre 325 s; sonuç: {parallelism=1, result.uc2_late_items=0}
+2026-12-05 12:56:46 deney 2
+Job has been submitted with JobID 6935fe5eadabcb7baa027a94f1f8fcb2
+sonuç: {parallelism=2, result.uc2_late_items=0}
+Job has been submitted with JobID 1216d8f9a61191184400caebf2ecbbad
+sonuç: {parallelism=2, result.uc2_late_items=0}
+Job has been submitted with JobID 3af2dc625b05d92639081925e9f8f78a
+sonuç: {parallelism=2, result.uc2_late_items=0}
+Job has been submitted with JobID 539ee09eba80886d3840eb55037f2670
+sonuç: {parallelism=2, result.uc2_late_items=0}
+Job has been submitted with JobID c4401a005298ba52629476326c065c77
+sonuç: {parallelism=2, result.uc2_late_items=0}
+2026-12-05 12:59:33 zincir bitti

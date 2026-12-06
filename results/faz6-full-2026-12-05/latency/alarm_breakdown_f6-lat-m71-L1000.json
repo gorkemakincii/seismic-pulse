@@ -1,0 +1,23 @@
+{
+ "run_id": "f6-lat-m71-L1000",
+ "window": [
+  "2019-07-06T02:45:00Z",
+  "2019-07-06T03:45:00Z"
+ ],
+ "v1": {
+  "hits": 14,
+  "false_alarms": 47,
+  "breakdown": {
+   "matched_event_below_m4": 23,
+   "unmatched_candidate": 24,
+   "unmatched_candidate_state_DISCARDED": 16,
+   "unmatched_candidate_state_PENDING_VALIDATION": 8
+  },
+  "magnitude_range": {
+   "matched_event_below_m4": [
+    3.18,
+    3.98
+   ]
+  }
+ }
+}

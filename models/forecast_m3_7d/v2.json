@@ -1,0 +1,48 @@
+{
+ "model_name": "forecast_m3_7d",
+ "model_version": "v2",
+ "type": "logistic",
+ "feature_version": "f1",
+ "features": [
+  "n_1d",
+  "n_7d",
+  "n_30d",
+  "n_m3_30d",
+  "max_mag_7d",
+  "hours_since_m3",
+  "rate_ratio_7d",
+  "fault_km"
+ ],
+ "coefficients": {
+  "intercept": -4.064259960845179,
+  "n_1d": 0.21886865461761085,
+  "n_7d": -0.11220742575157737,
+  "n_30d": 0.7705626553012044,
+  "n_m3_30d": -0.03408811759084837,
+  "max_mag_7d": 0.48997616031355956,
+  "hours_since_m3": -0.15666825390745012,
+  "rate_ratio_7d": -0.40314440475162056,
+  "fault_km": -0.018805378205728824
+ },
+ "transforms": {
+  "n_1d": "log1p",
+  "n_7d": "log1p",
+  "n_30d": "log1p",
+  "n_m3_30d": "log1p",
+  "hours_since_m3": "log1p",
+  "rate_ratio_7d": "log1p",
+  "fault_km": "log1p"
+ },
+ "output_fields": [
+  "lift"
+ ],
+ "training": {
+  "run_id": "uc3-features-2",
+  "train": "2000-2017",
+  "validate": "2018",
+  "test": "2019",
+  "C": 1.0,
+  "purge_days": 7,
+  "trained_at": "2026-12-05T01:23:29+00:00"
+ }
+}

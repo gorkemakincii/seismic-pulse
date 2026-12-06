@@ -1,0 +1,35 @@
+{
+ "model_name": "forecast_m3_7d",
+ "model_version": "v1",
+ "type": "logistic",
+ "feature_version": "f1",
+ "features": [
+  "n_1d",
+  "n_7d",
+  "n_30d",
+  "n_m3_30d",
+  "max_mag_7d",
+  "hours_since_m3",
+  "rate_ratio_7d",
+  "fault_km"
+ ],
+ "coefficients": {
+  "intercept": -3.7928378596989036,
+  "n_1d": 0.06154283220006589,
+  "n_7d": 0.003585638872121769,
+  "n_30d": 0.0027445136999189206,
+  "n_m3_30d": 0.04759884779223984,
+  "max_mag_7d": 0.6296300307895989,
+  "hours_since_m3": -0.00019675869637691737,
+  "rate_ratio_7d": -0.03590247523381604,
+  "fault_km": 8.941443293980836e-05
+ },
+ "training": {
+  "run_id": "uc3-features-1",
+  "train": "2000-2017",
+  "validate": "2018",
+  "test": "2019",
+  "C": 1.0,
+  "trained_at": "2026-12-04T20:15:46+00:00"
+ }
+}

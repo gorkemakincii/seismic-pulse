@@ -1,0 +1,4 @@
+{"producer": "waveform", "replay_offset_ms": 234020771095, "align_at": "2019-07-06T03:00:00.000Z", "wall_zero_ms": 1796402771095, "speed": "60", "jitter_s": 0.0, "seed": 0, "stations": ["CI.CLC..HHZ", "CI.JRC2..HHZ", "CI.SLA..HHZ", "CI.SRT..HHZ", "CI.TOW2..HHZ"], "start": "2019-07-06T03:00:00Z", "end": "2019-07-06T03:20:00Z"}
+{"producer": "waveform", "done": true, "chunks": 6000, "messages": 20400}
+{"producer": "waveform", "replay_offset_ms": 234020920460, "align_at": "2019-07-06T03:00:00.000Z", "wall_zero_ms": 1796402920460, "speed": "60", "jitter_s": 5.0, "seed": 0, "stations": ["CI.CLC..HHZ", "CI.JRC2..HHZ", "CI.SLA..HHZ", "CI.SRT..HHZ", "CI.TOW2..HHZ"], "start": "2019-07-06T03:00:00Z", "end": "2019-07-06T03:20:00Z"}
+{"producer": "waveform", "done": true, "chunks": 6000, "messages": 20448}

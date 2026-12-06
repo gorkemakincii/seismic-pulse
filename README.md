@@ -1,0 +1,30 @@
+# Seismic Pulse — Track C (Apache Flink 2.2)
+
+Term project for High Performance Data Processing (spec: `Seismic_Pulse_Term_Project.pdf`, v4).
+
+- **Report:** `docs/report/report.md` (PDF: `docs/report/report.pdf`). Every number names its `run_id`.
+- **Honest limits and design notes:** `docs/report_notes.md`.
+- **Evidence:** `results/<phase>-<date>/README.md` (commands, scorer JSON, Hive outputs and screenshots).
+  Final full-tier runs and the five experiments: `results/faz6-full-2026-12-05/`.
+
+| Directory | Contents |
+|---|---|
+| `flink-job/` | The one Flink job (Java 21, Maven): live and bounded launcher, UC1–UC4, shared ML platform, sinks, tests |
+| `py/` | Producers wrapper (`produce_to.py`), training producer, training (`uc3_train.py`, `uc4_train.py`), ML platform, reconcile, plots, latency budget |
+| `infra/` | Docker Compose overlay for Flink, topic setup, Hive DDL and queries (`infra/hive/*.hql`), `run-job.sh` |
+| `scripts/` | Hive, scorer, export, experiments (`exp2_late.sh` … `exp5_formats.sh`), live demo (`demo.sh`), packaging |
+| `rules/` | Rule files `v1.yaml` (reference) and `v2.yaml` (UC1 on-threshold 3.5) |
+| `models/` | Model JSON files: `eew_magnitude/v1`, `forecast_m3_7d/v1`, `forecast_m3_7d/v2` |
+| `schemas/` | Avro schemas of every table (live Avro and the evolved `predictions_avro.v2.avsc`) |
+| `features/` | Static UC3 features (`f1/cell_rates.csv`: λ, weekly averages, fault length) |
+
+Quick start (see report §4 for the full sequence):
+
+```bash
+bash infra/compose.sh up -d --build && bash infra/topics.sh && bash scripts/hive.sh -f infra/hive/contract.hql
+docker run --rm -v "$PWD":/w -v ~/.m2:/root/.m2 -w /w/flink-job maven:3.9.12-eclipse-temurin-21 mvn -q package
+bash scripts/demo.sh            # 6-minute replay around the M7.1: triggers, candidates and alerts arriving, then Hive
+```
+
+The course assets (`course-assets-v1/`: producers, scorer, fixtures, helpers) are used unchanged and are not part of
+this archive.

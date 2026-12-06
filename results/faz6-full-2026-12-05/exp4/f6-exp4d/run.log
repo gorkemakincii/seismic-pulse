@@ -1,0 +1,36 @@
+Created topic seis.exp4.f6-exp4d.chunks.
+run-job: replay satırı 2019-07-06T02:45:00Z..2019-07-06T04:15:00Z speed=10 jitter=0.0 wall_zero=1796524249000
+Job has been submitted with JobID ab9362dca21874bbe6caac3a0679cddb
+kill (VM saati): 1796524489379 ms, olay zamanı ≈ 2019-07-06T03:25:00Z; host−VM saat farkı: -225 ms
+taskmanager yeniden başladı (VM saati): 1796524505832 ms
+producer bitti
+REST durum zamanları: {'RUNNING': 1796524514779, 'CREATED': 1796524169527, 'RESTARTING': 1796524513681, 'INITIALIZING': 1796524169321}
+kafka seis.triggers: kill öncesi 1604 anahtar, sonrası 3542 kayıt, 32 tekrar (AT_LEAST_ONCE)
+kurtarma: kill → ilk çıktı 27651 ms, kill → ilk yeni anahtar 27698 ms
+sonraki: scripts/stop-live.sh f6-exp4d; infra/run-job.sh bounded f6-exp4d-ref --uc 1,2,3,4 --model-versions forecast_m3_7d=v1,eew_magnitude=v1 \
+  --chunks-topic seis.exp4.f6-exp4d.chunks --start 2019-07-06T02:45:00Z --end 2019-07-06T04:15:00Z; scripts/hive.sh -f infra/hive/repair.hql; scripts/hive.sh \
+  --hivevar run=f6-exp4d --hivevar ref=f6-exp4d-ref --hivevar hz=$HZ -f infra/hive/exp4_faults.hql
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+Suspending job "ab9362dca21874bbe6caac3a0679cddb" with a CANONICAL savepoint.
+Triggering stop-with-savepoint for job ab9362dca21874bbe6caac3a0679cddb.
+Savepoint completed. Path: hdfs://namenode:8020/flink/savepoints/f6-exp4d/savepoint-ab9362-c276a13de078
+durduruldu: f6-exp4d (ab9362dca21874bbe6caac3a0679cddb) 2026-12-06T02:41:31Z
+run-job: replay satırı 2019-07-06T02:45:00Z..2019-07-06T04:15:00Z speed=10 jitter=0.0 wall_zero=1796524249000
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/flink/lib/log4j-slf4j-impl-2.24.3.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+Job has been submitted with JobID c2d85bd14e444776488cfb036d76c0fd
+sonuç: {parallelism=2, result.uc2_late_items=0}
+bounded job c2d85bd14e444776488cfb036d76c0fd bitti; experiment_runs: hdfs://namenode:8020/seismic/bounded/experiment_runs/f6-exp4d-ref.parquet
+exp4d bitti

@@ -16,5 +16,5 @@ export/
 replay_log.jsonl
 results/**/raw/
 cache_prefetch.log
-# Kurs dokümanı (dağıtılmaz)
-Seismic_Pulse_Term_Project.pdf
+export_runs/
+dist/

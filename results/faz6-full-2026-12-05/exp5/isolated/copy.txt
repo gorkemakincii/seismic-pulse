@@ -1,0 +1,6 @@
+          15          786           35737950 /tmp/exp5iso/sh_avro
+          15           97            4983899 /tmp/exp5iso/sh_pq
+35737950  35737950  /tmp/exp5iso/sh_avro
+4983899   4983899   /tmp/exp5iso/sh_pq
+           1           97           41864306 /tmp/exp5iso/sh_avro_merged
+41864306  125592918  /tmp/exp5iso/sh_avro_merged

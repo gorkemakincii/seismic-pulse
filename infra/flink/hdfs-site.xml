@@ -2,4 +2,7 @@
 <configuration>
   <property><name>dfs.replication</name><value>1</value></property>
   <property><name>dfs.client.use.datanode.hostname</name><value>true</value></property>
+  <!-- Datanode açık her dosya için bir blok kadar yer ayırır; dosyalarımız küçük (KB–MB). 128 MB'lık varsayılanla
+       yüzlerce açık dosya diski "dolu" gösterip yazmayı reddediyordu (Faz 4). Checkpoint dosyaları da küçük. -->
+  <property><name>dfs.blocksize</name><value>16777216</value></property>
 </configuration>

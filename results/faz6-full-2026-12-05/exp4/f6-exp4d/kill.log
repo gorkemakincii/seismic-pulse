@@ -1,0 +1,6 @@
+kill (VM saati): 1796524489379 ms, olay zamanı ≈ 2019-07-06T03:25:00Z; host−VM saat farkı: -225 ms
+taskmanager yeniden başladı (VM saati): 1796524505832 ms
+producer bitti
+REST durum zamanları: {'RUNNING': 1796524514779, 'CREATED': 1796524169527, 'RESTARTING': 1796524513681, 'INITIALIZING': 1796524169321}
+kafka seis.triggers: kill öncesi 1604 anahtar, sonrası 3542 kayıt, 32 tekrar (AT_LEAST_ONCE)
+kurtarma: kill → ilk çıktı 27651 ms, kill → ilk yeni anahtar 27698 ms
