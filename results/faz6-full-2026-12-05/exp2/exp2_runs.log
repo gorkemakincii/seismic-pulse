@@ -1,0 +1,70 @@
+run-job: replay satırı 2019-07-06T00:00:00Z..2019-07-07T00:00:00Z speed=max jitter=0.0 wall_zero=1796437710882
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/flink/lib/log4j-slf4j-impl-2.24.3.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+Job has been submitted with JobID 6935fe5eadabcb7baa027a94f1f8fcb2
+sonuç: {parallelism=2, result.uc2_late_items=0}
+bounded job 6935fe5eadabcb7baa027a94f1f8fcb2 bitti; experiment_runs: hdfs://namenode:8020/seismic/bounded/experiment_runs/exp2-j0-L1000.parquet
+run-job: replay satırı 2019-07-06T00:00:00Z..2019-07-07T00:00:00Z speed=max jitter=0.0 wall_zero=1796437710882
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/flink/lib/log4j-slf4j-impl-2.24.3.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+Job has been submitted with JobID 1216d8f9a61191184400caebf2ecbbad
+sonuç: {parallelism=2, result.uc2_late_items=0}
+bounded job 1216d8f9a61191184400caebf2ecbbad bitti; experiment_runs: hdfs://namenode:8020/seismic/bounded/experiment_runs/exp2-j0-L5000.parquet
+run-job: replay satırı 2019-07-06T00:00:00Z..2019-07-07T00:00:00Z speed=max jitter=5.0 wall_zero=1796437716039
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/flink/lib/log4j-slf4j-impl-2.24.3.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+Job has been submitted with JobID 3af2dc625b05d92639081925e9f8f78a
+sonuç: {parallelism=2, result.uc2_late_items=0}
+bounded job 3af2dc625b05d92639081925e9f8f78a bitti; experiment_runs: hdfs://namenode:8020/seismic/bounded/experiment_runs/exp2-j5-L1000.parquet
+run-job: replay satırı 2019-07-06T00:00:00Z..2019-07-07T00:00:00Z speed=max jitter=5.0 wall_zero=1796437716039
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/flink/lib/log4j-slf4j-impl-2.24.3.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+Job has been submitted with JobID 539ee09eba80886d3840eb55037f2670
+sonuç: {parallelism=2, result.uc2_late_items=0}
+bounded job 539ee09eba80886d3840eb55037f2670 bitti; experiment_runs: hdfs://namenode:8020/seismic/bounded/experiment_runs/exp2-j5-L5000.parquet
+run-job: replay satırı 2019-07-06T00:00:00Z..2019-07-07T00:00:00Z speed=max jitter=5.0 wall_zero=1796437716039
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/flink/lib/log4j-slf4j-impl-2.24.3.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+Job has been submitted with JobID c4401a005298ba52629476326c065c77
+sonuç: {parallelism=2, result.uc2_late_items=0}
+bounded job c4401a005298ba52629476326c065c77 bitti; experiment_runs: hdfs://namenode:8020/seismic/bounded/experiment_runs/exp2-j5-L1000-s0.parquet

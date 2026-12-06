@@ -1,0 +1,48 @@
++-------------------+-------------+--------------+
+|      run_id       | trigger_on  | trigger_off  |
++-------------------+-------------+--------------+
+| exp2-j0-L1000     | 42431       | 42400        |
+| exp2-j0-L5000     | 42431       | 42400        |
+| exp2-j5-L1000     | 1578        | 1059         |
+| exp2-j5-L1000-s0  | 1578        | 1059         |
+| exp2-j5-L5000     | 42431       | 42400        |
++-------------------+-------------+--------------+
++-------------------+----------+-------------+-----------+------------+----------------+
+|      run_id       |  chunks  | duplicates  | too_late  |   gap_s    | mean_delay_ms  |
++-------------------+----------+-------------+-----------+------------+----------------+
+| exp2-j0-L1000     | 3197778  | 0           | 0         | 46988.0    | 0.0            |
+| exp2-j0-L5000     | 3197778  | 0           | 0         | 46988.0    | 0.0            |
+| exp2-j5-L1000     | 2191177  | 0           | 1006601   | 1424035.1  | 1381.1         |
+| exp2-j5-L1000-s0  | 2191177  | 0           | 1006601   | 1424035.1  | 1381.1         |
+| exp2-j5-L5000     | 3197778  | 0           | 0         | 46988.0    | 1999.2         |
++-------------------+----------+-------------+-----------+------------+----------------+
++-------------------+------------------+-----------+
+|      run_id       | late_chunk_rows  | stations  |
++-------------------+------------------+-----------+
+| exp2-j5-L1000     | 1006601          | 40        |
+| exp2-j5-L1000-s0  | 1006601          | 40        |
++-------------------+------------------+-----------+
++-------------------+-------------+----------+----------+------------+------------+
+|      run_id       | candidates  | matched  | revised  | unmatched  | discarded  |
++-------------------+-------------+----------+----------+------------+------------+
+| exp2-j0-L1000     | 4611        | 1724     | 443      | 1680       | 764        |
+| exp2-j0-L5000     | 4611        | 1724     | 443      | 1680       | 764        |
+| exp2-j5-L1000     | 23          | 1        | 0        | 0          | 22         |
+| exp2-j5-L1000-s0  | 23          | 1        | 0        | 0          | 22         |
+| exp2-j5-L5000     | 4611        | 1724     | 443      | 1680       | 764        |
++-------------------+-------------+----------+----------+------------+------------+
++---------------+----+
+|       t       | n  |
++---------------+----+
+| yalniz_pay0   | 0  |
+| yalniz_pay10  | 0  |
++---------------+----+
++-------------------+----------------------+----------------------------------------------------+
+|      run_id       | reorder_lateness_ms  |                        args                        |
++-------------------+----------------------+----------------------------------------------------+
+| exp2-j0-L1000     | 1000                 | {agenda-slack-ms=10000, chunks-topic=seis.exp2.j0.chunks, code-commit=8ebf3766c44e, end=2019-07-07T00:00:00Z, lateness-ms=1000, mode=bounded, parallelism=2, replay-offset-ms=234066510882, replay-speed=max, result.uc2_late_items=0, run-id=exp2-j0-L1000, start=2019-07-06T00:00:00Z, uc=1,2} |
+| exp2-j0-L5000     | 5000                 | {agenda-slack-ms=10000, chunks-topic=seis.exp2.j0.chunks, code-commit=8ebf3766c44e, end=2019-07-07T00:00:00Z, lateness-ms=5000, mode=bounded, parallelism=2, replay-offset-ms=234066510882, replay-speed=max, result.uc2_late_items=0, run-id=exp2-j0-L5000, start=2019-07-06T00:00:00Z, uc=1,2} |
+| exp2-j5-L1000     | 1000                 | {agenda-slack-ms=10000, chunks-topic=seis.exp2.j5.chunks, code-commit=8ebf3766c44e, end=2019-07-07T00:00:00Z, lateness-ms=1000, mode=bounded, parallelism=2, replay-offset-ms=234066516039, replay-speed=max, result.uc2_late_items=0, run-id=exp2-j5-L1000, start=2019-07-06T00:00:00Z, uc=1,2} |
+| exp2-j5-L1000-s0  | 1000                 | {agenda-slack-ms=0, chunks-topic=seis.exp2.j5.chunks, code-commit=8ebf3766c44e, end=2019-07-07T00:00:00Z, lateness-ms=1000, mode=bounded, parallelism=2, replay-offset-ms=234066516039, replay-speed=max, result.uc2_late_items=0, run-id=exp2-j5-L1000-s0, start=2019-07-06T00:00:00Z, uc=1,2} |
+| exp2-j5-L5000     | 5000                 | {agenda-slack-ms=10000, chunks-topic=seis.exp2.j5.chunks, code-commit=8ebf3766c44e, end=2019-07-07T00:00:00Z, lateness-ms=5000, mode=bounded, parallelism=2, replay-offset-ms=234066516039, replay-speed=max, result.uc2_late_items=0, run-id=exp2-j5-L5000, start=2019-07-06T00:00:00Z, uc=1,2} |
++-------------------+----------------------+----------------------------------------------------+

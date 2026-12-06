@@ -17,7 +17,8 @@ SELECT rule_version, run_id, count(*) AS triggers, sum(CASE WHEN kind = 'TRIGGER
 FROM triggers_avro WHERE run_id IN ('${hivevar:v1}', '${hivevar:v2}') GROUP BY rule_version, run_id;
 
 WITH last AS (
-  SELECT * FROM (SELECT c.*, row_number() OVER (PARTITION BY run_id, candidate_id ORDER BY state_event_ms DESC) AS k
+  SELECT * FROM (SELECT c.*, row_number() OVER (PARTITION BY run_id, candidate_id ORDER BY state_event_ms DESC,
+                   CASE state WHEN 'PRELIMINARY' THEN 1 WHEN 'CONFIRMED' THEN 2 WHEN 'PENDING_VALIDATION' THEN 3 WHEN 'DISCARDED' THEN 4 WHEN 'UNMATCHED' THEN 5 WHEN 'MATCHED' THEN 6 WHEN 'REVISED' THEN 7 END DESC) AS k
                  FROM candidates_avro c WHERE run_id IN ('${hivevar:v1}', '${hivevar:v2}')) x WHERE k = 1)
 SELECT rule_version, run_id, state, count(*) AS n FROM last GROUP BY rule_version, run_id, state
 ORDER BY rule_version, state;
