@@ -1,0 +1,9 @@
+taban deneme=1 süre_ms=2974
+station_health_avro deneme=1 süre_ms=30378
+station_health_bounded deneme=1 süre_ms=8714
+taban deneme=2 süre_ms=2633
+station_health_avro deneme=2 süre_ms=29032
+station_health_bounded deneme=2 süre_ms=9229
+taban deneme=3 süre_ms=2580
+station_health_avro deneme=3 süre_ms=29351
+station_health_bounded deneme=3 süre_ms=8902

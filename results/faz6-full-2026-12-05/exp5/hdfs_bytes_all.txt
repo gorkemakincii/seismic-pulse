@@ -1,0 +1,17 @@
+# HDFS bayt (tablo dizini, bütün koşular): live = Avro, bounded = Parquet
+triggers_avro live 252699805
+triggers_avro bounded 148567491
+candidates_avro live 98851268
+candidates_avro bounded 33179671
+station_health_avro live 131333398
+station_health_avro bounded 23766710
+predictions_avro live 156781636
+predictions_avro bounded 85598512
+labels_avro live 58215756
+labels_avro bounded 107124319
+evaluation_avro live 85379823
+evaluation_avro bounded 73994818
+uc4_features_avro live 39389036
+uc4_features_avro bounded 24188291
+region_profiles_pq live 46128254
+region_profiles_pq bounded 154049699

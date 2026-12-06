@@ -53,7 +53,9 @@ docker exec seismic-kafka-1 pkill -f ConsoleConsumer 2>/dev/null || true
 
 echo "== durdur (savepoint) + Hive"
 "$ROOT/scripts/stop-live.sh" "$RUN"
-"$ROOT/scripts/hive.sh" -f "$ROOT/infra/hive/repair.hql" >/dev/null 2>&1
+# yalnız demo tabloları (bütün tabloların onarımı dakikalar sürer)
+"$ROOT/scripts/hive.sh" -e "MSCK REPAIR TABLE triggers_avro; MSCK REPAIR TABLE candidates_avro;
+MSCK REPAIR TABLE predictions_avro;" >/dev/null 2>&1
 "$ROOT/scripts/hive.sh" -e "
 SELECT seed_id, kind, from_unixtime(CAST(trigger_event_ms/1000 AS BIGINT)) AS t, round(peak_ratio,1) AS peak_ratio
 FROM triggers_avro WHERE run_id='$RUN' AND kind='TRIGGER_ON' ORDER BY t LIMIT 15;

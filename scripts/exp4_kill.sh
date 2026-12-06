@@ -2,7 +2,7 @@
 # Deney 4 (fault tolerance, spec §5): live job M7.1 saatinde öldürülür ve yeniden başlar.
 #   scripts/exp4_kill.sh RUN_ID [KILL_EVENT_ISO] [DOWN_S]
 # 1) 2019-07-06 02:45–04:15 tam tier (40 istasyon) koşuya özel topic'e (silinip yeniden kurulur) --speed 10 (9 dk).
-# 2) Live job (UC1, UC2, UC4 + eew_magnitude v1; checkpoint 10 s) topic'i okur.
+# 2) Live job (UC1–UC4, forecast_m3_7d v1 + eew_magnitude v1; checkpoint 10 s) topic'i ve kanonik katalogu okur.
 # 3) Olay zamanı KILL_EVENT_ISO'ya (varsayılan 03:25, M7.1 03:19:53'ten sonra) gelince TaskManager konteyneri SIGKILL
 #    ile öldürülür, DOWN_S (varsayılan 15) s sonra yeniden başlatılır. Flink job'ı son tamamlanmış checkpoint'ten
 #    otomatik kurtarır (aynı job, aynı run_id; restart stratejisi: checkpointing açıkken varsayılan exponential-delay).
@@ -14,6 +14,8 @@ set -e -o pipefail
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 export MSYS_NO_PATHCONV=1
 RUN=${1:?run_id}; KILL_ISO=${2:-2019-07-06T03:25:00Z}; DOWN=${3:-15}
+# UC1–UC4 (spec: trigger, aday, alarm ve forecast kaybolmamalı); UC=1,2,4 ile UC3'süz koşulabilir
+UC=${UC:-1,2,3,4}; MV=forecast_m3_7d=v1,eew_magnitude=v1
 TOPIC=seis.exp4.$RUN.chunks; START=2019-07-06T02:45:00Z; END=2019-07-06T04:15:00Z; SPEED=10
 PY="$ROOT/.venv/Scripts/python.exe"; [[ -x "$PY" ]] || PY=python3
 OUT="$ROOT/results/exp4-$RUN"; mkdir -p "$OUT"
@@ -31,7 +33,7 @@ WZ=$(( ($(date +%s) + 90) * 1000 ))
   --wall-zero $WZ --cache "$ROOT/cache/waveforms" > "$OUT/producer.log" 2>&1 &
 # producer'ın replay_log satırı (bu wall_zero ile) yazılmadan job gönderilmez: run-job doğru replay_offset'i seçsin
 until grep -q "\"wall_zero_ms\": $WZ" "$ROOT/replay_log.jsonl" 2>/dev/null; do sleep 1; done
-"$ROOT/infra/run-job.sh" live "$RUN" --uc 1,2,4 --model-versions eew_magnitude=v1 --chunks-topic "$TOPIC" --start $START \
+"$ROOT/infra/run-job.sh" live "$RUN" --uc $UC --model-versions $MV --chunks-topic "$TOPIC" --start $START \
   --checkpoint-ms 10000 2>&1 | tee "$OUT/submit.log" | { grep -E "run-job|JobID" || true; }
 JOB=$(grep -o "JobID [0-9a-f]*" "$OUT/submit.log" | awk '{print $2}')
 # kill anı: olay zamanı KILL_ISO'nun duvar saati karşılığı (wall_zero + (olay − başlangıç) / hız; host saatiyle bekler)
@@ -75,6 +77,6 @@ print(f"kafka seis.triggers: kill öncesi {len(before)} anahtar, sonrası {len(a
 print(f"kurtarma: kill → ilk çıktı {first - killed if first else None} ms, kill → ilk yeni anahtar {new - killed if new else None} ms")
 PY
 echo "HZ=$(( $(ev $END) - 600000 ))" > "$OUT/horizon.env"
-echo "sonraki: scripts/stop-live.sh $RUN; infra/run-job.sh bounded ${RUN}-ref --uc 1,2,4 --model-versions eew_magnitude=v1 \\"
+echo "sonraki: scripts/stop-live.sh $RUN; infra/run-job.sh bounded ${RUN}-ref --uc $UC --model-versions $MV \\"
 echo "  --chunks-topic $TOPIC --start $START --end $END; scripts/hive.sh -f infra/hive/repair.hql; scripts/hive.sh \\"
 echo "  --hivevar run=$RUN --hivevar ref=${RUN}-ref --hivevar hz=\$HZ -f infra/hive/exp4_faults.hql"
