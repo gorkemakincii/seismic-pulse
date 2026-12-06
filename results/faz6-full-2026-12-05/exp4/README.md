@@ -73,7 +73,7 @@ jobmanager konteynerinin saati). İki bağımsız tekrar:
 |---|---|---|
 | TaskManager yeniden başlatıldı (script, 15 s bekleme) | 16,5 s | 16,5 s |
 | JobManager hatayı gördü → RESTARTING ("TaskManager … is no longer reachable") | 24,3 s | 25,4 s |
-| RUNNING (chk-32'den restore; 65 checkpoint, 62 tamam, 3 başarısız = kill anındakiler) | 25,4 s | 26,4 s |
+| RUNNING (chk-32'den restore; job boyunca 65 checkpoint: 62 tamam, 3 başarısız) | 25,4 s | 26,4 s |
 | **seis.triggers'ta ilk kayıt (kill → ilk yeni çıktı)** | **27,7 s** | **28,1 s** |
 | Kafka tekrarları (at-least-once) | 32 | 49 |
 | HDFS kayıp / fazlalık / tekrar | 0 / 0 / 0 | 0 / 0 / 0 |
