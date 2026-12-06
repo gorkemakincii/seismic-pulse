@@ -46,7 +46,7 @@ olmasıydı. Koşu 1'in live satırında replay bilgisi boş: live job producer'
 
 ## Notlar
 
-- Her istasyonda günde 86 400 chunk: kurs chunker'ı 2 s yerine 199 + 1 örnek üretiyor (docs/STATUS.md, hocaya sorulacak).
+- Her istasyonda günde 86 400 chunk: kurs chunker'ı 2 s yerine 199 + 1 örnek üretiyor (docs/report_notes.md).
   Tek örneklik parçalar bitişik, boşluk sayılmıyor (gap 0 s).
 - `peak_ratio`: TRIGGER_ON satırında eşiği aştığı andaki oran, TRIGGER_OFF satırında trigger boyunca en yüksek oran
   (recursive STA/LTA'da üst sınır LTA/STA = 30).

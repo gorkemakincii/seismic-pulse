@@ -20,7 +20,7 @@ başlatması (restart strategy, aynı job) — job'ı elle iptal edip savepoint/
 JobManager ve Kafka/HDFS ayakta kalır.
 
 **UC3 forecast kontrolünün kapsamı.** UC3 yalnız kanonik katalog topic'inden beslenir; o topic 2020-01-15'e kadar
-baştan yazılıdır ve live job onu ilk dakikada okur (katalog dalga formuyla adımlanmaz: STATUS S7 kararı; spec §3.2
+baştan yazılıdır ve live job onu ilk dakikada okur (katalog dalga formuyla adımlanmaz: kanonik topic'leri sabit tutma kararı; spec §3.2
 "aynı --wall-zero" önerisinden bilinçli sapma, watermark hatasını da bu ortaya çıkardı). 126 000 forecast'ın çoğu
 kill'den önce yazılıp commit edilmiştir: bu satırların 0 kayıp / 0 fazlalığı "restore sonrası yeniden yayım yok"u
 gösterir, "uçuştaki veri kaybolmadı"yı değil. Uçuştaki veri için kanıt UC1, UC2 ve UC4 satırlarıdır.

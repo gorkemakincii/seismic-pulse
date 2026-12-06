@@ -1,0 +1,13 @@
+# Python side of the project (producers via the course code, training, scoring, analysis). Tested with Python 3.12.
+pyarrow==26.0.1
+fastavro==1.14.0
+confluent-kafka==2.16.2
+obspy==1.5.2
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+pillow==13.0.0
+Markdown==3.11.4
+requests==2.34.2

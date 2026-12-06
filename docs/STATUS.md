@@ -205,8 +205,15 @@ python py/reconcile.py export/seismic --live <live> --bounded <bounded> --tables
 | Kanıtsız ifadeler (lag 0,6 M, yanlış alarm dökümü, L1/L5 aday-tahmin farkı) | ✅ lag yumuşatıldı; `py/uc4_alarm_breakdown.py`; `lat_L1_vs_L5.hql` |
 | İfade: "7,2× küçük" yalnız station_health; throughput bounded; gecikmelere run_id | ✅ |
 
-**Sıradaki iş (Faz 7, 6 Ara):**
-1. ✅ Doğrulama 2 ve bulguları (yukarıdaki tablo).
-2. ✅ Rapor birleştirildi (`docs/report/report.md`), tam tier scorer sayıları; ⏳ PDF.
-3. ✅ Demo provası (`results/demo-demo-prova2/`); ⏳ teslim zip'i (`scripts/package.sh`).
-4. ⏳ Doğrulama 3 (rapor + paket ↔ spec §8).
+### Doğrulama 3 (ayrı ajan, rapor + paket ↔ spec §8; 6 Ara) — bulgular ve durum
+BLOCKER yok; 4 MAJOR, 15 MINOR.
+| Bulgu | Durum |
+|---|---|
+| M1 UC1/UC2 başlık sonuçları Dev tier | ✅ tam tier resmi (§5.1/5.2 tabloları, özet tablo); UC2 örnekleri tam tierde (`results/faz6-full-2026-12-05/acceptance/`: REVISED `002a13753cf00ef3`, geç eşleşme `00380368f50805ca`, en yoğun saat 07-06 05:00 240 aday fark 0); UC3 n_30d f6-live14b-v1'de 7/2/3 eşit |
+| M2 katalog dalga formuyla adımlı değil (UC2 min watermark) | ✅ açıklandı (§5.4, §10, report_notes, latency README); kod düzeltmesi yapılmadı — kullanıcı kararı |
+| M3 §4 ön koşullar + eğitim/değerlendirme komutları | ✅ §4 + `requirements.txt` |
+| M4 iç belgeler zip'te | ✅ `package.sh` ROADMAP/STATUS'u dışlar; AI kullanımı beyanı / grup tanımı kullanıcı kararı |
+| MINOR: v2 skill Hive etiketi, spike/kalibrasyon/Ridgecrest run_id'leri, -dirty commit açıklaması, görsellerin term_png kaynağı, exp5 + spike görselleri, time-to-match ayrımı, tam tier UC1 dürüst sınırlarda, station health tekrar/boşluk, exp2 slack ifadesi, UC1 gecikme yorumu, report_notes İngilizce, demo.sh "üç sorgu" + kontrol listesi, fixture yolu, n_7d tarihi, loglarda kullanıcı yolu | ✅ |
+
+**Kalan (kullanıcı):** isim/numara yer tutucusu → `python py/report_pdf.py docs/report/report.md docs/report/report.pdf` → commit
+→ `bash scripts/package.sh`; origin'e push; M2 kod düzeltmesi isteniyor mu (Faz 6 koşularını yeniden gerektirir); v2 scorer.

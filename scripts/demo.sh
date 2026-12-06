@@ -5,7 +5,14 @@
 # 1) Demo'ya özel topic (silinip yeniden kurulur) ve kursun producer'ı (py/produce_to.py; kanonik topic'e dokunulmaz).
 # 2) Live job: UC1 + UC2 + UC4 (eew_magnitude v1); çıktı HDFS Avro + Kafka seis.triggers / seis.candidates / seis.predictions.
 # 3) Terminalde bu run'ın trigger'ları, adayları ve alarmları Kafka'dan geldikçe akar (kısa biçim).
-# 4) Producer bitince job savepoint ile durur, Hive partition'ları onarılır ve iki sorgu çalışır.
+# 4) Producer bitince job savepoint ile durur, Hive partition'ları onarılır ve üç sorgu çalışır
+#    (bu run'ın trigger'ları, aday durumları, UC4 tahminleri).
+# Demo öncesi kontrol listesi:
+#   - docker ps: Kafka, namenode/datanode, Flink jobmanager/taskmanager, hiveserver2 ayakta
+#   - Flink'te başka job koşmuyor (http://localhost:8081)
+#   - flink-job/target/ altındaki jar güncel (cd flink-job && mvn -q -o package)
+#   - cache/waveforms 2019-07-06 dosyalarını içeriyor (yoksa python scripts/prefetch_waveforms.py)
+#   - RUN_ID daha önce kullanılmamış (launcher kullanılmış id'yi reddeder)
 set -e -o pipefail
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 export MSYS_NO_PATHCONV=1

@@ -90,3 +90,13 @@ M ≥ 6 olayın alarmı, olay zamanı ekseninde (duvar saati − replay_offset_m
   açılmış bir aday büyük olayın ilk istasyonlarını yutabilir (daha iyi yöntem: konum tutarlılığı ya da pencerenin her
   yeni trigger'da yeniden değerlendirilmesi). M7.1'de en yakın istasyon 9,5 km (P ≈ 1,6 s), ilk trigger 1,04 s —
   katalog origin'i ve dalga hızı varsayımının belirsizliği içinde (bu saat için pick dosyası yok).
+
+## Sınır: katalog dalga formuyla adımlı değil (Doğrulama 3, M2)
+
+UC2 ajandasını trigger ve katalog watermark'larının minimumunda işler (live ve bounded aynı sırada karar versin diye).
+Tüm koşular önceden yazılmış katalog topic'ini okur (`--speed max`, 2000 → 2020-01-15), bu yüzden katalog watermark'ı
+çok öndedir ve UC2 yalnız chunk heartbeat'leriyle ilerler. Spec §3.2'deki gibi katalog aynı `--wall-zero` ile adımlı
+oynatılsaydı (olay dakikası başına bir heartbeat), PRELIMINARY ve dolayısıyla her UC4 alarmı bir sonraki katalog
+heartbeat'ini bekleyecekti: en çok 60 s, ortalama ~30 s. Buradaki gecikme ve lead time değerleri önceden yazılmış katalog
+düzeni içindir. Düzeltme (yapılmadı): aday yaşam döngüsü (PRELIMINARY, CONFIRMED, DISCARDED) yalnız trigger
+watermark'ıyla, katalog eşleştirmesi minimumla ilerler (rapor §5.4, `docs/report_notes.md`).
