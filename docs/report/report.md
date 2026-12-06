@@ -1,7 +1,7 @@
 # Seismic Pulse — Term Project Report (Track C: Flink)
 
-**Group members:** `<NAME SURNAME — STUDENT NUMBER>` · `<NAME SURNAME — STUDENT NUMBER>` *(to be filled in)*
-**Course:** High Performance Data Processing · **Submission:** 30 December 2026
+**Group members:** `<NAME SURNAME — STUDENT NUMBER>` · `<NAME SURNAME — STUDENT NUMBER>` *(to be filled in)*  
+**Course:** High Performance Data Processing · **Submission:** 30 December 2026  
 **Code:** this archive (`flink-job/`, `py/`, `infra/`, `scripts/`, `rules/`, `models/`, `schemas/`) · git commit named in every
 `experiment_runs` row.
 
@@ -98,10 +98,11 @@ bash infra/topics.sh                           # source and derived topics, rete
 bash scripts/hive.sh -f infra/hive/contract.hql
 # build the job (Java 21, Maven) — tests run in a Linux container
 docker run --rm -v "$PWD":/w -v ~/.m2:/root/.m2 -w /w/flink-job maven:3.9.12-eclipse-temurin-21 mvn -q package
-# canonical replay set: produced once and kept (retention -1)
-python course-assets-v1/course-assets-v1/producers/catalog_producer.py --start 2000-01-01T00:00:00Z --end 2020-01-15T00:00:00Z --speed max
-python course-assets-v1/course-assets-v1/producers/waveform_producer.py --stations all \
-       --start 2019-07-04T00:00:00Z --end 2019-07-18T00:00:00Z --speed max --cache cache/waveforms
+# canonical replay set: produced once and kept (retention -1); py/produce_to.py runs the course producers unchanged
+# (topic name + a FIFO tie-break for the producer's heap, which crashed on equal send times in the 14-day set)
+python py/produce_to.py catalog  seis.catalog.feed --start 2000-01-01T00:00:00Z --end 2020-01-15T00:00:00Z --speed max
+python py/produce_to.py waveform seis.waveform.chunks --stations all \
+       --start 2019-07-04T00:00:00Z --end 2019-07-18T00:00:00Z --speed max
 # live (detached) and bounded (attached) runs of the same job
 bash infra/run-job.sh live    <run_id> --uc 1,2,3,4 --model-versions forecast_m3_7d=v1,eew_magnitude=v1
 bash infra/run-job.sh bounded <run_id> --uc 1,2,3,4 --model-versions forecast_m3_7d=v1,eew_magnitude=v1 \

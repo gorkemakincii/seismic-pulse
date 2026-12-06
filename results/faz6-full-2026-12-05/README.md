@@ -1,7 +1,7 @@
 # Faz 6 — tam tier ve spec §5 deneyleri (2026-12-05 / 06)
 
 Tam tier: 40 istasyon (`--stations all`), kanonik 14 gün 2019-07-04 → 07-18 (`seis.waveform.chunks`, 44 786 249 chunk +
-heartbeat = 59 301 449 mesaj, retention −1) ve kanonik katalog (`seis.catalog.feed`, 2019-06-04 → 2020-01-15).
+heartbeat = 59 301 449 mesaj, retention −1) ve kanonik katalog (`seis.catalog.feed`, 2000 → 2020-01-15; live job `uc3.warmup_from` 2019-06-04 offset'inden okur).
 Producer kursunki, aynen (`py/produce_to.py` yalnız topic adını değiştirir ve heap eşitlik bozucusunu ekler).
 
 | Klasör | Spec | Ana run_id'ler | Sonuç (kısa) |
