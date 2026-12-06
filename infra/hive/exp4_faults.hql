@@ -63,3 +63,24 @@ SELECT 'forecasts_extra', count(*) FROM (SELECT DISTINCT model_name, entity_id, 
 LEFT JOIN (SELECT model_name, entity_id, event_ms FROM predictions_bounded WHERE run_id = '${hivevar:ref}') b
   ON l.model_name = b.model_name AND l.entity_id = b.entity_id AND l.event_ms = b.event_ms
 WHERE b.entity_id IS NULL;
+
+-- 4) Alarmlar (spec §5.4 "alert"): ufka kadar alerted=true olan UC4 tahminlerinin anahtar kümeleri ve alarm değerinin
+--    kendisi aynı mı (aynı anahtarda alerted farkı = değer farkı)
+SELECT 'alerts_missing' AS t, count(*) AS n FROM predictions_bounded b
+LEFT JOIN (SELECT DISTINCT entity_id, event_ms FROM predictions_avro
+           WHERE run_id = '${hivevar:run}' AND model_name = 'eew_magnitude' AND alerted) l
+  ON l.entity_id = b.entity_id AND l.event_ms = b.event_ms
+WHERE b.run_id = '${hivevar:ref}' AND b.model_name = 'eew_magnitude' AND b.alerted AND b.event_ms < ${hivevar:hz}
+  AND l.entity_id IS NULL;
+SELECT 'alerts_extra', count(*) FROM (SELECT DISTINCT entity_id, event_ms FROM predictions_avro
+  WHERE run_id = '${hivevar:run}' AND model_name = 'eew_magnitude' AND alerted AND event_ms < ${hivevar:hz}) l
+LEFT JOIN (SELECT entity_id, event_ms FROM predictions_bounded
+           WHERE run_id = '${hivevar:ref}' AND model_name = 'eew_magnitude' AND alerted) b
+  ON l.entity_id = b.entity_id AND l.event_ms = b.event_ms
+WHERE b.entity_id IS NULL;
+SELECT 'alerts_live_ref', sum(CASE WHEN l.run_id IS NOT NULL THEN 1 ELSE 0 END), count(*) FROM
+  (SELECT entity_id, event_ms, alerted, run_id FROM predictions_avro WHERE run_id = '${hivevar:run}'
+     AND model_name = 'eew_magnitude' AND alerted AND event_ms < ${hivevar:hz}) l
+FULL OUTER JOIN (SELECT entity_id, event_ms FROM predictions_bounded WHERE run_id = '${hivevar:ref}'
+     AND model_name = 'eew_magnitude' AND alerted AND event_ms < ${hivevar:hz}) b
+  ON l.entity_id = b.entity_id AND l.event_ms = b.event_ms;

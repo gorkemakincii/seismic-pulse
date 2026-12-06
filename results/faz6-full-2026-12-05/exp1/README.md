@@ -51,4 +51,48 @@ toplanabilir artışlardır (`HealthGapTest`, scorer toplar). Bu yüzden karşı
 (anahtar düzeyinde çapraz birleşim her iki satırlı anahtarı 2 × 2 eşleştirip sahte "fark" sayar; ilk sorgu sürümü
 bunu 458 fark olarak gösterdi). Satırların çoklu kümesi iki koşuda aynı.
 
-<!-- SCORER -->
+## Kursun scorer'ı (14 gün, iki koşu)
+
+```bash
+python py/export_subset.py export/seismic export_runs/exp1v1 f6-live14b-v1 f6-bounded14-p2   # yalnız bu iki koşu
+python py/score_fast.py --export export_runs/exp1v1 --run-id f6-live14b-v1  --uc 2,3,4 > scorer_f6-live14b-v1_uc234.json
+python py/score_fast.py --export export_runs/exp1v1 --run-id f6-bounded14-p2 --uc 1,2,3,4 > scorer_f6-bounded14-p2.json
+# UC1 live: kursun scorer.py'si aynen (scorer_f6-live14b-v1_uc1.json, 470 s)
+```
+
+`py/score_fast.py` kursun scorer'ını içe aktarır ve yalnız UC2'nin resmi eşleştirmesini indeksli (ikili arama) eşdeğeriyle
+değiştirir: orijinali her aday için 20 yıllık katalogu baştan tarar (14 günün ~50 k adayında saatler sürdü ve bellek
+sınırında öldürüldü). Öz-test (`score_fast_selftest.txt`): üç ardışık aday bloğunda orijinal ve indeksli eşleşmeler aynı.
+
+| metrik | f6-live14b-v1 | f6-bounded14-p2 |
+|---|---|---|
+| UC1 trigger (ON) / pick / eşleşen | 420 616 / 216 563 / 102 575 | aynı |
+| UC1 precision / recall | **0,244 / 0,474** | aynı |
+| UC1 trigger − pick medyan / p95 | 120 / 1 470 ms | aynı |
+| station_health satır / tekrar / too-late / boşluk s | 799 651 / 14 / 0 / 587 738,81 | 799 731 / 14 / 0 / 587 738,81 |
+| UC2 aday / DISCARDED payı | 50 575 / 0,209 | aynı |
+| UC2 matched rate / yanlış aday/gün | **0,372 / 1 793** | aynı |
+| UC2 katalog recall (M ≥ 2,5, ≤ 100 km) | 0,815 | aynı |
+| UC2 grup eşleşmesi resmiyle aynı | 0,9959 | 0,9985 |
+| UC2 time-to-match medyan / p95 | 359,8 / 583,3 s | 360,3 / 584,3 s |
+| UC3 v1 2019: n / Brier / taban / skill | 101 360 / 0,01943 / 0,02904 / **0,331** | aynı |
+| UC4 v1: tahmin / MAE | 50 561 / **0,941** | aynı |
+| UC4 hit / miss / yanlış alarm (M ≥ 4, ≤ 100 km) | 29 / 78 / 155 | aynı |
+
+- **Farklar yalnız kuyrukta:** station_health'in +80 satırı (yukarıda), grup eşleşmesi uyumu ve time-to-match (live
+  durdurulduğunda 27 + 14 aday henüz MATCHED olmamış, 9 REVISED yazılmamıştı; `hive_exp1_extra.txt`: ufuksuz son durum
+  2 062 adayda farklı — 2 012 PENDING_VALIDATION → UNMATCHED, 27 PENDING_VALIDATION → MATCHED, 14 UNMATCHED → MATCHED,
+  8 MATCHED → REVISED, 1 UNMATCHED → REVISED; hepsi live ufkundan sonra). Scorer'ın gecikme alanları `--speed max`'te
+  anlamsızdır (bounded'da duvar saati alanları da anlamsız) ve tabloya alınmadı.
+- **Tekrar yok:** her tabloda satır sayısı = farklı anahtar sayısı (trigger 841 176, aday durum satırı 180 821 /
+  182 908, tahmin 50 561 + 126 000 — iki koşuda; `hive_exp1_extra.txt`).
+- **Tam tier Dev tier'den kötü:** matched rate 0,37 (Dev günü 0,90) ve günde ~1 800 yanlış aday. 40 istasyonda trigger
+  hassasiyeti 0,24 iken (günde ~30 000 ON) referans ilişkilendirme (ilk istasyondan 15 s, 150 km) gürültü trigger'larından
+  çok sayıda 3 istasyonlu aday kurar; 5 istasyonlu Dev tier'de bu nadirdir. UC4'ün MAE'si 14 günde 0,94 (2018 eğitim
+  pencerelerinde 0,25): adayların çoğu küçük olaylarla ya da hiçbir olayla eşleşmez, model küçük olaylarda yukarı
+  sapar (Dev tier: M < 3 için +0,54).
+- **Girdi:** kanonik topic'in ilk producer denemesi (`producer_14d.log`) heap eşitliği hatasıyla çöktü (`0dd4686`);
+  topic'te yalnız ikinci denemenin mesajları var: 12 partition'ın offset toplamı 59 301 449 = `producer_14d_b.log`'un
+  `messages`'ı (`canonical_topic_offsets.txt`). Scorer'ın 14 tekrarı (aynı seed + başlangıç) hep CI.CLC'de,
+  2019-07-15 20:07–20:08 (11 + 3); live ve bounded'da aynı → girdide iki kez gelen chunk'lar, job onları atıp sayıyor.
+

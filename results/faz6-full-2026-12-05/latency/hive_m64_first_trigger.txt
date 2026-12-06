@@ -1,0 +1,48 @@
++---------------+--------------+-----------+------+--------+
+|    seed_id    |     kind     |     t     |  ms  |  peak  |
++---------------+--------------+-----------+------+--------+
+| CI.ARV..HHZ   | TRIGGER_ON   | 17:33:29  | 58   | 4.07   |
+| CI.ARV..HHZ   | TRIGGER_OFF  | 17:33:32  | 378  | 4.1    |
+| CI.ISA..HHZ   | TRIGGER_ON   | 17:33:39  | 458  | 4.01   |
+| CI.DAW..HHZ   | TRIGGER_ON   | 17:33:40  | 783  | 4.08   |
+| CI.ISA..HHZ   | TRIGGER_OFF  | 17:33:42  | 718  | 4.01   |
+| CI.DAW..HHZ   | TRIGGER_OFF  | 17:33:46  | 963  | 4.85   |
+| CI.WBM..HHZ   | TRIGGER_ON   | 17:33:47  | 203  | 4.03   |
+| CI.WBM..HHZ   | TRIGGER_OFF  | 17:33:49  | 563  | 4.75   |
+| CI.POR..HHZ   | TRIGGER_ON   | 17:33:49  | 773  | 4.2    |
+| CI.POR..HHZ   | TRIGGER_OFF  | 17:33:51  | 953  | 6.92   |
+| CI.CLC..HHZ   | TRIGGER_ON   | 17:33:52  | 128  | 14.03  |
+| CI.SRT..HHZ   | TRIGGER_ON   | 17:33:53  | 578  | 19.55  |
+| CI.CCC..HHZ   | TRIGGER_ON   | 17:33:53  | 788  | 7.49   |
+| CI.TOW2..HHZ  | TRIGGER_ON   | 17:33:54  | 188  | 13.19  |
+| CI.SLA..HHZ   | TRIGGER_ON   | 17:33:54  | 218  | 9.39   |
+| CI.LRL..HHZ   | TRIGGER_ON   | 17:33:54  | 308  | 7.52   |
+| CI.WRC2..HHZ  | TRIGGER_ON   | 17:33:54  | 378  | 18.81  |
+| CI.MPM..HHZ   | TRIGGER_ON   | 17:33:55  | 698  | 14.36  |
+| CI.WBM..HHZ   | TRIGGER_ON   | 17:33:55  | 803  | 4.63   |
+| CI.ISA..HHZ   | TRIGGER_ON   | 17:33:56  | 108  | 4.04   |
+| CI.JRC2..HHZ  | TRIGGER_ON   | 17:33:56  | 228  | 5.98   |
+| CI.WCS2..HHZ  | TRIGGER_ON   | 17:33:56  | 308  | 6.01   |
+| CI.ISA..HHZ   | TRIGGER_OFF  | 17:33:58  | 318  | 4.55   |
+| CI.WMF..HHZ   | TRIGGER_ON   | 17:33:58  | 478  | 8.11   |
+| CI.DTP..HHZ   | TRIGGER_ON   | 17:33:58  | 548  | 10.58  |
+| CI.WBS..HHZ   | TRIGGER_ON   | 17:33:59  | 188  | 10.32  |
+| CI.DAW..HHZ   | TRIGGER_ON   | 17:33:59  | 423  | 4.78   |
++---------------+--------------+-----------+------+--------+
++-------------------+---------------------+-----------+------+-----------+-----+----------------------------------------------------+-------------------+
+|   candidate_id    |        state        |  first_t  |  ms  |  state_t  |  n  |                      stations                      | catalog_event_id  |
++-------------------+---------------------+-----------+------+-----------+-----+----------------------------------------------------+-------------------+
+| 270d0b069fca903f  | PRELIMINARY         | 17:33:39  | 458  | 17:33:47  | 3   | ["CI.ISA..HHZ","CI.DAW..HHZ","CI.WBM..HHZ"]        | NULL              |
+| 270d0b069fca903f  | CONFIRMED           | 17:33:39  | 458  | 17:33:49  | 4   | ["CI.ISA..HHZ","CI.DAW..HHZ","CI.WBM..HHZ","CI.POR..HHZ"] | NULL              |
+| 270d0b069fca903f  | PENDING_VALIDATION  | 17:33:39  | 458  | 17:33:54  | 11  | ["CI.ISA..HHZ","CI.DAW..HHZ","CI.WBM..HHZ","CI.POR..HHZ","CI.CLC..HHZ","CI.SRT..HHZ","CI.CCC..HHZ","CI.TOW2..HHZ","CI.SLA..HHZ","CI.LRL..HHZ","CI.WRC2..HHZ"] | NULL              |
+| e0a687d0fee9a89e  | PRELIMINARY         | 17:33:55  | 698  | 17:33:56  | 3   | ["CI.MPM..HHZ","CI.WBM..HHZ","CI.ISA..HHZ"]        | NULL              |
+| e0a687d0fee9a89e  | CONFIRMED           | 17:33:55  | 698  | 17:33:56  | 4   | ["CI.MPM..HHZ","CI.WBM..HHZ","CI.ISA..HHZ","CI.JRC2..HHZ"] | NULL              |
+| e0a687d0fee9a89e  | PENDING_VALIDATION  | 17:33:55  | 698  | 17:34:10  | 30  | ["CI.MPM..HHZ","CI.WBM..HHZ","CI.ISA..HHZ","CI.JRC2..HHZ","CI.WCS2..HHZ","CI.WMF..HHZ","CI.DTP..HHZ","CI.WBS..HHZ","CI.DAW..HHZ","CI.WOR..HHZ","CI.WHF..HHZ","CI.CCA..HHZ","CI.GSC..HHZ","CI.HAR..HHZ","CI.LMR2..HHZ","CI.HYS..HHZ","CI.TEH..HHZ","CI.WAS2..HHZ","CI.CGO..HHZ","CI.CWC..HHZ","CI.EDW2..HHZ","CI.RRX..HHZ","CI.FUR..HHZ","CI.AVM..HHZ","CI.LDR..HHZ","CI.SHO..HHZ","CI.TPO..HHZ","CI.SPG2..HHZ","CI.FDR..HHZ","CI.SLA..HHZ"] | NULL              |
+| e0a687d0fee9a89e  | MATCHED             | 17:33:55  | 698  | 17:42:09  | 30  | ["CI.MPM..HHZ","CI.WBM..HHZ","CI.ISA..HHZ","CI.JRC2..HHZ","CI.WCS2..HHZ","CI.WMF..HHZ","CI.DTP..HHZ","CI.WBS..HHZ","CI.DAW..HHZ","CI.WOR..HHZ","CI.WHF..HHZ","CI.CCA..HHZ","CI.GSC..HHZ","CI.HAR..HHZ","CI.LMR2..HHZ","CI.HYS..HHZ","CI.TEH..HHZ","CI.WAS2..HHZ","CI.CGO..HHZ","CI.CWC..HHZ","CI.EDW2..HHZ","CI.RRX..HHZ","CI.FUR..HHZ","CI.AVM..HHZ","CI.LDR..HHZ","CI.SHO..HHZ","CI.TPO..HHZ","CI.SPG2..HHZ","CI.FDR..HHZ","CI.SLA..HHZ"] | 38443183          |
++-------------------+---------------------+-----------+------+-----------+-----+----------------------------------------------------+-------------------+
++-------------------+--------+------------+-----------+
+|    p.entity_id    | m_hat  | p.alerted  |  first_t  |
++-------------------+--------+------------+-----------+
+| 270d0b069fca903f  | 2.77   | false      | 17:33:39  |
+| e0a687d0fee9a89e  | 4.32   | true       | 17:33:55  |
++-------------------+--------+------------+-----------+

@@ -12,6 +12,19 @@ run_id). Sonra job savepoint ile durdurulur, aynı topic'in bounded koşusu refe
 `infra/hive/exp4_faults.hql` live ↔ referansı ufka kadar (aralık sonu − 10 dk; live savepoint'le durdurulduğu için
 girdinin sonunu görmez) anahtar düzeyinde karşılaştırır.
 
+**Neden `--speed 10` ve hangi hata modeli.** Spec'in hızları 1 / 60 / max; deney 4 bir hız şartı koymaz. 1 saatlik
+M7.1 aralığını `--speed 1`'de koşmak 90 dk, `max`'ta ise job girdinin büyük kısmını kill anından önce bitirir (kill
+"çalışırken" olmaz). `--speed 10` kill'i akışın ortasına koyar ve kill sonrasında hâlâ ~5 dk duvar saati veri gelir.
+Hata modeli: TaskManager sürecinin ani ölümü (SIGKILL, konteyner yeniden başlar) ve Flink'in otomatik yeniden
+başlatması (restart strategy, aynı job) — job'ı elle iptal edip savepoint/checkpoint'ten yeniden göndermek değil.
+JobManager ve Kafka/HDFS ayakta kalır.
+
+**UC3 forecast kontrolünün kapsamı.** UC3 yalnız kanonik katalog topic'inden beslenir; o topic 2020-01-15'e kadar
+baştan yazılıdır ve live job onu ilk dakikada okur (katalog dalga formuyla adımlanmaz: STATUS S7 kararı; spec §3.2
+"aynı --wall-zero" önerisinden bilinçli sapma, watermark hatasını da bu ortaya çıkardı). 126 000 forecast'ın çoğu
+kill'den önce yazılıp commit edilmiştir: bu satırların 0 kayıp / 0 fazlalığı "restore sonrası yeniden yayım yok"u
+gösterir, "uçuştaki veri kaybolmadı"yı değil. Uçuştaki veri için kanıt UC1, UC2 ve UC4 satırlarıdır.
+
 ```bash
 bash scripts/exp4_kill.sh f6-exp4c
 bash scripts/stop-live.sh f6-exp4c
@@ -47,14 +60,14 @@ snapshot → restore → yeni kayıt olmadan watermark geri gelir).
 | triggers | 5 114 | 5 114 | 0 | 0 |
 | candidates (durum satırları) | 935 | 935 | 0 | 0 |
 | predictions eew_magnitude (UC4) | 274 | 274 | 0 | 0 |
-| alerts (UC4, alerted = true) | 78 | 78 | — | — |
+| alerts (UC4, alerted = true; ufka kadar 76 = 76, `f6-exp4d/hive_exp4_alerts.txt`) | 78 | 78 | 0 | 0 |
 | predictions forecast_m3_7d (UC3) | 126 000 | 126 000 | 0 | 0 |
 | station_health | 3 520 | 3 520 | — | — |
 
 Anahtarlar deterministik: trigger (seed_id, kind, trigger_event_ms), aday durumu (candidate_id, state,
 state_event_ms), tahmin (model_name, entity_id, event_ms). UC1/UC2/UC4 ufka kadar (aralık sonu − 10 dk; live
 savepoint'le durdurulduğu için girdinin sonunu görmez), UC3 forecast'ları ufuksuz (yalnız katalogdan beslenir; iki
-koşu da katalog topic'inin tamamını okur: 2019-07-04 → 2020-01-15 × 140 hücre = 126 000). Satır = anahtar: tekrar yok.
+koşu da katalog topic'inin tamamını okur: 2019-06-04 → 2020-01-15, 900 slot × 140 hücre = 126 000). Satır = anahtar: tekrar yok.
 (İlk Hive denemesinde kayıp/fazlalık kontrolleri tek bir UNION ALL sorgusuydu ve Tez'in 120 sayaç sınırını aştı;
 `exp4_faults.hql` artık her kontrolü ayrı ifadede çalıştırır.)
 

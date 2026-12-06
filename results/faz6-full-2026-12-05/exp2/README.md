@@ -7,9 +7,10 @@ UC1 + UC2 (`--uc 1,2`), ajanda payı 10 s; ek kontrol koşusu `exp2-j5-L1000-s0`
 
 ```bash
 bash scripts/exp2_late.sh produce          # iki topic (results/faz6-full-2026-12-05/exp2/produce.log)
-bash scripts/exp2_late.sh run              # 5 bounded koşu (results/exp2_runs.log)
+bash scripts/exp2_late.sh run              # 5 bounded koşu (script results/exp2_runs.log'a yazar; kayıt burada: exp2_runs.log)
 bash scripts/hive.sh -f infra/hive/repair.hql
 bash scripts/hive.sh -f infra/hive/exp2_counts.hql   # → hive_exp2.txt (+ hive_exp2.png)
+bash scripts/hive.sh -f infra/hive/exp2_keys.hql     # → hive_exp2_keys.txt (j5-L5000 ↔ j0, anahtar düzeyinde)
 ```
 
 ## Sonuç (`hive_exp2.txt`)
@@ -27,9 +28,10 @@ bash scripts/hive.sh -f infra/hive/exp2_counts.hql   # → hive_exp2.txt (+ hive
 ## Yorum
 
 - **L ≥ jitter iken jitter görünmez:** j5-L5000'in trigger'ları ve aday durum satırları j0 ile **anahtar düzeyinde
-  aynı** (trigger farkı 0, aday durum satırı farkı 0; Hive FULL OUTER JOIN). Tek bedel gecikme: chunk'lar
+  aynı** (iki yönde: trigger anahtarı + peak_ratio farkı 0 / 0, aday durum satırı + katalog olayı farkı 0 / 0;
+  `infra/hive/exp2_keys.hql` → `hive_exp2_keys.txt`). Tek bedel gecikme: chunk'lar
   sıralama tamponunda ortalama 2,0 s bekler (j0'da 0) — UC4 alarmları da L kadar geç çıkar (gecikme pencereleri:
-  L 1 → 5 s her şehirde uyarıyı 4,1 s kısaltıyor, `../latency/README.md`).
+  L 1 → 5 s her şehirde uyarıyı 4,0–4,1 s kısaltıyor, `../latency/README.md`).
 - **L < jitter iken referans yöntem çöker:** 5 s jitter'de L 1 s ile chunk'ların %31,5'i "too late" (side output
   `late_chunks`, boşluk sayılır). Spec'in kuralı "1 s'den uzun boşluktan sonra sıfırla ve 30 s ısın": sık boşluklar
   istasyonları sürekli ısınma sessizliğinde tutar → TRIGGER_ON 42 431 → 1 578 (%96 kayıp), aday 4 611 → 23. Kayıp

@@ -26,7 +26,9 @@ Skorlar kursun scorer'ı, pencereyle sınırlı:
 - **L yalnız gecikmeyi değiştirir, kararları değil** (jitter 0): uçtan uca gecikme L + (0–1 s heartbeat) + ~0,1 s.
   M7.1'de L 1 s ile 5 s arasındaki tek fark pencerenin son 3 s'sidir: L 1 koşusunda 03:44:54–03:44:57 arası 9 trigger
   (8 OFF + 1 ON) var, L 5'te yok — live job durdurulduğunda 5 s'lik sıralama tamponu henüz bırakılmamıştı. Daha önceki
-  hiçbir trigger farklı değil.
+  hiçbir trigger farklı değil. Aday (179 / 178) ve tahmin (179 / 177) farkları da aynı kuyruktan
+  (`hive_L1_vs_L5.txt`, `infra/hive/lat_L1_vs_L5.hql`): yalnız L 1'de olan 3 aday satırı (03:44:53, iki aday
+  PRELIMINARY/CONFIRMED) ve bu iki adayın tahminleri (03:44:51, alarm yok); L 5'te olup L 1'de olmayan satır yok.
 - Bütçenin kaynağı: `py/latency_budget.py` (3. istasyonun trigger'ı `uc4_features_avro.trigger_ms`'ten).
 - **Kafka = HDFS:** `kafka_seis_predictions_f6lat.txt` (seis.predictions'ın bu dört run'a ait 570 kaydı) = 107 + 107 + 179 + 177
   HDFS satırı; 148 alarm = 13 + 13 + 61 + 61. M7.1 penceresinin 61 alarmından 14'ü M ≥ 4 isabet, 47'si M < 4 artçılar
@@ -43,7 +45,7 @@ Skorlar kursun scorer'ı, pencereyle sınırlı:
 
 **Kör bölge:** Ridgecrest ve Trona (merkez üssüne ~15–25 km) her iki olayda da S dalgası alarmdan önce gelir (negatif).
 Alarm origin'den 8–13 s sonra (L 1) yayınlandığından kör bölgenin yarıçapı ≈ 3,5 km/s × (alarm − origin) ≈ 30–45 km
-(derinlik dahil). L 5 her şehirde uyarıyı tam 4,1 s kısaltır.
+(derinlik dahil). L 5 her şehirde uyarıyı 4,0–4,1 s kısaltır (M6.4 4,11 s, M7.1 3,99 s; bütçe 13,12 → 17,23 ve 8,19 → 12,18 s).
 
 ## Gecikme bütçesi (`py/latency_budget.py`, `budget.json`)
 
@@ -71,10 +73,17 @@ M ≥ 6 olayın alarmı, olay zamanı ekseninde (duvar saati − replay_offset_m
 
 - **Doyma:** M6.4 → 4,32, M7.1 → 4,72. İlk 3 s P penceresi büyük olayların büyüklüğünü taşımaz (τc/Pd doyması); alarm
   eşiği (4,0) yine de aşılır, büyüklük değil alarm kararı doğru.
-- **Yanlış alarmlar:** M7.1 penceresi (f6-lat-m71-L1000) 47: 24'ü hiçbir katalog olayıyla eşleşmeyen adaylar, 23'ü
-  M 3,2–4,0 olaylarla eşleşen (3 tanesi M 4,0 ama aday DISCARDED, scorer bunu isabet saymaz). M6.4 penceresinde 12
-  (M 2,6–3,8 eşleşen 7, PENDING/DISCARDED 5). Model yalnız 3 s P penceresinin Pd, τc ve uzaklığını görür; yoğun artçı
+- **Yanlış alarmlar** (`py/uc4_alarm_breakdown.py`, scorer'ın kararını aynen tekrarlayıp nedene ayırır;
+  `alarm_breakdown_*.json`): FALSE_ALARMS_PLACEHOLDER Model yalnız 3 s P penceresinin Pd, τc ve uzaklığını görür; yoğun artçı
   dizisinde kalibrasyonu M 4 civarında yukarı kayıyor (v1'in sınırı; arka plan gürültüsü özelliği yok).
-- **İlk trigger M6.4'te origin'den 6,7 s sonra:** en yakın istasyon CI.CLC 18,3 km (P ≈ 3,0 s @ 6 km/s); STA/LTA
-  tetiklemesi P varışından ~3,7 s sonra; ilk üç istasyon 0,41 s içinde tetiklendi (hesaplanan P varışları 3,0 / 4,1 / 4,3 s). M7.1'de en yakın istasyon 9,5 km (P ≈ 1,6 s), ilk trigger 1,04 s — katalog
-  origin'i ile dalga hızı varsayımının belirsizliği içinde. M6.4'teki ek gecikmenin nedenini incelemedik.
+- **M6.4'te "origin → ilk trigger" 6,70 s: 3,13 s P yolu + 3,57 s ilişkilendirme kaybı** (`hive_m64_first_trigger.txt`,
+  `infra/hive/m64_first_trigger.hql`). En yakın istasyon CI.CLC'nin TRIGGER_ON'u 17:33:52.128 — analistin P pick'iyle
+  aynı milisaniye (origin + 3,13 s); SRT, CCC, TOW2, SLA, LRL, WRC2 1–2,3 s içinde izliyor. Ama bu yedi trigger yeni bir
+  aday açmadı: origin'den 9,5 s önce ISA (17:33:39.458), DAW, WBM, POR'un tetiklenmesiyle açılmış `270d0b069fca903f`
+  adayının 15 s'lik ilişkilendirme penceresine (ilk istasyonun trigger'ından itibaren, spec'in referans kuralı) düştüler.
+  O aday origin'den önce başladığı için M6.4 ile eşleşemez (UC4 M̂ 2,77, alarm yok). Pencere 17:33:54.458'de kapanınca
+  sonraki trigger (MPM 17:33:55.698) M6.4 ile eşleşen `e0a687d0fee9a89e` adayını açtı. Bütçedeki "ilk trigger" bu
+  adayın ilk trigger'ıdır. Referans ilişkilendirmenin zayıflığı: yoğun öncü/artçı etkinlikte ilgisiz trigger'larla
+  açılmış bir aday büyük olayın ilk istasyonlarını yutabilir (daha iyi yöntem: konum tutarlılığı ya da pencerenin her
+  yeni trigger'da yeniden değerlendirilmesi). M7.1'de en yakın istasyon 9,5 km (P ≈ 1,6 s), ilk trigger 1,04 s —
+  katalog origin'i ve dalga hızı varsayımının belirsizliği içinde (bu saat için pick dosyası yok).

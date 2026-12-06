@@ -1,0 +1,1 @@
+kafka-get-offsets seis.waveform.chunks (12 partition toplamı, 2026-12-06T04:39:30Z): 59301449 = producer_14d_b.log 'messages' → ilk (çöken) denemenin mesajı topic'te yok
