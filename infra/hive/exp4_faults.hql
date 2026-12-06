@@ -6,6 +6,7 @@
 -- (MAX watermark) hiç görmez; bounded referans sonda UC1 flush'ını, UC2'nin 24 h UNMATCHED kapanışlarını, aralık
 -- sonrasındaki katalog eşleşmelerini ve UC4 INCOMPLETE'lerini yazar. hz = aralık sonu − 10 dk (script hesaplar).
 
+-- (Tez sayaç sınırı 120: kayıp/fazlalık kontrolleri ayrı ifadeler)
 -- 1) Tekrar: tablo başına satır / farklı anahtar (tahminler model başına: eew_magnitude = UC4, forecast_m3_7d = UC3)
 SELECT 'triggers' AS t, count(*) AS rows_n, count(DISTINCT concat_ws('|', seed_id, kind, cast(trigger_event_ms AS STRING))) AS keys_n
 FROM triggers_avro WHERE run_id = '${hivevar:run}'
@@ -26,18 +27,15 @@ FROM station_health_avro WHERE run_id = '${hivevar:run}';
 SELECT 'triggers_missing' AS t, count(*) AS n FROM triggers_bounded b
 LEFT JOIN (SELECT DISTINCT seed_id, kind, trigger_event_ms FROM triggers_avro WHERE run_id = '${hivevar:run}') l
   ON l.seed_id = b.seed_id AND l.kind = b.kind AND l.trigger_event_ms = b.trigger_event_ms
-WHERE b.run_id = '${hivevar:ref}' AND b.trigger_event_ms < ${hivevar:hz} AND l.seed_id IS NULL
-UNION ALL
+WHERE b.run_id = '${hivevar:ref}' AND b.trigger_event_ms < ${hivevar:hz} AND l.seed_id IS NULL;
 SELECT 'candidates_missing', count(*) FROM candidates_bounded b
 LEFT JOIN (SELECT DISTINCT candidate_id, state, state_event_ms FROM candidates_avro WHERE run_id = '${hivevar:run}') l
   ON l.candidate_id = b.candidate_id AND l.state = b.state AND l.state_event_ms = b.state_event_ms
-WHERE b.run_id = '${hivevar:ref}' AND b.state_event_ms < ${hivevar:hz} AND l.candidate_id IS NULL
-UNION ALL
+WHERE b.run_id = '${hivevar:ref}' AND b.state_event_ms < ${hivevar:hz} AND l.candidate_id IS NULL;
 SELECT 'predictions_missing', count(*) FROM predictions_bounded b
 LEFT JOIN (SELECT DISTINCT model_name, entity_id, event_ms FROM predictions_avro WHERE run_id = '${hivevar:run}') l
   ON l.model_name = b.model_name AND l.entity_id = b.entity_id AND l.event_ms = b.event_ms
-WHERE b.run_id = '${hivevar:ref}' AND b.model_name = 'eew_magnitude' AND b.event_ms < ${hivevar:hz} AND l.entity_id IS NULL
-UNION ALL
+WHERE b.run_id = '${hivevar:ref}' AND b.model_name = 'eew_magnitude' AND b.event_ms < ${hivevar:hz} AND l.entity_id IS NULL;
 -- UC3 forecast'ları yalnız katalogdan beslenir (live ve referans katalog topic'inin tamamını okur): ufuksuz
 SELECT 'forecasts_missing', count(*) FROM predictions_bounded b
 LEFT JOIN (SELECT DISTINCT model_name, entity_id, event_ms FROM predictions_avro WHERE run_id = '${hivevar:run}') l
@@ -49,20 +47,17 @@ SELECT 'triggers_extra' AS t, count(*) AS n FROM (SELECT DISTINCT seed_id, kind,
   WHERE run_id = '${hivevar:run}' AND trigger_event_ms < ${hivevar:hz}) l
 LEFT JOIN (SELECT seed_id, kind, trigger_event_ms FROM triggers_bounded WHERE run_id = '${hivevar:ref}') b
   ON l.seed_id = b.seed_id AND l.kind = b.kind AND l.trigger_event_ms = b.trigger_event_ms
-WHERE b.seed_id IS NULL
-UNION ALL
+WHERE b.seed_id IS NULL;
 SELECT 'candidates_extra', count(*) FROM (SELECT DISTINCT candidate_id, state, state_event_ms FROM candidates_avro
   WHERE run_id = '${hivevar:run}' AND state_event_ms < ${hivevar:hz}) l
 LEFT JOIN (SELECT candidate_id, state, state_event_ms FROM candidates_bounded WHERE run_id = '${hivevar:ref}') b
   ON l.candidate_id = b.candidate_id AND l.state = b.state AND l.state_event_ms = b.state_event_ms
-WHERE b.candidate_id IS NULL
-UNION ALL
+WHERE b.candidate_id IS NULL;
 SELECT 'predictions_extra', count(*) FROM (SELECT DISTINCT model_name, entity_id, event_ms FROM predictions_avro
   WHERE run_id = '${hivevar:run}' AND model_name = 'eew_magnitude' AND event_ms < ${hivevar:hz}) l
 LEFT JOIN (SELECT model_name, entity_id, event_ms FROM predictions_bounded WHERE run_id = '${hivevar:ref}') b
   ON l.model_name = b.model_name AND l.entity_id = b.entity_id AND l.event_ms = b.event_ms
-WHERE b.entity_id IS NULL
-UNION ALL
+WHERE b.entity_id IS NULL;
 SELECT 'forecasts_extra', count(*) FROM (SELECT DISTINCT model_name, entity_id, event_ms FROM predictions_avro
   WHERE run_id = '${hivevar:run}' AND model_name = 'forecast_m3_7d') l
 LEFT JOIN (SELECT model_name, entity_id, event_ms FROM predictions_bounded WHERE run_id = '${hivevar:ref}') b
