@@ -777,6 +777,8 @@ def report_run_ids():
         pre = R[max(0, m.start() - 2): m.start()]
         if re.search(r"\d{4}-\d\d-\d\d$", tok) or tok.endswith("-from") or pre == "--":
             continue  # tarihli klasör adları ve --uc3-live-from gibi bayraklar
+        if R[m.end() - 1: m.end() + 2].startswith(("-*", "*")) or R[m.end(): m.end() + 2] in ("-*", "*`"):
+            continue  # "f6-lat-*" gibi koşu ailesi kalıpları tek bir run_id değildir
         ids.setdefault(tok, line_of(m.start()))
         # "base / -L5000", "-p1/-p2/-p4" kısaltmalarını aç
         tail = R[m.end(): m.end() + 40]
@@ -1300,13 +1302,34 @@ class ConsistencyTests(unittest.TestCase):
         self.assertRegex(R, r"random split")
         self.assertRegex(R, r"(?i)splits are by time")
 
-    def test_h12_catalog_in_step_deviation_disclosed(self):
-        """§3.2 (iki producer aynı --wall-zero ile adımlı) uygulanmadı; rapor bunu §5.4 ve §10'da açıklamalı."""
-        self.assertRegex(R, r"All our runs read a\s+catalog topic written in advance")
-        self.assertRegex(R, r"\*\*Catalog not replayed in step\.\*\*")
+    def test_h12_catalog_in_step_measured(self):
+        """Spec §3.2 (iki producer aynı --wall-zero ile adımlı): adımlı katalog koşuları rapordaki sayılarla aynı mı.
+        results/latency-instep-2026-12-06/summary.json: bölünmüş UC2 scorer'ın karar ölçütlerinde f6-lat-* ile aynı;
+        tek operatörlü kod (…-old) puanlama gecikmesi p95 ≈ 25 s, en çok ≈ 44 s."""
+        summ = J("results/latency-instep-2026-12-06/summary.json")["runs"]
+        for run in ("f6-instep-m71-L1000", "f6-instep-m64-L1000"):
+            self.assertTrue(all(summ[run]["scorer_equal_to_reference"].values()), run)
+        old = summ["f6-instep-m71-L1000-old"]["scoring_latency_ms"]
+        self.assertEqual(25, round(old["p95"] / 1000))
+        self.assertEqual(44, int(old["max"] / 1000))
+        self.assertRegex(R, r"\*\*Catalog in step with the waveforms \(spec §3\.2\)\.\*\*")
+        self.assertRegex(R, r"delayed alerts by up to 44 s \(p95 25 s\)")
+        self.assertRegex(R, r"\*\*Catalog in step only in the latency windows\.\*\*")
+        self.assertNotRegex(R, r"Not measured|penalty is derived from the operator's logic")
 
-    def test_h13_exp4_scorer_not_run_is_disclosed(self):
-        self.assertRegex(R, r"Experiment 4 was not scored by the course scorer")
+    def test_h13_exp4_scored_by_course_scorer(self):
+        """Deney 4'ün tekrarı (f6-exp4e) kursun scorer'ıyla: live ve referansın karar ölçütleri aynı, rapor sayıları JSON'la aynı."""
+        a = J("results/exp4-f6-exp4e/scorer_f6-exp4e.json")
+        b = J("results/exp4-f6-exp4e/scorer_f6-exp4e-ref.json")
+        for k in ("triggers", "precision", "recall"):
+            self.assertEqual(a["uc1"][k], b["uc1"][k], k)
+        for k in ("candidates", "matched_rate"):
+            self.assertEqual(a["uc2"][k], b["uc2"][k], k)
+        for k in ("predictions", "mae_magnitude", "hits", "misses", "false_alarms"):
+            self.assertEqual(a["uc4"]["v1"][k], b["uc4"]["v1"][k], k)
+        self.assertRegex(R, r"UC1 2 107 triggers, precision %.3f, recall %.3f" % (a["uc1"]["precision"], a["uc1"]["recall"]))
+        self.assertRegex(R, r"UC4 234 predictions, MAE %.3f, 16 / 29 / 60" % a["uc4"]["v1"]["mae_magnitude"])
+        self.assertNotRegex(R, r"Experiment 4 was not scored by the course scorer")
 
     def test_h14_exp3_parallel_run_disclosed(self):
         self.assertRegex(R, r"Experiment 3 is a parallel run, not a catch-up")

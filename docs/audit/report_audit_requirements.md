@@ -271,3 +271,17 @@ kontrol), R-REP-11 (zip içeriği), R-REP-12 (canlı demo); ayrıca Hive'daki `e
 Denetimin sınırları: Java testleri, Hive sorguları ve zip içeriği çalıştırılamadı; PDF yalnız `pdftotext` ile anahtar ifadeler
 düzeyinde karşılaştırıldı (sayfa düzeni/figür kalitesi değil); `rules/*.yaml`'daki `on`/`off` anahtarları YAML 1.1'de boolean
 olduğundan PyYAML kullanan bir Python tüketicisi `True`/`False` anahtarı görür (Java tarafı etkilenmiyor; testler bunu normalize ediyor).
+
+## Güncelleme (6 Ara akşam, aynı branch)
+
+- R-ARCH-4 / R-UC4-14 (katalog adımlı değil): **PASS** — UC2 bölündü, iki pencere katalog adımlı ölçüldü
+  (`results/latency-instep-2026-12-06/`, rapor §5.4, §10).
+- R-EXP6-1 (provenance): **PARTIAL → daraldı** — 6 Ara koşuları, `uc4-train-features-3` ve `dev-uc4b-bounded` satırları
+  `results/provenance-2026-12-06/experiment_runs_extra.txt`'te; kalan beş koşu §7'de açıkça listeli (satırları Görkem'in export'unda).
+- R-EXP5-2 (gecikme koşularının eşzamanlılığı): **PASS** — §5.4 ve §10.
+- R-WIN-3 / R-WIN-6 (pencereler, UC4 bölmesi): **PASS** — §5.4.
+- R-UC3-11 (Ridgecrest max_mag_7d): **PASS** — paragraf düzeltildi (komşu hücreden revizyonla geçiş).
+- R-UC1-8 / R-UC4-15 (Hive görüntüleri Dev tier): **PASS** — tam tier görüntüler (`img/hive_uc1_full.png`, `img/hive_uc4_full.png`).
+- R-ARCH-9 (Dev tier boyutu): **PASS** — §3.2 (188,6 MB → ≈ 21 GB).
+- Denetim 4'ün kalanları: deney 4 scorer'ı, checkpoint boyutu, STREAMING açıkça — **PASS** (§6.4, §10, Launcher).
+- R-EXP3-2 (catch-up, v2 scorer'ı): değişmedi (PARTIAL).

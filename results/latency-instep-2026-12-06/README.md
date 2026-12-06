@@ -12,8 +12,8 @@ pencere boyunca olay dakikası başına bir heartbeat). Live job'lar `scripts/st
 
 | run_id | Pencere | Kod | Not |
 |---|---|---|---|
-| f6-instep-m71-L1000 | 2019-07-06 02:45–03:45 (M7.1 03:19:53) | bölünmüş UC2 (`672ac9b`) | |
-| f6-instep-m64-L1000 | 2019-07-04 17:00–18:00 (M6.4 17:33:49) | bölünmüş UC2 (`672ac9b`) | |
+| f6-instep-m71-L1000 | 2019-07-06 02:45–03:45 (M7.1 03:19:53) | bölünmüş UC2 (`ebb29ae`) | |
+| f6-instep-m64-L1000 | 2019-07-04 17:00–18:00 (M6.4 17:33:49) | bölünmüş UC2 (`ebb29ae`) | |
 | f6-instep-m71-L1000-old | 2019-07-06 02:45–03:45 | bölünmeden önceki kod (`bc62f5f`) | kontrol |
 
 Üç koşu aynı anda, bulut VM'de (4 çekirdek, 15 GB; Kafka, HDFS, Hive ve Flink aynı makinede) koştu; f6-lat-* ise Görkem'in

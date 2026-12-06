@@ -40,15 +40,18 @@ Background for the report's "Hardest data problems" and "Honest limits" sections
   available_at order. The number of late inputs is written to experiment_runs.args at the end of a bounded run
   (`result.uc2_late_items`). Evidence: Dev day bounded, slack 0 ↔ 10 s, 7 tables identical (`results/fixes-2026-12-05/`);
   experiment 2, slack 0 ↔ 10 s with jitter 5 s, 0 late inputs, identical candidate rows.
-- **UC2 waits for the catalog watermark.** The UC2 operator processes its agenda at the minimum of the trigger and
-  catalog watermarks, so that live and bounded take every decision in the same order. All our runs read a catalog
-  topic written in advance (`--speed max`, 2000 → 2020-01-15; a deliberate choice to keep the canonical topics fixed), so the catalog watermark is far ahead
-  and UC2 is driven by the chunk heartbeats alone. With the catalog replayed in step with the waveforms (spec §3.2: same
-  `--wall-zero`, one catalog heartbeat per event-minute), UC2 — and with it PRELIMINARY and the UC4 alert — would wait for
-  the next catalog heartbeat: up to 60 s, about 30 s on average. The measured UC4 latencies and lead times (§5.4) hold
-  for the pre-written catalog only. Fix (not done): advance the candidate life cycle (PRELIMINARY, CONFIRMED, DISCARDED,
-  PENDING_VALIDATION) on the trigger watermark alone and only the catalog matching on the minimum; matching needs only
-  the first trigger time and first station, which are fixed when a candidate is created.
+- **UC2 and the catalog watermark (fixed 6 December).** The single UC2 operator processed its agenda at the minimum of
+  the trigger and catalog watermarks, so that live and bounded take every decision in the same order. With the catalog
+  replayed in step with the waveforms (spec §3.2: same `--wall-zero`, one catalog heartbeat per event-minute), PRELIMINARY
+  — and with it the UC4 alert — waited for the next catalog heartbeat: measured in the M7.1 hour (f6-instep-m71-L1000-old)
+  scoring latency p50 2.4 s, p95 25 s, max 44 s, and the last ~30 s of the hour never decided. UC2 is now two operators on
+  one engine (`Uc2Engine` roles ASSOCIATE and MATCH): association (PRELIMINARY, CONFIRMED, DISCARDED,
+  PENDING_VALIDATION) advances on the trigger watermark alone; matching receives each closed candidate at its close time
+  and advances on the minimum with the catalog. Matching needs only the first trigger time and first station, fixed when a
+  candidate is created, and the matcher keeps the same agenda slack, so closed candidates never arrive behind its
+  watermark. Same decisions as before (`Uc2SplitTest`; old ↔ new code on the Dev-tier day, eq-old-2 / eq-new-2; in-step
+  ↔ pre-written catalog in both latency windows), alert latency independent of the catalog's pace
+  (`results/latency-instep-2026-12-06/`). The 14-day runs keep reading the pre-written canonical catalog topic.
 
 ## UC3
 

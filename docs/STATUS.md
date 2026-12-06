@@ -3,7 +3,7 @@
 > Bu dosya her çalışma oturumunun sonunda güncellenir. Yeni oturum buradan başlar.
 > Plan: `docs/ROADMAP.md` · Spec: `Seismic_Pulse_Term_Project.pdf` · Teslim + sunum: **30 Aralık 2026**.
 
-**Son güncelleme:** 6 Aralık 2026 · Branch: `denetim4-spec` (main'e PR) · Önceki iş PR #2 ile main'de.
+**Son güncelleme:** 6 Aralık 2026 (akşam) · Branch: `uc2-adimli-katalog` (fork `mertcoder/seismic-pulse`, main'e PR açılacak) · Önceki iş PR #2 ve #3 ile main'de.
 
 ## 1. Fazlar
 
@@ -234,3 +234,22 @@ BLOCKER yok. Ayrıntı: `results/denetim4-2026-12-06/README.md`.
 
 **Kalan (kullanıcı):** isim/numara yer tutucusu (rapor + slayt 1); AI kullanımı beyanı kararı. Docker Desktop kapalı:
 HDFS'in volume'u yok, yeniden başlatmadan önce `export/` yedeğinin güncel olduğundan emin ol.
+
+### 6 Ara akşam — UC2 bölünmesi, katalog adımlı ölçüm, Denetim 4'ün kalanları, bağımsız rapor denetimi (branch `uc2-adimli-katalog`)
+| Konu | Durum | Kanıt |
+|---|---|---|
+| M2: UC2 katalog watermark'ını bekliyordu | ✅ UC2 ikiye bölündü (association: trigger watermark'ı; matching: + katalog), aynı motor. `Uc2SplitTest` (20 senaryo × pay 10 s / 0); Dev günü eski ↔ yeni kod 8 tabloda satır satır aynı (eq-old-2 / eq-new-2) | `results/uc2-split-2026-12-06/` |
+| Katalog adımlı ölçüm (Denetim 4 "yapılmadı") | ✅ İki pencere tam tier, katalog aynı `--wall-zero` ile: bölünmüş UC2'yle scorer kararları ve gecikme f6-lat-* ile aynı, lead time farkı ≤ 0,1 s; eski kodla puanlama gecikmesi p95 25 s, en çok 44 s, son ~30 s karara bağlanmadı | `results/latency-instep-2026-12-06/` |
+| Deney 4 scorer'ı (Denetim 4 "yapılmadı") | ✅ Yeni kodla tekrar f6-exp4e: kayıp 0 / tekrar 0, ilk çıktı 29,7 s; scorer live = referans (farklar ufuktan sonraki kuyruk) | `results/exp4-f6-exp4e/` |
+| Checkpoint / durum boyutu (Denetim 4 "yapılmadı") | ✅ 0,32–0,63 MB (UC1+2+4, 1 saat, 40 istasyon), 24,8 MB (UC1–UC4, UC3 katalog haritasıyla) | aynı klasörler |
+| STREAMING modu açıkça | ✅ `Launcher`: `RuntimeExecutionMode.STREAMING` | kod |
+| Linux'ta script'ler | ✅ demo/exp2/exp4/package venv'i buluyor; `report_pdf.py` Chromium'u buluyor | — |
+| Bağımsız rapor denetimi (ayrı ajan) | ✅ `docs/audit/report_audit_requirements.md` (127 şart), `tests/report/` (188 test; PDF tazeliği dışında hepsi geçiyor) — bulguları düzeltildi: Ridgecrest max_mag_7d, §5.5 run_id'leri, pencere/bölme yazımı, gecikme koşularının eşzamanlılığı, provenance boşlukları §7'de açık | `tests/report/` |
+| Tam tier Hive görüntüleri | ✅ `img/hive_uc1_full.png`, `img/hive_uc4_full.png` (f6-instep-m71-L1000); Dev görüntüleri kaldırıldı | `results/latency-instep-2026-12-06/hive_*.txt` |
+| Slaytlar | ✅ slayt 3, 7, 10 güncellendi (pptx ve `build_deck.js`) | — |
+| Deney 3 catch-up, v2 scorer'ı | ⏸ 14 günlük kanonik topic gerekir (bu oturumda yok); spec'in istediği (en eski offset'ten yeni consumer group, v1 yanında) karşılanıyor; raporda sınır | — |
+
+**Kalan (kullanıcı):** rapor ve slayt 1'de isim / öğrenci no; Görkem'in export'undan `uc3-features-2`, `uc4-train-features-4`,
+`uc3-bounded-w18`, `a1-lat-s0-live`, `a1-lat-s10000-live` satırlarını `python py/dump_experiment_runs.py export/seismic <run_id…>
+>> results/provenance-2026-12-06/experiment_runs_extra.txt` ile eklemek (sonra rapor §7'deki "Rows not in the archive" cümlesi
+kısaltılır); `bash scripts/package.sh` ile zip; PR.

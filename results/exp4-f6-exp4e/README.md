@@ -8,7 +8,7 @@ ayarlarla yeniden koşuldu ve Denetim 4'ün eksik bıraktığı scorer çıktıs
 `seis.exp4.f6-exp4e.chunks`, `--speed 10`, live UC1–UC4 (forecast_m3_7d v1 + eew_magnitude v1), checkpoint 10 s,
 parallelism 2; olay zamanı 03:25'te TaskManager SIGKILL, 15 s sonra yeniden başlatılır, Flink job'ı son checkpoint'ten
 otomatik kurtarır. Sonra savepoint'le durdurma, aynı topic'in bounded referansı `f6-exp4e-ref` ve
-`infra/hive/exp4_faults.hql` (ufuk 04:05). Ortam: bulut VM (4 çekirdek, 15 GB), kod `00a021d` (UC2 bölünmüş).
+`infra/hive/exp4_faults.hql` (ufuk 04:05). Ortam: bulut VM (4 çekirdek, 15 GB); kod f6-exp4e `eaf79d1`, f6-exp4e-ref `00a021d` — ikisi de UC2 bölünmesi (`ebb29ae`) sonrası, `flink-job/src`, `rules`, `models`, `features` aynı (`git diff` boş).
 Satırlar: `../provenance-2026-12-06/experiment_runs_extra.txt`.
 
 ## Kayıp ve tekrar — HDFS (`hive_exp4.txt`)

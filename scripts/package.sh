@@ -17,7 +17,8 @@ out, commit = sys.argv[1], sys.argv[2]
 names = [n for n in sys.stdin.buffer.read().decode("utf-8").split("\0") if n]
 skip_prefix = ("course-assets-v1/", "export/", "export_runs/", "cache/", "dist/")
 skip_exact = {"Seismic_Pulse_Term_Project.pdf",
-              "docs/ROADMAP.md", "docs/STATUS.md"}  # iç planlama ve iş takibi belgeleri, teslimin parçası değil
+              "docs/ROADMAP.md", "docs/STATUS.md",
+              "docs/audit/report_audit_requirements.md"}  # iç planlama ve iş takibi belgeleri, teslimin parçası değil
 skip_suffix = ("triggers_kafka.txt",)
 kept = 0; size = 0
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
