@@ -1,0 +1,75 @@
+# Deney 4 — fault tolerance (spec §5, Robustness)
+
+Live job M7.1 saatinde, çalışırken öldürülür; checkpoint'ten devam eder. Hive'da kayıp ve tekrar aranır, garanti
+adlandırılır, kurtarma süresi ölçülür.
+
+**Kurulum** (`scripts/exp4_kill.sh RUN`): 2019-07-06 02:45–04:15 tam tier (40 istasyon) koşuya özel topic'e
+`--speed 10` (9 dk duvar saati); live job UC1 + UC2 + UC4 (eew_magnitude v1), checkpoint 10 s (HDFS), parallelism 2.
+Olay zamanı 03:25:00 (M7.1 03:19:53'ten 5 dk sonra, artçılar yoğun) gelince **TaskManager konteyneri SIGKILL** ile
+öldürülür, 15 s sonra yeniden başlatılır; Flink job'ı son tamamlanmış checkpoint'ten otomatik kurtarır (aynı job, aynı
+run_id). Sonra job savepoint ile durdurulur, aynı topic'in bounded koşusu referans olur ve
+`infra/hive/exp4_faults.hql` live ↔ referansı ufka kadar (aralık sonu − 10 dk; live savepoint'le durdurulduğu için
+girdinin sonunu görmez) anahtar düzeyinde karşılaştırır.
+
+```bash
+bash scripts/exp4_kill.sh f6-exp4c
+bash scripts/stop-live.sh f6-exp4c
+bash infra/run-job.sh bounded f6-exp4c-ref --uc 1,2,4 --model-versions eew_magnitude=v1 \
+     --chunks-topic seis.exp4.f6-exp4c.chunks --start 2019-07-06T02:45:00Z --end 2019-07-06T04:15:00Z
+bash scripts/hive.sh -f infra/hive/repair.hql
+source f6-exp4c/horizon.env; bash scripts/hive.sh --hivevar run=f6-exp4c --hivevar ref=f6-exp4c-ref --hivevar hz=$HZ \
+     -f infra/hive/exp4_faults.hql
+```
+
+## İlk koşu (f6-exp4): hata bulundu
+
+`f6-exp4/hive_exp4.txt`: kill'den sonra trigger'lar eksiksiz sürdü (kayıp 0) ama **UC2 bir daha aday yazmadı**:
+referansta olup live'da olmayan 528 aday durum satırı (ilk eksik 03:24:28, live'ın son aday satırı 03:24:18) ve 148
+tahmin. Neden: Flink watermark'ları checkpoint'lemez; restore edilen katalog kaynağı (kanonik topic 2020-01-15'e kadar
+baştan yazılı, live job onu ilk dakikada sonuna kadar okur) yeni kayıt okumadığı için watermark üretmez (MIN) ve iki
+girdinin minimumunu kullanan UC2 sonsuza dek bekler.
+
+**Düzeltme** (`8173128`): katalog kaynağının arkasında `RestoredWatermark` operatörü (paralellik 1) son ilettiği
+watermark'ı operatör durumuna yazar ve açılışta yeniden yayar. Saklanan değer checkpoint bariyerine kadar iletilen en
+yüksek watermark olduğundan yeniden okunan kayıtlar geç kalmaz. Test: `RestoredWatermarkTest` (operatör test harness'ı,
+snapshot → restore → yeni kayıt olmadan watermark geri gelir).
+
+(`f6-exp4b`: yarıda kalan bir denemenin experiment_runs satırı run_id'yi tükettiği için ikinci gönderim reddedildi —
+`f6-exp4b_submit_failed.log`; run_id tekilliği bilinçli.)
+
+## Düzeltilmiş koşu (f6-exp4c)
+
+**Kayıp ve tekrar — HDFS (Hive, `f6-exp4c/hive_exp4.txt`):**
+
+| Tablo | satır | farklı anahtar | referansta olup live'da yok | live'da olup referansta yok |
+|---|---|---|---|---|
+| triggers | 5 114 | 5 114 | 0 | 0 |
+| candidates (durum satırları) | 935 | 935 | 0 | 0 |
+| predictions | 274 | 274 | 0 | 0 |
+| alerts (alerted = true) | 78 | 78 | — | — |
+| station_health | 3 520 | 3 520 | — | — |
+
+Anahtarlar deterministik: trigger (seed_id, kind, trigger_event_ms), aday durumu (candidate_id, state,
+state_event_ms), tahmin (model_name, entity_id, event_ms).
+
+**Garanti.** HDFS tabloları **exactly-once**: FileSink dosyaları yalnız checkpoint tamamlanınca commit eder; kill'de
+açık (in-progress) dosyalar atılır, kaynak offset'leri son checkpoint'e (`chk-32`) döner ve aynı kayıtlar yeniden
+işlenir → satır = anahtar, kayıp yok. Kafka çıktı topic'leri (`seis.triggers`, `seis.candidates`,
+`seis.predictions`) **at-least-once**: kill öncesi 1 604 trigger anahtarı yayınlanmıştı, kurtarmadan sonra 3 559
+kayıt geldi, **49'u tekrar** (son checkpoint ile kill arasında yayınlanıp yeniden işlenenler). Tüketici deterministik
+anahtarla tekilleştirir. Exactly-once Kafka (transactional sink) seçilmedi: tüketiciler ancak checkpoint commit'inde
+(10 s) görürdü — alarm akışı için kabul edilmez (docs/report_notes.md).
+
+**Kurtarma süresi** (`f6-exp4c/kill.log`, `job_rest.json`, `job_checkpoints.json`; kill ve Kafka CreateTime aynı
+saatten, jobmanager konteynerinin saati):
+
+| Olay | kill'den sonra |
+|---|---|
+| TaskManager yeniden başlatıldı (script, 15 s bekleme) | 16,5 s |
+| JobManager hatayı gördü → RESTARTING ("TaskManager … is no longer reachable") | 25,4 s |
+| RUNNING (chk-32'den restore) | 26,4 s |
+| seis.triggers'ta ilk kayıt / ilk yeni anahtar | **28,1 s** / 28,1 s |
+
+Kurtarma süresinin çoğu hatanın fark edilmesi (konteyner yeniden doğduktan sonra kayıt ve heartbeat) ve 15 s'lik
+yapay kesinti; restore'un kendisi ~1 s. Bu sürede producer yazmaya devam etti (×10 hızda 28 s ≈ 4,7 dk olay zamanı);
+job restore'dan sonra bunu topic'ten okudu — kaynak offset'leri checkpoint'te.

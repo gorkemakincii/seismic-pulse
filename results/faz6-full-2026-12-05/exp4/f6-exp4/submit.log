@@ -1,0 +1,13 @@
+run-job: replay satırı 2019-07-06T02:45:00Z..2019-07-06T04:15:00Z speed=10 jitter=0.0 wall_zero=1796464909000
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+SLF4J: Class path contains multiple SLF4J bindings.
+SLF4J: Found binding in [jar:file:/opt/flink/lib/log4j-slf4j-impl-2.24.3.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: Found binding in [jar:file:/opt/hadoop/share/hadoop/common/lib/slf4j-reload4j-1.7.36.jar!/org/slf4j/impl/StaticLoggerBinder.class]
+SLF4J: See http://www.slf4j.org/codes.html#multiple_bindings for an explanation.
+SLF4J: Actual binding is of type [org.apache.logging.slf4j.Log4jLoggerFactory]
+Job has been submitted with JobID e07a00a9eb428c1d1e02b8ed5a02da93
+live job e07a00a9eb428c1d1e02b8ed5a02da93 gönderildi; experiment_runs: hdfs://namenode:8020/seismic/bounded/experiment_runs/f6-exp4.parquet
