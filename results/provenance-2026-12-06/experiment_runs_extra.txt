@@ -16,3 +16,57 @@ rules_sha256         3142b44d9c8d10777bfc54c7693d12dc40566bdf15868583c196ffc0b3e
 models_sha256        
 source_offsets       {"seis.training.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":{"0":95891,"1":107512,"2":97888,"3":95484,"4":65781,"5":170971,"6":77274,"7":57927,"8":68009,"9":61848,"10":106136,"11":163168}}}
 args                 {catalog-topic=none, chunks-topic=seis.training.chunks, code-commit=1296deb73e5c, mode=bounded, replay-offset-ms=234041810199, replay-speed=max, run-id=uc4-train-features-3, uc=1,2,4}
+run_id               f6-instep-m64-L1000
+track                C-flink
+run_kind             live
+assets_version       course-assets-v1
+code_commit          ebb29ae3e7da
+rule_version         v1
+feature_version      uc4-f1
+model_versions       eew_magnitude=v1
+ucs                  1,2,4
+replay_speed         1
+replay_offset_ms     234331465482
+reorder_lateness_ms  1000
+start_time           2026-12-06 21:02:31.413
+end_time             2026-12-06 22:04:50.000
+rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
+models_sha256        eew_magnitude/v1=dbc58f0373450731a08b96b4c54cf8cfa23b76fa418c31aeac0692d9b2e44c0d
+source_offsets       {"seis.instep.m64.catalog":{"start":{"0":0},"end":null},"seis.instep.m64.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
+args                 {catalog-topic=seis.instep.m64.catalog, checkpoint-ms=30000, chunks-topic=seis.instep.m64.chunks, code-commit=ebb29ae3e7da, lateness-ms=1000, mode=live, model-versions=eew_magnitude=v1, parallelism=1, replay-offset-ms=234331465482, replay-speed=1, run-id=f6-instep-m64-L1000, uc=1,2,4}
+run_id               f6-instep-m71-L1000
+track                C-flink
+run_kind             live
+assets_version       course-assets-v1
+code_commit          ebb29ae3e7da
+rule_version         v1
+feature_version      uc4-f1
+model_versions       eew_magnitude=v1
+ucs                  1,2,4
+replay_speed         1
+replay_offset_ms     234209945730
+reorder_lateness_ms  1000
+start_time           2026-12-06 21:02:10.809
+end_time             2026-12-06 22:04:34.000
+rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
+models_sha256        eew_magnitude/v1=dbc58f0373450731a08b96b4c54cf8cfa23b76fa418c31aeac0692d9b2e44c0d
+source_offsets       {"seis.instep.m71.catalog":{"start":{"0":0},"end":null},"seis.instep.m71.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
+args                 {catalog-topic=seis.instep.m71.catalog, checkpoint-ms=30000, chunks-topic=seis.instep.m71.chunks, code-commit=ebb29ae3e7da, lateness-ms=1000, mode=live, model-versions=eew_magnitude=v1, parallelism=1, replay-offset-ms=234209945730, replay-speed=1, run-id=f6-instep-m71-L1000, uc=1,2,4}
+run_id               f6-instep-m71-L1000-old
+track                C-flink
+run_kind             live
+assets_version       course-assets-v1
+code_commit          bc62f5f0-upstream
+rule_version         v1
+feature_version      uc4-f1
+model_versions       eew_magnitude=v1
+ucs                  1,2,4
+replay_speed         1
+replay_offset_ms     234210077292
+reorder_lateness_ms  1000
+start_time           2026-12-06 21:04:22.933
+end_time             2026-12-06 22:06:40.000
+rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
+models_sha256        eew_magnitude/v1=dbc58f0373450731a08b96b4c54cf8cfa23b76fa418c31aeac0692d9b2e44c0d
+source_offsets       {"seis.instep.m71old.catalog":{"start":{"0":0},"end":null},"seis.instep.m71old.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
+args                 {catalog-topic=seis.instep.m71old.catalog, checkpoint-ms=30000, chunks-topic=seis.instep.m71old.chunks, code-commit=bc62f5f0-upstream, lateness-ms=1000, mode=live, model-versions=eew_magnitude=v1, parallelism=1, replay-offset-ms=234210077292, replay-speed=1, run-id=f6-instep-m71-L1000-old, uc=1,2,4}

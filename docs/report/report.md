@@ -126,6 +126,9 @@ sensitivities come from the course's `stations.csv` (derived from the station me
 Catalog, picks and training windows come only from the course package. The 14-day replay holds 59 301 449 messages
 rather than the spec's ~24 M: the course chunker emits alternating 199- and 1-sample chunks (44 786 249 chunks instead of
 ~22 M two-second ones, §8) and every one of the 12 partitions receives a heartbeat per event-second (14 515 200).
+Measured on the Dev tier first (spec §3.3): the Dev-tier day (5 stations, 1 468 800 messages) took 188.6 MB in Kafka,
+which scales to ≈ 21 GB for 40 stations × 14 days (spec: ~19 GB raw; `results/uc2-split-2026-12-06/devtier_kafka_size.txt`); the station-day files of the full tier are 6.4 GB
+(§4).
 
 ## 4. How to run everything
 

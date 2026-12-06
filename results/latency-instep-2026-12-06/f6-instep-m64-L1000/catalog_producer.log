@@ -1,0 +1,2 @@
+{"producer": "catalog", "replay_offset_ms": 234331465482, "align_at": "2019-07-04T17:00:00.000Z", "wall_zero_ms": 1796591065482, "speed": "1", "start": "2019-06-04T00:00:00Z", "end": "2019-07-04T18:00:00Z", "topic": "seis.instep.m64.catalog"}
+{"producer": "catalog", "done": true, "records": 4547, "messages": 48826, "topic": "seis.instep.m64.catalog"}

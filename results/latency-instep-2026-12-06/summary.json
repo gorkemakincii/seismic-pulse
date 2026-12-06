@@ -1,0 +1,414 @@
+{
+ "runs": {
+  "f6-instep-m71-L1000": {
+   "reference_run_precomputed_catalog": "f6-lat-m71-L1000",
+   "scorer_equal_to_reference": {
+    "triggers": true,
+    "matched": true,
+    "precision": true,
+    "recall": true,
+    "candidates": true,
+    "matched_rate": true,
+    "catalog_recall_m2_5_within_100km": true,
+    "predictions": true,
+    "mae_magnitude": true,
+    "hits": true,
+    "misses": true,
+    "false_alarms": true
+   },
+   "scorer_values_vs_reference": {
+    "triggers": [
+     1571,
+     1571
+    ],
+    "matched": [
+     358,
+     358
+    ],
+    "precision": [
+     0.22788033099936347,
+     0.22788033099936347
+    ],
+    "recall": [
+     0.33025830258302585,
+     0.33025830258302585
+    ],
+    "candidates": [
+     179,
+     179
+    ],
+    "matched_rate": [
+     0.6666666666666666,
+     0.6666666666666666
+    ],
+    "catalog_recall_m2_5_within_100km": [
+     0.6052631578947368,
+     0.6052631578947368
+    ],
+    "predictions": [
+     179,
+     179
+    ],
+    "mae_magnitude": [
+     0.6358410434737433,
+     0.6358410434737433
+    ],
+    "hits": [
+     14,
+     14
+    ],
+    "misses": [
+     26,
+     26
+    ],
+    "false_alarms": [
+     47,
+     47
+    ]
+   },
+   "scoring_latency_ms": {
+    "n": 179,
+    "p50": 87.0,
+    "p95": 108.0,
+    "max": 595
+   },
+   "scorer_latency_ms": {
+    "scoring": {
+     "median": 87.0,
+     "p95": 108.0
+    },
+    "end_to_end": {
+     "median": 1142.0,
+     "p95": 2115.5
+    },
+    "reference_scoring": {
+     "median": 102.0,
+     "p95": 122.0
+    },
+    "reference_end_to_end": {
+     "median": 1162.0,
+     "p95": 2137.1
+    }
+   },
+   "lead_time_s": {
+    "M7.1 38457511": {
+     "Ridgecrest": -2.58,
+     "Trona": -1.84,
+     "Barstow": 23.57,
+     "Bakersfield": 30.75,
+     "Lancaster": 29.27,
+     "San Bernardino": 45.34,
+     "Los Angeles": 49.03,
+     "Las Vegas": 56.42
+    }
+   },
+   "reference_lead_time_s": {
+    "M7.1 38457511": {
+     "Ridgecrest": -2.66,
+     "Trona": -1.92,
+     "Barstow": 23.49,
+     "Bakersfield": 30.67,
+     "Lancaster": 29.19,
+     "San Bernardino": 45.26,
+     "Los Angeles": 48.95,
+     "Las Vegas": 56.34
+    }
+   },
+   "checkpoint": {
+    "completed": 125,
+    "failed": 0,
+    "last_state_size_bytes": 630164,
+    "last_checkpointed_size_bytes": 630164,
+    "last_duration_ms": 430
+   }
+  },
+  "f6-instep-m64-L1000": {
+   "reference_run_precomputed_catalog": "f6-lat-m64-L1000",
+   "scorer_equal_to_reference": {
+    "triggers": true,
+    "matched": true,
+    "precision": true,
+    "recall": true,
+    "candidates": true,
+    "matched_rate": true,
+    "catalog_recall_m2_5_within_100km": true,
+    "predictions": true,
+    "mae_magnitude": true,
+    "hits": true,
+    "misses": true,
+    "false_alarms": true
+   },
+   "scorer_values_vs_reference": {
+    "triggers": [
+     1107,
+     1107
+    ],
+    "matched": [
+     353,
+     353
+    ],
+    "precision": [
+     0.3188798554652213,
+     0.3188798554652213
+    ],
+    "recall": [
+     0.3692468619246862,
+     0.3692468619246862
+    ],
+    "candidates": [
+     107,
+     107
+    ],
+    "matched_rate": [
+     0.5232558139534884,
+     0.5232558139534884
+    ],
+    "catalog_recall_m2_5_within_100km": [
+     0.543859649122807,
+     0.543859649122807
+    ],
+    "predictions": [
+     107,
+     107
+    ],
+    "mae_magnitude": [
+     0.7312210338956688,
+     0.7312210338956688
+    ],
+    "hits": [
+     1,
+     1
+    ],
+    "misses": [
+     4,
+     4
+    ],
+    "false_alarms": [
+     12,
+     12
+    ]
+   },
+   "scoring_latency_ms": {
+    "n": 107,
+    "p50": 67.0,
+    "p95": 107.0,
+    "max": 448
+   },
+   "scorer_latency_ms": {
+    "scoring": {
+     "median": 67.0,
+     "p95": 107.0
+    },
+    "end_to_end": {
+     "median": 1142.0,
+     "p95": 2086.1
+    },
+    "reference_scoring": {
+     "median": 97.0,
+     "p95": 115.69999999999999
+    },
+    "reference_end_to_end": {
+     "median": 1163.0,
+     "p95": 2164.6
+    }
+   },
+   "lead_time_s": {
+    "M6.4 38443183": {
+     "Ridgecrest": -7.34,
+     "Trona": -8.33,
+     "Barstow": 15.59,
+     "Bakersfield": 27.46,
+     "Lancaster": 23.4,
+     "San Bernardino": 37.92,
+     "Los Angeles": 42.81,
+     "Las Vegas": 49.45
+    }
+   },
+   "reference_lead_time_s": {
+    "M6.4 38443183": {
+     "Ridgecrest": -7.25,
+     "Trona": -8.24,
+     "Barstow": 15.68,
+     "Bakersfield": 27.54,
+     "Lancaster": 23.49,
+     "San Bernardino": 38.0,
+     "Los Angeles": 42.9,
+     "Las Vegas": 49.53
+    }
+   },
+   "checkpoint": {
+    "completed": 125,
+    "failed": 0,
+    "last_state_size_bytes": 320032,
+    "last_checkpointed_size_bytes": 320032,
+    "last_duration_ms": 427
+   }
+  },
+  "f6-instep-m71-L1000-old": {
+   "reference_run_precomputed_catalog": "f6-lat-m71-L1000",
+   "scorer_equal_to_reference": {
+    "triggers": true,
+    "matched": true,
+    "precision": true,
+    "recall": true,
+    "candidates": false,
+    "matched_rate": false,
+    "catalog_recall_m2_5_within_100km": false,
+    "predictions": false,
+    "mae_magnitude": false,
+    "hits": true,
+    "misses": true,
+    "false_alarms": false
+   },
+   "scorer_values_vs_reference": {
+    "triggers": [
+     1571,
+     1571
+    ],
+    "matched": [
+     358,
+     358
+    ],
+    "precision": [
+     0.22788033099936347,
+     0.22788033099936347
+    ],
+    "recall": [
+     0.33025830258302585,
+     0.33025830258302585
+    ],
+    "candidates": [
+     174,
+     179
+    ],
+    "matched_rate": [
+     0.6762589928057554,
+     0.6666666666666666
+    ],
+    "catalog_recall_m2_5_within_100km": [
+     0.5877192982456141,
+     0.6052631578947368
+    ],
+    "predictions": [
+     174,
+     179
+    ],
+    "mae_magnitude": [
+     0.6411649004646458,
+     0.6358410434737433
+    ],
+    "hits": [
+     14,
+     14
+    ],
+    "misses": [
+     26,
+     26
+    ],
+    "false_alarms": [
+     46,
+     47
+    ]
+   },
+   "scoring_latency_ms": {
+    "n": 174,
+    "p50": 2402.0,
+    "p95": 25003.449999999993,
+    "max": 44447
+   },
+   "scorer_latency_ms": {
+    "scoring": {
+     "median": 2402.0,
+     "p95": 25003.449999999993
+    },
+    "end_to_end": {
+     "median": 4006.0,
+     "p95": 26057.149999999994
+    },
+    "reference_scoring": {
+     "median": 102.0,
+     "p95": 122.0
+    },
+    "reference_end_to_end": {
+     "median": 1162.0,
+     "p95": 2137.1
+    }
+   },
+   "lead_time_s": {
+    "M7.1 38457511": {
+     "Ridgecrest": -2.59,
+     "Trona": -1.86,
+     "Barstow": 23.56,
+     "Bakersfield": 30.73,
+     "Lancaster": 29.25,
+     "San Bernardino": 45.33,
+     "Los Angeles": 49.02,
+     "Las Vegas": 56.41
+    }
+   },
+   "reference_lead_time_s": {
+    "M7.1 38457511": {
+     "Ridgecrest": -2.66,
+     "Trona": -1.92,
+     "Barstow": 23.49,
+     "Bakersfield": 30.67,
+     "Lancaster": 29.19,
+     "San Bernardino": 45.26,
+     "Los Angeles": 48.95,
+     "Las Vegas": 56.34
+    }
+   },
+   "checkpoint": {
+    "completed": 125,
+    "failed": 0,
+    "last_state_size_bytes": 629313,
+    "last_checkpointed_size_bytes": 629313,
+    "last_duration_ms": 435
+   }
+  }
+ },
+ "new_vs_old_code_m71": {
+  "triggers_avro": {
+   "new": 3139,
+   "old": 3139,
+   "only_new": 0,
+   "only_old": 0
+  },
+  "station_health_avro": {
+   "new": 2320,
+   "old": 2320,
+   "only_new": 0,
+   "only_old": 0
+  },
+  "candidates_avro": {
+   "new": 584,
+   "old": 570,
+   "only_new": 14,
+   "only_old": 0
+  },
+  "uc4_features_avro": {
+   "new": 179,
+   "old": 174,
+   "only_new": 5,
+   "only_old": 0
+  },
+  "predictions_avro": {
+   "new": 179,
+   "old": 174,
+   "only_new": 5,
+   "only_old": 0
+  },
+  "labels_avro": {
+   "new": 84,
+   "old": 84,
+   "only_new": 0,
+   "only_old": 0
+  },
+  "evaluation_avro": {
+   "new": 84,
+   "old": 84,
+   "only_new": 0,
+   "only_old": 0
+  }
+ }
+}
