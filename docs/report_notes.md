@@ -52,8 +52,11 @@ Raporun "Hard data problems" ve "Honest limits" bölümlerine girecek maddeler. 
 - **v2 seçimi test yılını gördü.** log1p ve purge kararları v1'in 2019 artçı günlerindeki davranışına bakılarak verildi;
   v2'nin 2019 Brier skill'i (0,334) tamamen dokunulmamış bir test değildir. Seçim ölçütü doğrulama yılı 2018'dir
   (v1 0,287 → v2 0,293); 2019 sayısı raporda bu notla verilir.
-- **Son aday durumu.** `run_counts.py` ve deney sorguları son durumu en büyük `state_event_ms` ile seçer (eşitlikte dosya
-  sırası); resmi son durumlar kurs scorer'ının (durum rütbesi) ve `reconcile.py`'nin `candidates_final` kontrolünündür.
+- **Son aday durumu.** Deney sorguları (`exp2_counts.hql`, `exp3_v2.hql`) son durumu en büyük `state_event_ms` ile seçer;
+  aynı milisaniyede iki durum yazılabildiği için (ör. PRELIMINARY ve DISCARDED) eşitlik yaşam döngüsü sırasıyla bozulur
+  (PRELIMINARY < CONFIRMED < PENDING_VALIDATION < DISCARDED < UNMATCHED < MATCHED < REVISED). Eşitlik bozucusuz ilk
+  sürüm dosya sırasına bağlıydı (exp2'de 763 ↔ 764 DISCARDED). Resmi son durumlar kurs scorer'ının (durum rütbesi) ve
+  `reconcile.py`'nin `candidates_final` kontrolünündür.
 
 ## Motor ayarları
 
@@ -70,6 +73,13 @@ Raporun "Hard data problems" ve "Honest limits" bölümlerine girecek maddeler. 
   predictions (run_id, model_name, entity_id, event_ms). Bütün live koşular aynı topic'lere yazar; koşular JSON'daki
   run_id ile ayrılır. Kafka kaydının zaman damgası yayın anıdır (duvar saati). HDFS tarafı exactly-once (FileSink
   checkpoint commit'i).
+- **Watermark'lar checkpoint'lenmez.** Flink restore'dan sonra her kaynak watermark'ı yeni kayıt okuyana kadar MIN'den
+  başlatır. Live job'da katalog topic'i baştan sona yazılı olduğundan restore edilen katalog kaynağı yeni kayıt okumaz;
+  iki girdinin minimumunu kullanan UC2 sonsuza dek bekliyordu (deney 4'ün ilk koşusu `f6-exp4`: 528 aday satırı eksik).
+  Düzeltme `RestoredWatermark` (`8173128`): katalog kaynağının arkasında son iletilen watermark'ı operatör durumuna yazar,
+  restore'da yeniden yayar. Aynı sınır chunk kaynağı için de geçerlidir: producer restore'dan önce bitmişse chunk
+  kaynağı da yeni kayıt okumaz; o durumda son heartbeat'ten sonraki zaman ilerlemez (gerçek bir canlı akışta
+  producer hiç bitmediği için pratikte oluşmaz; deney 4'te producer kurtarmadan sonra da yazıyordu).
 - **UC4 gecikme ölçümü.** `third_chunk_arrival_wall_ms` kaynak deserializer'ında atanır (UC1'de değil), böylece
   end-to-end gecikme kaynak-UC1 arası kuyruklanmayı da içerir. Deserialize, kaydın KafkaSource fetcher kuyruğundan
   alındığı anda olur: Kafka'da ve fetcher kuyruğunda geçen süre girmez, end-to-end bir alt sınırdır. Ek referans:

@@ -17,3 +17,4 @@ replay_log.jsonl
 results/**/raw/
 cache_prefetch.log
 export_runs/
+dist/
