@@ -9,7 +9,7 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 export MSYS_NO_PATHCONV=1  # Git Bash (Windows): docker exec yolları çevrilmesin; ROOT zaten C:/... biçimindedir
-MODE=$1; RUN_ID=$2; shift 2 || { echo "kullanım: $0 live|bounded RUN_ID [argümanlar]"; exit 2; }
+MODE=$1; RUN_ID=$2; shift 2 || { echo "usage: $0 live|bounded RUN_ID [arguments]"; exit 2; }
 COMMIT=$(git -C "$ROOT" rev-parse --short=12 HEAD)
 # jar'a giren her şey: kod, kurallar, modeller, statik özellik dosyaları (takip edilmeyen dosyalar dahil)
 [[ -z "$(git -C "$ROOT" status --porcelain -- flink-job/src flink-job/pom.xml rules models features)" ]] || COMMIT="$COMMIT-dirty"
@@ -20,7 +20,7 @@ PY=""; for c in "$ROOT/.venv/Scripts/python.exe" "$ROOT/.venv/bin/python" python
 done
 extra=()
 if [[ -f "$REPLAY_LOG" ]]; then
-  [[ -n "$PY" ]] || { echo "run-job: python bulunamadı, replay_offset_ms okunamıyor" >&2; exit 2; }
+  [[ -n "$PY" ]] || { echo "run-job: python not found, cannot read replay_offset_ms" >&2; exit 2; }
   # Job'ın okuduğu chunk topic'ine yazan son waveform başlangıç satırı (producer job'dan önce başlatılır, STATUS §4;
   # kursun producer'ı topic yazmaz → seis.waveform.chunks; py/produce_to.py topic'i ekler). Seçilen satır yazdırılır.
   TOPIC=seis.waveform.chunks; prev=""; UCS=""; LAT=1000; SLACK=""
@@ -36,7 +36,7 @@ rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 w = [r for r in rows if r.get("producer") == "waveform" and "replay_offset_ms" in r
      and r.get("topic", "seis.waveform.chunks") == sys.argv[2]]
 if w:
-    print(f"run-job: replay satırı {w[-1].get('start')}..{w[-1].get('end')} speed={w[-1]['speed']} "
+    print(f"run-job: replay line {w[-1].get('start')}..{w[-1].get('end')} speed={w[-1]['speed']} "
           f"jitter={w[-1].get('jitter_s')} wall_zero={w[-1].get('wall_zero_ms')}", file=sys.stderr)
     print(w[-1]["speed"], w[-1]["replay_offset_ms"], int(float(w[-1].get("jitter_s") or 0) * 1000))
 else:

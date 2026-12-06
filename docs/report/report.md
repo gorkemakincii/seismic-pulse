@@ -21,7 +21,8 @@ start and end time. Evidence for each section lives under `results/<phase>-<date
 | UC3 Brier skill 2018 / 2019 (reference model v1) | uc3-score-v1c | 0.287 / 0.281 (live window: 0.331, uc3-live-3) |
 | UC4 MAE 2018 / 2019 live window (14 days) | uc4-eval-2018 / f6-live14b-v1 | 0.253 / 0.941 (M6.4, M7.1 hours: 0.73, 0.64) |
 | UC4 end-to-end latency p50 / p95, L = 1 s | f6-lat-m71-L1000 | 1.16 s / 2.14 s; origin → alert 8.2 s (M7.1) |
-| UC3 skill / UC4 hits / misses / false alarms, full tier 14 days | f6-live14b-v1 (= f6-bounded14-p2) | 0.331 / 29 / 78 / 155 |
+| UC3 Brier skill of the live forecasts, 2019-07-04 → 12-31 (724 slots × 140 cells; the catalog runs on after the 14 waveform days) | f6-live14b-v1 (= f6-bounded14-p2) | 0.331 |
+| UC4 hits / misses / false alarms, full tier 14 days | f6-live14b-v1 (= f6-bounded14-p2) | 29 / 78 / 155 |
 | Exp. 1 reconciliation, 14 days full tier | f6-live14b-v1 ↔ f6-bounded14-p2 | 0 unexplained differences; all differences are the live run's unfinished tail |
 | Exp. 2 late data | exp2-j5-L1000 | L < jitter: 31.5 % too-late chunks, TRIGGER_ON −96 %; L ≥ jitter: identical to jitter 0 |
 | Exp. 3 v2 reprocessing | f6-live14b-v2 | rule on 3.5: TRIGGER_ON +13.8 %; forecast v2 skill 0.331 → 0.411 (Hive, same slots as the scorer); old files readable via Avro resolution |
@@ -93,6 +94,39 @@ After that every live/bounded comparison in the project has been identical up to
 All services run in one Docker Compose project (`infra/compose.sh` adds `infra/docker-compose.flink.yml` to the course's
 compose file). Flink: `parallelism.default 2`, hashmap state backend, checkpoints and savepoints on HDFS, 3 retained.
 
+### 3.1 Storage layout and Hive tables (spec §7)
+
+- **Layout.** `/seismic/<live|bounded>/<contract table>/<partition columns>/dt=YYYY-MM-DD/`, partitions as in the
+  contract (`rule_version` for UC1–UC3, `model_name` and `model_version` for predictions; `station_health` by `dt`);
+  every row carries `run_id`. The DDL is `infra/hive/contract.hql`: the course's contract tables with a few added
+  columns (`candidates.state_event_ms`; `region_profiles.is_warmup`, `feature_version`; `experiment_runs.ucs`,
+  `rules_sha256`, `models_sha256`, `args`), plus our extra tables; new partitions are registered with `MSCK REPAIR TABLE` (`infra/hive/repair.hql`).
+- **Live = Avro, bounded = Parquet, two Hive tables per contract table.** The course DDL points each contract table
+  (`triggers_avro`, `candidates_avro`, …) at the live Avro directory, so those names keep their contract meaning. The
+  bounded run's Parquet files of the same table sit in `/seismic/bounded/<contract table>/` (the scorer finds them there)
+  and are exposed as a twin table with the suffix `_bounded` (`triggers_bounded`, `candidates_bounded`, …). A query on a
+  bounded run therefore reads `*_bounded`; `SELECT … FROM triggers_avro WHERE run_id = '<bounded run>'` returns nothing.
+  `region_profiles_pq` and `experiment_runs` are Parquet as in the contract; the live run's region profiles are Avro in
+  `/seismic/live/region_profiles_pq/` (table `region_profiles_live`).
+- **Time columns (deviation).** Spec §7: times are BIGINT in Avro and TIMESTAMP in Parquet. Our Parquet files keep every
+  `*_ms` column as BIGINT, because the course scorer and our reconciliation read live and bounded rows with the same
+  column names, and add a TIMESTAMP twin `*_ts` for each (`trigger_event_ts`, `event_ts`, `emitted_wall_ts`, …);
+  `region_profiles_pq.slot_start` and `experiment_runs.start_time / end_time` are TIMESTAMP as specified.
+- **Small files.** Bulk formats can only roll on a checkpoint, so each open partition gets one file per checkpoint
+  (60 s by default) plus a roll after 5 s without records (`CheckpointOrIdleRollingPolicy`, so that a finished run's
+  files are closed). The 14-day live run left 786 Avro files for 800 k station-health rows; experiment 5 measures what
+  this costs a query (§6.5). Remedies not applied: a longer checkpoint interval (it also delays exactly-once commits) or
+  a periodic compaction into fewer files.
+
+### 3.2 Data conventions
+
+All timestamps in tables, queries and this report are UTC (the M7.1 is 2019-07-06 03:19:53 UTC, 5 July local time).
+Waveforms come from the SCEDC S3 archive through the course producer (cached once, §4); station coordinates and
+sensitivities come from the course's `stations.csv` (derived from the station metadata, D4) — no StationXML is read.
+Catalog, picks and training windows come only from the course package. The 14-day replay holds 59 301 449 messages
+rather than the spec's ~24 M: the course chunker emits alternating 199- and 1-sample chunks (44 786 249 chunks instead of
+~22 M two-second ones, §8) and every one of the 12 partitions receives a heartbeat per event-second (14 515 200).
+
 ## 4. How to run everything
 
 **Prerequisites.** Docker Desktop (≥ 16 GB for the VM is comfortable; we ran with 15.5 GB), Git Bash on Windows or any
@@ -136,11 +170,11 @@ python py/produce_to.py catalog seis.catalog.history \
 python py/training_producer.py                       # seis.training.chunks: course training windows, 7 962 windows
 # UC4: features from the training windows (UC1 + UC2 + UC4, no catalog), then fit, register, publish
 bash infra/run-job.sh bounded uc4-train-features-4 --uc 1,2,4 --chunks-topic seis.training.chunks --catalog-topic none
-python py/uc4_train.py export/seismic --run-id uc4-train-features-4 --version v1 --report <report.json>
+python py/uc4_train.py export/seismic --run-id uc4-train-features-4 --version v1 --report <report.json> --register-only
 # UC3: point-in-time slot features 2000-2020 from the catalog history, then fit v1 and v2
 bash infra/run-job.sh bounded uc3-features-2 --uc 3 --catalog-topic seis.catalog.history \
        --catalog-start 2000-01-01T00:00:00Z --uc3-live-from 2001-01-01T00:00:00Z
-python py/uc3_train.py export/seismic --run-id uc3-features-2 --version v1
+python py/uc3_train.py export/seismic --run-id uc3-features-2 --version v1 --register-only
 python py/uc3_train.py export/seismic --run-id uc3-features-2 --version v2 --log1p --purge-days 7 --output-fields lift
 bash scripts/publish_ml.sh                           # training_sets, model_registry, training experiment_runs -> Hive
 # UC4 MAE on 2018: training topic 2018 + catalog history, scored with the course scorer
@@ -150,19 +184,30 @@ bash infra/run-job.sh bounded uc4-eval-2018 --uc 1,2,4 --model-versions eew_magn
 bash scripts/load_catalog_csv.sh                     # course catalog CSV -> HDFS, for the independent UC3 Hive check
 ```
 
-Rebuild the job jar after training (models and rules are embedded in it). Experiments: `scripts/exp2_late.sh`,
+Rebuild the job jar after training (models and rules are embedded in it). The v1 models were first fitted on the
+feature runs `uc4-train-features-3` and `uc3-features-1` (named inside `models/*/v1.json`); after the provenance fixes
+they were re-fitted with `--register-only` on `uc4-train-features-4` and `uc3-features-2`, which checks that the
+coefficients are identical (relative difference < 1e-6) and registers the model without rewriting its JSON — the
+registered SHA-256 equals the file's. Without `--register-only` the trainer refuses to overwrite an existing version. Experiments: `scripts/exp2_late.sh`,
 `scripts/exp3_v2.sh`, `scripts/exp4_kill.sh`, `scripts/exp5_formats.sh`, `scripts/exp5_isolated.sh`; each evidence
 folder's README lists its exact commands.
+
+**Slides** for the presentation: `docs/presentation/seismic-pulse-trackC.pptx` (11 slides, speaker notes name the
+run_ids).
 
 **Live demo** (`scripts/demo.sh`, spec §8.2; rehearsal `results/demo-demo-prova2/`): a dedicated topic receives six
 minutes around the M7.1 (2019-07-06 03:17–03:23, 40 stations, `--speed 4`) from the course producer, a live job runs
 UC1 + UC2 + UC4, and the terminal shows this run's triggers, candidate state changes and UC4 alerts as they arrive on
 Kafka; when the producer ends the job stops with a savepoint and three Hive queries show the same rows from the Avro
-tables. About four minutes in total. The script's header lists a pre-demo checklist (services up, no other job,
-jar built, waveforms cached, fresh run_id). The script's own status lines are in Turkish (the screenshot below); the
-stream lines are the records themselves.
+tables. About four minutes in total. `--speed 4` fits six minutes of event time, including the M7.1 and its first
+aftershocks, into ~1.5 minutes of a presentation; latencies are not measured in the demo (they need `--speed 1`, §5.4).
+The script's header lists a pre-demo checklist (services up, no other job, jar built, waveforms cached, fresh run_id).
+The screenshots are from the rehearsal `demo-prova2`, recorded before the script's status lines were translated to
+English; the stream lines are the records themselves.
 
 ![demo stream](img/demo_stream.png)
+
+![demo: the same run queried in Hive after the stop](img/demo_hive.png)
 
 ## 5. Use cases and their acceptance checks (spec §4)
 
@@ -181,7 +226,7 @@ twin `f6-bounded14-p2` score identically except where noted; `results/faz6-full-
 | UC1 | station health rows / duplicates / too-late / gap seconds | 799 651 (bounded 799 731) / 14 / 0 / 587 739 |
 | UC2 | candidates / DISCARDED share / matched rate / false candidates per day | 50 575 / 0.209 / 0.372 / 1 793 |
 | UC2 | catalog recall (M ≥ 2.5 within 100 km) / time-to-match median, p95 | 0.815 / 359.8 s, 583.3 s (bounded 360.3 s, 584.3 s) |
-| UC3 | forecast_m3_7d v1, 2019: n / Brier / base-rate Brier / skill | 101 360 / 0.0194 / 0.0290 / 0.331 |
+| UC3 | forecast_m3_7d v1, live forecasts 2019-07-04 → 12-31 (catalog continues after the 14 days): n / Brier / base-rate Brier / skill | 101 360 / 0.0194 / 0.0290 / 0.331 |
 | UC4 | eew_magnitude v1: predictions / MAE / hits / misses / false alarms | 50 561 / 0.941 / 29 / 78 / 155 |
 
 The full tier is harder than the Dev-tier day: with 40 stations and ~30 000 TRIGGER_ON per day at precision 0.24, the
@@ -198,8 +243,11 @@ scorer, 470 s).
 **Method.** `keyBy(partition)` operator: per partition a clock driven by heartbeats (last heartbeat − L − 1 ms), a
 reorder buffer per channel that releases chunks once the partition clock passes their end + L, duplicate detection on
 (SEED id, start), too-late chunks to a side output (`late_chunks_avro`) and counted as gaps. Per station: the course's
-`Dsp` filter and recursive STA/LTA (state = a few doubles), TRIGGER_ON above 4.0, TRIGGER_OFF below 1.5, reset + 30 s
-silent warm-up after a gap > 1 s, and minute `station_health` rows.
+`Dsp` filter and recursive STA/LTA (filter and STA/LTA state are a few doubles per station), TRIGGER_ON above 4.0,
+TRIGGER_OFF below 1.5, reset + 30 s silent warm-up after a gap > 1 s, and minute `station_health` rows. Raw samples are
+held only where the method needs them: chunks wait in the reorder buffer for at most L + 1 s, and an open UC4 candidate
+keeps the 3 s P window of its stations. Duplicate detection remembers chunk starts for 600 s behind the last released
+chunk (`dedup_horizon_s`); a copy arriving later than that is treated as too late, not as a duplicate.
 
 **Ordering fixtures.** `OrderingFixturesTest`: the five course fixtures (in order, reversed, duplicated, jittered 5 s,
 gapped 6 s) × L = 1 s and 5 s = **10 / 10 cases** give exactly the expected triggers, duplicates, late chunks and resets
@@ -229,11 +277,14 @@ Avro and bounded Parquet tables).
 
 **Method.** One single-key operator with an event-time agenda: triggers and catalog publications wait until the
 watermark (minimum of both inputs) passes them and are processed in time order. Association: 15 s / 150 km of the first
-station; PRELIMINARY at the 3rd station, CONFIRMED at the 4th, DISCARDED if it never reaches 4; `candidate_id` = hash of
+station (the 15 s window is measured from the candidate's first trigger, our reading of "within 15 s"); PRELIMINARY at the 3rd station, CONFIRMED at the 4th, DISCARDED if it never reaches 4; `candidate_id` = hash of
 first trigger time and first station. Matching: the scorer's rule (0–30 s after origin, ≤ 150 km, score
 |Δt|/30 + d/150, greedy one-to-one with the stated ties); on each publication or revision the ±60 s neighbourhood is
 re-matched and replaced matches are retracted (REVISED). UNMATCHED after 24 h of event time; a late catalog entry turns
-it MATCHED.
+it MATCHED. Two choices beyond the spec: the re-matching is local (±60 s around the change; a chain of re-assignments
+reaching further is not followed — on the full tier 99.6 % of our group matches equal the scorer's global matching), and
+a REVISED row is written 600 s after the change (`revision_debounce_s`), so that a burst of catalog revisions produces one
+REVISED row instead of several, which the scorer's final-state rule cannot order.
 
 **Scorer** (full tier `results/faz6-full-2026-12-05/exp1/`, Dev baseline `results/faz3-dev-2026-12-04/`):
 
@@ -252,9 +303,9 @@ unfinished tail (§6.1).
 `results/faz6-full-2026-12-05/acceptance/`, `img/hive_uc2.png`):
 
 - *REVISED:* candidate `002a13753cf00ef3` — PENDING_VALIDATION 07-07 00:02:59 → MATCHED to event `37432804` (version 1)
-  at 00:05:08 → REVISED to the newly published `38469447` at 00:21:24 → REVISED back to `37432804` when its version 2
-  is published at 16:25:46.
-- *Late UNMATCHED → MATCHED:* candidate `00380368f50805ca` (first trigger 07-07 05:29:55) becomes UNMATCHED after 24 h
+  at 00:05:08 → `38469447` is published at 00:11:24 and scores better, REVISED row written 600 s later at 00:21:24 →
+  `37432804` version 2 is published at 16:15:46 and takes the match back, REVISED row at 16:25:46.
+- *Late UNMATCHED → MATCHED:* candidate `00380368f50805ca` (first trigger 07-07 05:29:54.9) becomes UNMATCHED after 24 h
   (07-08 05:29:54); its catalog event `38472199` is published on 07-10 02:49:57 and the candidate turns MATCHED.
 - *Busiest aftershock hour:* 07-06 05:00–06:00 UTC, 240 candidates, 119 matched; the final states of live and bounded
   are identical (0 differences, up to the live horizon) and no catalog event is matched twice (one-to-one).
@@ -280,18 +331,26 @@ slots before 2019-07-04 are `is_warmup`. Static inputs (`features/f1/cell_rates.
 | 10-bin calibration plot, 2019 | `results/fixes-2026-12-05/uc3_calibration_2019.png` |
 | Ridgecrest cell 4–17 July 2019, M6.4 and M7.1 marked | `results/fixes-2026-12-05/uc3_ridgecrest_cell.png` + paragraph below |
 
-| run_id | period | n (cell-slots) | Brier skill (v1) |
-|---|---|---|---|
-| uc3-score-v1c | 2018 (validation year) | 204 400 | **0.287** |
-| uc3-score-v1c | 2019 (test year) | 204 400 | **0.281** |
-| uc3-live-3 (official live run, warm-up from 2019-06-04) | 2019-07-04 → 12-31 | 101 360 | 0.331 (base-rate Brier 0.02904) |
+| run_id | period | n (cell-slots) | Brier | base-rate Brier | Brier skill (v1) |
+|---|---|---|---|---|---|
+| uc3-score-v1c | 2018 (validation year) | 204 400 | 0.01126 | 0.01579 | **0.287** |
+| uc3-score-v1c | 2019 (test year) | 204 400 | 0.01656 | 0.02304 | **0.281** |
+| uc3-live-3 (official live run, warm-up from 2019-06-04) | 2019-07-04 → 12-31 | 101 360 | 0.01943 | 0.02904 | 0.331 |
+| uc3-bounded-w18 (variant: catalog state from 2018-07-04) | 2019-07-04 → 12-31 | 101 360 | 0.01935 | 0.02904 | 0.3335 |
+
+Every row counts only mature labels (decided at t + 14 d, before the end of the catalog); the scorer reports
+`pending_label` = 0 for all four, and a forecast whose label is still PENDING_LABEL is never counted as 0. Warm-up
+slots (before 2019-07-04) are excluded. The `w18` variant measures the train/serve skew of the spec's 30-day warm-up:
+with only 30 days of state, `hours_since_m3` sits at its cap in cells that had an M ≥ 3 earlier in the year, which
+training saw; a year of state raises the skill by 0.0025.
 
 The same Brier comes out of three independent computations to 12 decimals: the Python training report, the course
 scorer (final catalog) and Flink's own delayed-label join (`evaluation_avro`, labels at t + 14 d). Live = bounded
 (`uc3-bounded-3/reconcile.json`): region profiles, predictions, labels and evaluation identical.
 
 **What the model saw in the Ridgecrest cell.** Before the M6.4 (slot 2019-07-04 12:00) the cell had one event in 7 days,
-three in 30 and no M ≥ 3 for a year (hours_since_m3 capped at 8 760): forecast 0.011, below the base rate 0.050 — no
+three in 30 and no M ≥ 3 since the live state began on 2019-06-04 (hours_since_m3 at its cap of 8 760 h, which with
+30 days of warm-up means "none in the last 30 days", not "none in a year"): forecast 0.011, below the base rate 0.050 — no
 precursor, as expected. Between the M6.4 and the M7.1 n_7d rose from 54 to 1 149 with max_mag_7d 6.4 and the forecast to
 0.95–1.0: "an M ≥ 3 within 7 days" was right (the M7.1 and thousands of aftershocks followed), but the forecast says
 nothing about size. Weakness of the reference model: from 07-09, when n_7d passed 5 000, the forecast dropped (≈ 0 from 18:00 to 07-13)
@@ -312,8 +371,20 @@ course `Dsp.pdTauc`. UC2 hands the first three stations of each PRELIMINARY cand
 `eew_magnitude` v1 (trained on the course training windows replayed through the same UC1 + UC2 code as a bounded run;
 picks only confirm the P wave ±1 s) gives
 **M̂ = 4.914 + 0.581·mean_log_pd + 0.0717·mean_tauc + 0.940·mean_log_dist**, alert if M̂ ≥ 4.0. Excluded training events by
-magnitude and reason, and P-pick mismatches by station: `results/fixes-2026-12-05/uc4_train_v1_register.json`
-(e.g. of 13 M ≥ 4 events, 11 gave a training row and 2 failed the P confirmation).
+magnitude and reason, and P-pick mismatches by station (`results/fixes-2026-12-05/uc4_train_v1_register.json`; 491
+training events, 427 training rows):
+
+| magnitude bin | events without a training row | P not confirmed ±1 s | no PRELIMINARY candidate | INCOMPLETE (P window not filled in 60 s) | P not confirmed and INCOMPLETE |
+|---|---|---|---|---|---|
+| 2.5–3.0 | 45 / 321 | 27 | 11 | 1 | 6 |
+| 3.0–3.5 | 11 / 117 | 5 | 2 | 2 | 2 |
+| 3.5–4.0 | 6 / 40 | 2 | 1 | 2 | 1 |
+| ≥ 4.0 | 2 / 13 | 1 | 0 | 0 | 1 |
+
+P-pick mismatches by station (152 station-event mismatches at 32 stations; 123 events excluded for this reason), largest: LMR2 14, WOR 12, ISA 11, SLA 10, TEH 9, SPG2 8,
+CCC 8. In live runs a PRELIMINARY candidate whose third P window is not complete within 60 s ends INCOMPLETE and one with
+Pd ≤ 0 or undefined τc ends INVALID; neither produces a prediction (full tier: 50 561 predictions for 50 575
+PRELIMINARY candidates).
 
 | Acceptance check | run_id | Result |
 |---|---|---|
@@ -322,8 +393,9 @@ magnitude and reason, and P-pick mismatches by station: `results/fixes-2026-12-0
 | … in the M6.4 / M7.1 hours | f6-lat-m64-L1000 / f6-lat-m71-L1000 | 0.73 / 0.64 |
 | Hits / misses / false alarms vs catalog M ≥ 4 within 100 km | f6-live14b-v1 (14 days) | 29 / 78 / 155 |
 | … in the M6.4 / M7.1 hours | f6-lat-m64-L1000 / f6-lat-m71-L1000 | 1 / 4 / 12 and 14 / 26 / 47 |
-| Scoring latency (emitted − ready) p50 / p95 | f6-lat-m71-L1000 | 102 / 122 ms |
-| End-to-end latency (emitted − 3rd chunk arrival) p50 / p95 | f6-lat-m71-L1000 / -L5000 | 1 162 / 2 137 ms; 5 159 / 6 143 ms |
+| Scoring latency (emitted − ready) p50 / p95, M7.1 / M6.4 window | f6-lat-m71-L1000 / f6-lat-m64-L1000 | 102 / 122 ms; 97 / 116 ms |
+| End-to-end latency (emitted − 3rd chunk arrival) p50 / p95, M7.1 window, L = 1 s / 5 s | f6-lat-m71-L1000 / -L5000 | 1 162 / 2 137 ms; 5 159 / 6 143 ms |
+| … M6.4 window, L = 1 s / 5 s | f6-lat-m64-L1000 / -L5000 | 1 163 / 2 165 ms; 5 173 / 6 126 ms |
 
 Latencies are only meaningful at `--speed 1`; all four window runs (M6.4 and M7.1 × L = 1 s and 5 s) are in
 `results/faz6-full-2026-12-05/latency/` with their scorer JSON.
@@ -338,7 +410,10 @@ design, not measured: candidate life-cycle decisions (PRELIMINARY, CONFIRMED, DI
 on the trigger watermark, and only catalog matching on the minimum (matching uses only the first trigger time and first
 station, fixed when a candidate is created).
 
-**Lead time per city** (s; S at 3.5 km/s from the catalog hypocentre; L = 1 s):
+**Lead time per city** (s; S at 3.5 km/s from the catalog hypocentre; L = 1 s). The alert's wall-clock time is mapped
+onto the event axis with the run's logged replay offset (`experiment_runs.replay_offset_ms`, from the producer's
+`--wall-zero`): alert event time = `emitted_wall_ms − replay_offset_ms`; lead time = S arrival − alert event time. This
+is the only place where wall and event times are combined (spec §3.2).
 
 | event | Ridgecrest | Trona | Barstow | Bakersfield | Lancaster | San Bernardino | Los Angeles | Las Vegas |
 |---|---|---|---|---|---|---|---|---|
@@ -390,10 +465,13 @@ coefficients) and one scoring function, implemented twice with a shared test vec
 Shared tables with a `model_name` column: `training_sets`, `model_registry` (written by the Python training jobs, which
 also write their own `experiment_runs` row with `run_kind = train`), `predictions_avro`, `labels_avro`,
 `evaluation_avro`; one delayed-label join in Flink evaluates a prediction when its label arrives (UC3 at t + 14 d, UC4 when
-UC2 matches the candidate, re-labelled with a new `label_version` on a revision). Registry in Hive:
-`img/hive_ml_registry.png` (eew_magnitude v1, forecast_m3_7d v1 and v2, each with its training run).
+UC2 matches the candidate, re-labelled with a new `label_version` on a revision). The registry holds three model versions (two models),
+each with its training run, feature run, row count, commit and SHA-256 (`img/ml_registry.png`, read from the Parquet
+files `scripts/publish_ml.sh` publishes to `/seismic/bounded/model_registry/`; the Hive query of the registry,
+`results/fixes-2026-12-05/hive_ml_registry.txt`, was taken before v2 existed and shows the two v1 rows; the v2 training
+row is in the full `experiment_runs` dump, `results/faz6-full-2026-12-05/experiment_runs_all.txt`).
 
-![model registry in Hive](img/hive_ml_registry.png)
+![model registry](img/ml_registry.png)
 
 ## 6. Experiments (spec §5)
 
@@ -449,6 +527,10 @@ crashed on the producer's heap tie, `exp1/canonical_topic_offsets.txt`).
 One day (2019-07-06, the M7.1 day), each jitter value produced once into its own topic (`seis.exp2.j0.chunks`,
 `seis.exp2.j5.chunks`, course producer with `--jitter J --seed 0`), then bounded runs of UC1 + UC2 with L = 1 s and 5 s
 (`scripts/exp2_late.sh`, counts by `infra/hive/exp2_counts.hql`; `exp2/hive_exp2.txt`, `exp2/hive_exp2.png`).
+The runs are bounded on purpose: the jitter lives in the topic (the producer's send order), a bounded read replays that
+order exactly, and UC1 decides "too late" on its partition's own clock, which depends only on the offset order — so a
+live read of the same topic gives the same decisions (the spike's jittered pair `spike-live-j5` / `spike-bounded-j5`
+was identical, 4 135 too-late chunks in both), and every cell of the table can be reproduced by rerunning one command.
 
 | run_id | jitter | L | chunks accepted | too-late chunks | TRIGGER_ON | candidates | MATCHED | DISCARDED |
 |---|---|---|---|---|---|---|---|---|
@@ -458,6 +540,20 @@ One day (2019-07-06, the M7.1 day), each jitter value produced once into its own
 | exp2-j5-L5000 | 5 s | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 764 |
 
 Duplicates were 0 in every run. Mean reorder delay per chunk: 0 ms (jitter 0), 1 381 ms (j5-L1), 1 999 ms (j5-L5).
+
+Course scorer on the same day (2019-07-06, `--uc 1,2`; `results/denetim4-2026-12-06/exp2_scorer/`):
+
+| run_id | UC1 precision | UC1 recall | UC2 matched rate | false candidates / day | catalog recall | group agreement |
+|---|---|---|---|---|---|---|
+| exp2-j0-L1000 | 0.252 | 0.425 | 0.561 | 1 687 | 0.728 | 0.9986 |
+| exp2-j0-L5000 | 0.252 | 0.425 | 0.561 | 1 687 | 0.728 | 0.9977 |
+| exp2-j5-L1000 | 0.172 | **0.060** | 1.0 (1 of 1 not discarded) | 0 | **0.001** | 1.0 |
+| exp2-j5-L5000 | 0.252 | 0.425 | 0.561 | 1 687 | 0.728 | 0.9986 |
+
+exp2-j5-L1000-s0 scores exactly like exp2-j5-L1000. j0-L5000's candidate rows equal j0-L1000's key by key
+(17 399 rows, 0 differences in either direction); its group agreement and p95 time-to-match (583.5 vs 583.8 s) differ
+because the scorer keeps the first row it reads among rows of equal (state rank, catalog_version), and 7 of the 4 611
+candidates have more than one such row — the pick then depends on file order, not on the run.
 
 - **L ≥ jitter hides the jitter completely.** j5-L5000 equals j0 key by key (trigger keys with peak ratio and
   candidate state rows with their catalog event, in both directions: 0 differences; `infra/hive/exp2_keys.hql`,
@@ -526,7 +622,8 @@ the v2 job and point the queries back at v1; the reader schema can go back to v1
 ('avro.schema.url')`), and v2 files stay readable through it because the extra field is ignored. Nothing is rewritten.
 
 *Honest limit:* v2's design (log features, purge) was chosen after looking at v1's 2019 aftershock behaviour; the
-selection criterion was the 2018 validation skill (0.293), but the 2019 numbers are not a fully blind test.
+selection criterion was the 2018 validation skill (0.293 for v2 against 0.287 for v1, training run
+`train-forecast_m3_7d-v2`, `exp3_v2/uc3_train_v2.json`), but the 2019 numbers are not a fully blind test.
 
 ![Experiment 3 in Hive](../../results/faz6-full-2026-12-05/exp3_v2/hive_exp3.png)
 
@@ -554,7 +651,10 @@ of the same topic is the reference, and `infra/hive/exp4_faults.hql` compares th
 never sees the end of its input; alerts are compared as the set of alerted UC4 predictions, `hive_exp4_alerts.txt`.
 UC3 forecasts are compared over the whole catalog — but the catalog topic is written up to 2020-01-15 in advance and the
 live job reads it in its first minute, so most forecasts were committed before the kill: for them the check shows "no
-re-emission after the restore", not "nothing in flight was lost"; the in-flight evidence is UC1, UC2 and UC4.)
+re-emission after the restore", not "nothing in flight was lost"; the in-flight evidence is UC1, UC2 and UC4.
+The course scorer was not run on this pair: equal sets of deterministic keys and values up to the horizon imply equal
+scores over that range, and
+the key-level comparison above is the stronger check.)
 
 **Guarantee.** HDFS tables are **exactly-once**: the FileSink commits files only when a checkpoint completes, so after
 the kill the in-progress files are discarded, sources and operator state go back to checkpoint 32 and the same records
@@ -589,7 +689,10 @@ runs are loss-free.
 Single Windows 11 laptop, Docker Desktop (20 cores, 15.5 GB VM), Flink 1 TaskManager × 4 slots; one Kafka broker and
 one HDFS datanode share the same CPUs (`exp5/README.md`).
 
-**Throughput, bounded runs over the 14 days at maximum speed** (59 301 449 messages = 44 786 249 chunks + 14 515 200
+**Throughput, bounded runs over the 14 days at maximum speed.** At `--speed max` the live run cannot measure the engine:
+it only keeps up with the Python producer (~10 240 messages/s, see below). Engine throughput is therefore measured by
+bounded reads of the same, complete canonical topic — the same job, the same operators and sinks, reading as fast as it
+can (59 301 449 messages = 44 786 249 chunks + 14 515 200
 heartbeats, 12 partitions × 1 209 600 s; UC1–UC4 and the ML platform; duration = `experiment_runs.start_time →
 end_time`). The spec estimates ~24 M messages for 40 stations of 2 s chunks; the course chunker cuts every 2 s of 100 Hz
 data into a 199-sample and a 1-sample chunk, which doubles the chunk count (60 chunks per station-minute in
@@ -650,6 +753,11 @@ Six rows carry a `-dirty` commit: the training runs `train-eew_magnitude-v1` and
 training and launcher scripts had uncommitted edits at that moment, committed right after (`20d0e21`, `96da5cc`); the
 models themselves are pinned by the SHA-256 in the same rows. Five rows without `end_time` are attempts that produced no
 result (two submissions before the sink-uid fix, two runs on the crashed first producer, one refused resubmission).
+The three training rows written by the first version of `py/ml_platform.py` carry `track = "C"`, all other rows
+`"C-flink"` (same track). The spike runs (§2) predate the `experiment_runs` writer and have no row; their commands and
+offsets are in `results/spike-dev-2026-12-04/README.md` and its replay log.
+
+![experiment_runs, key columns of all 34 rows](img/experiment_runs.png)
 
 ## 8. Hardest data problems
 
@@ -664,7 +772,8 @@ result (two submissions before the sink-uid fix, two runs on the crashed first p
    consume a watermark that only advances on heartbeats.
 3. **Jitter larger than L.** A chunk delayed by δ > L is still accepted (the partition clock has not passed its end + L)
    but its trigger can fall behind the UC2 watermark. UC2's agenda therefore runs a configurable slack behind the
-   watermark: 0 on canonical input (proved and measured: identical results, ~9 s lower alert latency) and jitter + 2 s
+   watermark: 0 on canonical input (proved and measured: identical results, and ~9 s lower alert latency — end-to-end
+   p50 1.11 s with slack 0 vs 9.69 s with 10 s, runs `a1-lat-s0-live` / `a1-lat-s10000-live`) and jitter + 2 s
    for jittered replays (`infra/run-job.sh` adds it automatically).
 4. **Catalog revisions.** Versions arrive up to 7 days late and can move an event in time and magnitude. UC2 re-matches
    locally (±60 s), writes REVISED rows (debounced 600 s), and re-labels UC4 entities with a new `label_version`; UC3
@@ -696,14 +805,28 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
   match that loses its partner does not retract the UC4 label.
 - **UC4 training windows** cover a median 62 % of the stations active that year; 2 of 13 M ≥ 4 training events fail
   the P confirmation. UC3 cell rates come from 2000–2017 (a small look-ahead for training rows before 2017).
-- **Guarantees.** HDFS output is exactly-once; Kafka output topics are at-least-once by choice (32–49 duplicates per
-  recovery in experiment 4). Flink does not checkpoint watermarks: we restore the catalog watermark explicitly; the chunk
+- **Guarantees.** HDFS output is exactly-once; Kafka output topics are at-least-once by choice (32 and 49 duplicates per
+  recovery in experiment 4, runs `f6-exp4d` and `f6-exp4c`). Flink does not checkpoint watermarks: we restore the catalog watermark explicitly; the chunk
   source would show the same limitation only if its producer had stopped before the restore.
 - **Station health rows are additive.** When a long outage ends, the gap learned after a minute's row was written
   arrives as an extra row for that minute (229 of 800 k keys in 14 days, identical live and bounded).
 - **Catalog not replayed in step.** UC2 waits for the minimum of the trigger and catalog watermarks; our catalog topic
   is written in advance, so the measured UC4 latencies and lead times hold for that setup only. With the catalog in step
-  (spec §3.2) alerts would wait up to 60 s for the next catalog heartbeat (§5.4, with the fix in the design).
+  (spec §3.2) alerts would wait up to 60 s for the next catalog heartbeat (§5.4, with the fix in the design). This
+  penalty is derived from the operator's logic, not measured: no run replayed the catalog in step.
+- **Experiment 3 is a parallel run, not a catch-up.** The v2 job started 18 s after v1 while the producer was still
+  writing, so it measures v1 ↔ v2 on the same retained log but not the time a late v2 needs to catch up; the v2 forecast
+  model is compared with v1 in Hive on the scorer's slots, not scored by the course scorer.
+- **State and checkpoint size were not measured.** STA/LTA and the filters keep a few doubles per station, but the UC1
+  reorder buffer and the UC4 P windows hold raw samples (bounded by L + 1 s and 3 s per station), and UC2, UC3 and UC4
+  are single-key operators whose state grows with open candidates and the catalog map (370 k distinct events in the 2000–2020 feature run of
+  UC3). In experiment 4 the job was RUNNING again 1.1 s after Flink began the restart, but checkpoint sizes were not recorded.
+- **Small output files.** Live sinks roll a file per checkpoint and partition (786 Avro files for 14 days of
+  station_health); no compaction step (§3.1, §6.5).
+- **Experiment 4 was not scored by the course scorer.** Its check is key-level in Hive (§6.4): rows equal up to the
+  horizon imply equal scores over that range, but no scorer JSON was produced (exporting it needs the cluster).
+- **Runtime mode by default.** Bounded runs use a bounded `KafkaSource` in Flink's default STREAMING runtime mode; the
+  launcher does not set the mode explicitly.
 - **Latency** is measured from the source deserializer (time in Kafka and the fetcher queue is not included), only in
   the two `--speed 1` windows, on one laptop where Kafka, HDFS, Hive and Flink share 20 cores.
 - **Tooling.** The 14-day reconciliation ran as Hive queries instead of `py/reconcile.py` (the Python tool loads the whole
@@ -719,5 +842,11 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
   Network. International Federation of Digital Seismograph Networks. doi:10.7914/SN/CI
 - AWS Open Data: Southern California Earthquake Data (`s3://scedc-pds`).
 - California Geological Survey — Fault Activity Map of California.
-- Course assets `course-assets-v1` (producers, scorer, contract, `seismohelpers`); Apache Flink 2.2 documentation
-  (execution mode, Kafka connector, FileSink); Kafka 4.1 upgrade notes.
+- Course assets `course-assets-v1` (producers, scorer, contract, `seismohelpers`).
+- Apache Flink 2.2 documentation: execution mode (https://nightlies.apache.org/flink/flink-docs-release-2.2/docs/dev/datastream/execution_mode/),
+  Kafka connector, FileSink, checkpointing.
+- Apache Kafka 4.1 upgrade notes (https://kafka.apache.org/documentation/#upgrade).
+- M. Kleppmann, *Designing Data-Intensive Applications*, O'Reilly 2017: ch. 4 (Avro schema evolution), ch. 11 (event
+  time, stream joins), ch. 12 (reprocessing, Kappa).
+- F. Hueske and V. Kalavri, *Stream Processing with Apache Flink*, O'Reilly 2019: ch. 3 (architecture, checkpoints),
+  ch. 6 (time-based operators, watermarks, timers), ch. 7 (stateful operators).

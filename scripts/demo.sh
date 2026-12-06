@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Canlı demo (spec §8.2 "replay a short window, show triggers and candidates arriving, and query them in Hive").
+# Live demo (spec §8.2 "replay a short window, show triggers and candidates arriving, and query them in Hive").
 #   scripts/demo.sh [RUN_ID] [START_ISO] [MINUTES] [SPEED]
-# Varsayılan: 2019-07-06 03:17:00Z'den 6 dakika (M7.1 03:19:53) tam tier, --speed 4 (~1,5 dk duvar saati).
-# 1) Demo'ya özel topic (silinip yeniden kurulur) ve kursun producer'ı (py/produce_to.py; kanonik topic'e dokunulmaz).
-# 2) Live job: UC1 + UC2 + UC4 (eew_magnitude v1); çıktı HDFS Avro + Kafka seis.triggers / seis.candidates / seis.predictions.
-# 3) Terminalde bu run'ın trigger'ları, adayları ve alarmları Kafka'dan geldikçe akar (kısa biçim).
-# 4) Producer bitince job savepoint ile durur, Hive partition'ları onarılır ve üç sorgu çalışır
-#    (bu run'ın trigger'ları, aday durumları, UC4 tahminleri).
-# Demo öncesi kontrol listesi:
-#   - docker ps: Kafka, namenode/datanode, Flink jobmanager/taskmanager, hiveserver2 ayakta
-#   - Flink'te başka job koşmuyor (http://localhost:8081)
-#   - flink-job/target/ altındaki jar güncel (cd flink-job && mvn -q -o package)
-#   - cache/waveforms 2019-07-06 dosyalarını içeriyor (yoksa python scripts/prefetch_waveforms.py)
-#   - RUN_ID daha önce kullanılmamış (launcher kullanılmış id'yi reddeder)
+# Default: 6 minutes from 2019-07-06 03:17:00Z (M7.1 at 03:19:53), full tier, --speed 4 (~1.5 min of wall clock).
+# 1) A demo topic (deleted and recreated) and the course producer (py/produce_to.py; the canonical topic is untouched).
+# 2) Live job: UC1 + UC2 + UC4 (eew_magnitude v1); output to HDFS Avro + Kafka seis.triggers / seis.candidates / seis.predictions.
+# 3) The terminal shows this run's triggers, candidates and alerts as they arrive on Kafka (short form).
+# 4) When the producer ends, the job stops with a savepoint, Hive partitions are repaired and three queries run
+#    (this run's triggers, candidate states, UC4 predictions).
+# Pre-demo checklist:
+#   - docker ps: Kafka, namenode/datanode, Flink jobmanager/taskmanager, hiveserver2 are up
+#   - no other job running in Flink (http://localhost:8081)
+#   - the jar under flink-job/target/ is current (cd flink-job && mvn -q -o package)
+#   - cache/waveforms holds the 2019-07-06 files (otherwise python scripts/prefetch_waveforms.py)
+#   - RUN_ID not used before (the launcher rejects a used id)
 set -e -o pipefail
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 export MSYS_NO_PATHCONV=1
@@ -37,7 +37,7 @@ until grep -q "\"wall_zero_ms\": $WZ" "$ROOT/replay_log.jsonl" 2>/dev/null; do s
 "$ROOT/infra/run-job.sh" live "$RUN" --uc 1,2,4 --model-versions eew_magnitude=v1 --chunks-topic $TOPIC --start $START \
   2>&1 | tee "$OUT/submit.log" | grep -E "run-job|JobID"
 
-echo "== Kafka'dan canlı akış (Ctrl-C değil: producer bitince kendiliğinden durur)"
+echo "== live stream from Kafka (no Ctrl-C needed: stops by itself when the producer ends)"
 for t in seis.triggers seis.candidates seis.predictions; do
   $K/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic $t 2>/dev/null \
     | grep --line-buffered "\"$RUN\"" | "$PY" -u -c "
@@ -48,7 +48,7 @@ for line in sys.stdin:
     if '$t' == 'seis.triggers' and r.get('kind') == 'TRIGGER_ON':
         print(f\"  trigger   {f(r['trigger_event_ms'])}  {r['seed_id']:<15} peak {r['peak_ratio']:.1f}\", flush=True)
     elif '$t' == 'seis.candidates':
-        print(f\"  candidate {f(r['first_trigger_event_ms'])}  {r['candidate_id']}  {r['state']:<18} {len(r['stations'])} ist. {r.get('catalog_event_id') or ''}\", flush=True)
+        print(f\"  candidate {f(r['first_trigger_event_ms'])}  {r['candidate_id']}  {r['state']:<18} {len(r['stations'])} sta. {r.get('catalog_event_id') or ''}\", flush=True)
     elif '$t' == 'seis.predictions':
         print(f\"  UC4       {f(r['event_ms'])}  {r['entity_id']}  M̂ {r['prediction']:.2f}  {'ALARM' if r['alerted'] else ''}\", flush=True)
 " | tee -a "$OUT/stream.txt" &
@@ -58,7 +58,7 @@ sleep 20   # son chunk'lar sıralama tamponundan ve ajandadan çıksın
 pkill -f "kafka-console-consumer" 2>/dev/null || true
 docker exec seismic-kafka-1 pkill -f ConsoleConsumer 2>/dev/null || true
 
-echo "== durdur (savepoint) + Hive"
+echo "== stop (savepoint) + Hive"
 "$ROOT/scripts/stop-live.sh" "$RUN"
 # yalnız demo tabloları (bütün tabloların onarımı dakikalar sürer)
 "$ROOT/scripts/hive.sh" -e "MSCK REPAIR TABLE triggers_avro; MSCK REPAIR TABLE candidates_avro;
@@ -69,4 +69,4 @@ FROM triggers_avro WHERE run_id='$RUN' AND kind='TRIGGER_ON' ORDER BY t LIMIT 15
 SELECT candidate_id, state, size(stations) AS n_sta, catalog_event_id FROM candidates_avro WHERE run_id='$RUN' ORDER BY candidate_id, state;
 SELECT entity_id, round(prediction,2) AS m_hat, alerted, emitted_wall_ms - third_chunk_arrival_wall_ms AS e2e_ms
 FROM predictions_avro WHERE run_id='$RUN' AND model_name='eew_magnitude' ORDER BY m_hat DESC LIMIT 5;" 2>/dev/null | tee "$OUT/hive.txt"
-echo "== kayıt: $OUT"
+echo "== saved: $OUT"

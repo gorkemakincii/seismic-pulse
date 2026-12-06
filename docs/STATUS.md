@@ -3,7 +3,7 @@
 > Bu dosya her çalışma oturumunun sonunda güncellenir. Yeni oturum buradan başlar.
 > Plan: `docs/ROADMAP.md` · Spec: `Seismic_Pulse_Term_Project.pdf` · Teslim + sunum: **30 Aralık 2026**.
 
-**Son güncelleme:** 5 Aralık 2026 · Branch: `faz0-dogrulama` (fork `mertcoder/seismic-pulse`) · Asıl repoya henüz PR açılmadı.
+**Son güncelleme:** 6 Aralık 2026 · Branch: `denetim4-spec` (main'e PR) · Önceki iş PR #2 ile main'de.
 
 ## 1. Fazlar
 
@@ -217,3 +217,20 @@ BLOCKER yok; 4 MAJOR, 15 MINOR.
 
 **Kalan (kullanıcı):** isim/numara yer tutucusu → `python py/report_pdf.py docs/report/report.md docs/report/report.pdf` → commit
 → `bash scripts/package.sh`; origin'e push; M2 kod düzeltmesi isteniyor mu (Faz 6 koşularını yeniden gerektirir); v2 scorer.
+
+### Denetim 4 (3 ayrı ajan, tüm iş ↔ spec PDF; 6 Ara) — bulgular ve durum
+BLOCKER yok. Ayrıntı: `results/denetim4-2026-12-06/README.md`.
+| Bulgu | Durum |
+|---|---|
+| contract.hql'de 6 tablo iki kez (eski kolonlar) | ✅ tek blok, 21 tablo |
+| §5.5 registry'de v2 iddiası | ✅ yerel parquet 3 satır, `img/ml_registry.png` |
+| UC3 "14 gün" etiketi; Brier değerleri yok | ✅ 2019-07-04 → 12-31; Brier / base-rate / skill tablosu |
+| Spec §7 depolama bölümü; Parquet `*_ms` + `*_ts` sapması | ✅ rapor §3.1, §3.2 |
+| UC4 dışlanan olaylar büyüklük × istasyon | ✅ §5.4 tablo |
+| Sunum slaytları | ✅ `docs/presentation/seismic-pulse-trackC.pptx` (11 slayt) |
+| Deney 2 scorer'ı | ✅ `results/denetim4-2026-12-06/exp2_scorer/` |
+| Deney 4 scorer'ı, exp3 catch-up, katalog adımlı, checkpoint boyutu, STREAMING açıkça | ⏸ Docker gerekir; rapor §10'da "ölçülmedi" |
+| Zayıf ifadeler (state, run_id'ler, REVISED zamanları, demo gerekçesi, kaynaklar, İngilizce çıktılar/grafikler) | ✅ |
+
+**Kalan (kullanıcı):** isim/numara yer tutucusu (rapor + slayt 1); AI kullanımı beyanı kararı. Docker Desktop kapalı:
+HDFS'in volume'u yok, yeniden başlatmadan önce `export/` yedeğinin güncel olduğundan emin ol.

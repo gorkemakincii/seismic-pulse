@@ -72,16 +72,16 @@ def main():
         m = (p >= i / 10) & ((p < (i + 1) / 10) if i < 9 else (p <= 1))
         bins.append((i, int(m.sum()), float(p[m].mean()) if m.any() else None, float(y[m].mean()) if m.any() else None))
     fig, ax = plt.subplots(figsize=(5.2, 5))
-    ax.plot([0, 1], [0, 1], color="#999", lw=1, ls="--", label="mükemmel kalibrasyon")
+    ax.plot([0, 1], [0, 1], color="#999", lw=1, ls="--", label="perfect calibration")
     xs = [b[2] for b in bins if b[1]]
     ys = [b[3] for b in bins if b[1]]
     ax.plot(xs, ys, marker="o", color="#2563eb", label="forecast_m3_7d v1")
     for b in bins:
         if b[1]:
             ax.annotate(f"n={b[1]}", (b[2], b[3]), textcoords="offset points", xytext=(4, -10), fontsize=7, color="#555")
-    ax.set_xlabel("Tahmin edilen olasılık (kutu ortalaması)")
-    ax.set_ylabel("Gözlenen sıklık")
-    ax.set_title(f"UC3 kalibrasyonu, 2019 ({len(rows)} hücre-slot)")
+    ax.set_xlabel("forecast probability (bin mean)")
+    ax.set_ylabel("observed frequency")
+    ax.set_title(f"UC3 calibration, 2019 ({len(rows)} cell-slots, {a.calibration_run})")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(loc="upper left", fontsize=8)
@@ -98,7 +98,7 @@ def main():
     fig, (ax, ax2) = plt.subplots(2, 1, figsize=(9, 5.5), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
     ax.step(t, [r["prediction"] for r in cell], where="post", color="#2563eb", label="forecast_m3_7d v1")
     ax.step(t, [r["baseline"] for r in cell], where="post", color="#999", ls="--", label="base-rate 1 − exp(−7λ)")
-    ax2.step(t, [r["features"]["n_7d"] for r in cell], where="post", color="#16a34a", label="n_7d (M ≥ 1,5)")
+    ax2.step(t, [r["features"]["n_7d"] for r in cell], where="post", color="#16a34a", label="n_7d (M ≥ 1.5)")
     for name, iso in MAINSHOCKS:
         for axx in (ax, ax2):
             axx.axvline(utc(ms(iso)), color="#dc2626", lw=1)
@@ -107,7 +107,7 @@ def main():
     warm = [x for x, r in zip(t, cell) if r["is_warmup"]]
     if warm:
         ax.axvspan(warm[0], warm[-1], color="#f3f4f6", label="is_warmup")
-    ax.set_ylabel("P(M ≥ 3, 7 gün)")
+    ax.set_ylabel("P(M ≥ 3 within 7 days)")
     ax.set_ylim(0, 1.02)
     ax.legend(loc="center left", fontsize=8)
     ax2.set_ylabel("n_7d")
@@ -115,7 +115,7 @@ def main():
     ax2.set_ylim(bottom=0)
     ax2.legend(loc="upper left", fontsize=8)
     ax2.xaxis.set_major_formatter(mdates.DateFormatter("%m-%d"))
-    ax.set_title(f"Ridgecrest hücresi {CELL}, live koşu {a.cell_run}")
+    ax.set_title(f"Ridgecrest cell {CELL}, live run {a.cell_run}")
     fig.tight_layout()
     fig.savefig(os.path.join(a.out, "uc3_ridgecrest_cell.png"), dpi=150)
 
