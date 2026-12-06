@@ -1,0 +1,49 @@
+"""Rapor Markdown'ını PDF'e çevirir: Markdown → tek HTML (görseller göreli yoldan) → Edge/Chrome headless --print-to-pdf.
+
+    python py/report_pdf.py docs/report/report.md docs/report/report.pdf
+
+Gerekenler: `markdown` paketi (.venv) ve Microsoft Edge ya da Google Chrome (Windows'ta standart yollar).
+"""
+import os
+import pathlib
+import subprocess
+import sys
+
+import markdown
+
+CSS = """
+@page { size: A4; margin: 16mm 14mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.38; color: #111; }
+h1 { font-size: 18pt; margin: 0 0 6pt; } h2 { font-size: 14pt; margin: 16pt 0 6pt; border-bottom: 1px solid #bbb; }
+h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+table { border-collapse: collapse; margin: 6pt 0 8pt; font-size: 8.6pt; page-break-inside: avoid; }
+th, td { border: 1px solid #aaa; padding: 2pt 4pt; vertical-align: top; } th { background: #eee; }
+code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f3f3f3; padding: 0 2px; }
+pre { background: #f5f5f5; border: 1px solid #ddd; padding: 6pt; font-size: 7.6pt; line-height: 1.25;
+      white-space: pre-wrap; page-break-inside: avoid; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; page-break-inside: avoid; } hr { border: 0; border-top: 1px solid #ccc; }
+"""
+
+BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe"]
+
+
+def main(src, out):
+    src, out = pathlib.Path(src).resolve(), pathlib.Path(out).resolve()
+    body = markdown.markdown(src.read_text(encoding="utf-8"), extensions=["tables", "fenced_code", "sane_lists"])
+    html = src.with_suffix(".html")  # görseller md ile aynı dizine göre çözülür
+    html.write_text(f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{src.stem}</title>"
+                    f"<style>{CSS}</style></head><body>{body}</body></html>", encoding="utf-8")
+    exe = next((b for b in BROWSERS if os.path.exists(b)), None)
+    if not exe:
+        sys.exit("Edge/Chrome bulunamadı; HTML: " + str(html))
+    subprocess.run([exe, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                    f"--print-to-pdf={out}", html.as_uri()], check=True, capture_output=True, timeout=180)
+    html.unlink()
+    print(f"{out} ({out.stat().st_size / 1e6:.1f} MB)")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:3])

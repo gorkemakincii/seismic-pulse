@@ -1,0 +1,3 @@
+blok 0: 120 aday, orijinal 39 eşleşme, indeksli 39, aynı: True
+blok 1: 120 aday, orijinal 24 eşleşme, indeksli 24, aynı: True
+blok 2: 120 aday, orijinal 48 eşleşme, indeksli 48, aynı: True
