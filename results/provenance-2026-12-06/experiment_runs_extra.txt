@@ -1,0 +1,18 @@
+run_id               uc4-train-features-3
+track                C-flink
+run_kind             bounded
+assets_version       course-assets-v1
+code_commit          1296deb73e5c
+rule_version         v1
+feature_version      
+model_versions       
+ucs                  1,2,4
+replay_speed         max
+replay_offset_ms     234041810199
+reorder_lateness_ms  1000
+start_time           2026-12-04 22:27:05.777
+end_time             2026-12-04 22:30:50.458
+rules_sha256         3142b44d9c8d10777bfc54c7693d12dc40566bdf15868583c196ffc0b3ea9f9a
+models_sha256        
+source_offsets       {"seis.training.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":{"0":95891,"1":107512,"2":97888,"3":95484,"4":65781,"5":170971,"6":77274,"7":57927,"8":68009,"9":61848,"10":106136,"11":163168}}}
+args                 {catalog-topic=none, chunks-topic=seis.training.chunks, code-commit=1296deb73e5c, mode=bounded, replay-offset-ms=234041810199, replay-speed=max, run-id=uc4-train-features-3, uc=1,2,4}

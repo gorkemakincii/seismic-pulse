@@ -351,8 +351,11 @@ scorer (final catalog) and Flink's own delayed-label join (`evaluation_avro`, la
 **What the model saw in the Ridgecrest cell.** Before the M6.4 (slot 2019-07-04 12:00) the cell had one event in 7 days,
 three in 30 and no M ≥ 3 since the live state began on 2019-06-04 (hours_since_m3 at its cap of 8 760 h, which with
 30 days of warm-up means "none in the last 30 days", not "none in a year"): forecast 0.011, below the base rate 0.050 — no
-precursor, as expected. Between the M6.4 and the M7.1 n_7d rose from 54 to 1 149 with max_mag_7d 6.4 and the forecast to
-0.95–1.0: "an M ≥ 3 within 7 days" was right (the M7.1 and thousands of aftershocks followed), but the forecast says
+precursor, as expected. Between the M6.4 and the M7.1 n_7d rose from 54 to 1 149 and the forecast to 0.95–1.0;
+max_mag_7d was only 4.61 and 4.87 in the first two slots (07-04 18:00, 07-05 00:00) because the M6.4's first catalog
+version (available 17:42, M6.59) placed it at −117.452°, in the neighbouring cell 35.5_-117.5; its revision (available
+07-05 03:18, M6.4, −117.504°) moved it into the Ridgecrest cell, so max_mag_7d is 6.4 from the 07-05 06:00 slot — the
+"event moving between cells" revision rule at work on real data. The forecast: "an M ≥ 3 within 7 days" was right (the M7.1 and thousands of aftershocks followed), but the forecast says
 nothing about size. Weakness of the reference model: from 07-09, when n_7d passed 5 000, the forecast dropped (≈ 0 from 18:00 to 07-13)
 towards 0 because the raw `rate_ratio_7d` (≈ 2 700, far outside training) has a negative coefficient; v2 (log
 features, experiment 3) removes this.
@@ -369,7 +372,7 @@ features, experiment 3) removes this.
 course `Dsp.pdTauc`. UC2 hands the first three stations of each PRELIMINARY candidate to UC4, which averages log10 Pd and
 τc and adds mean log10(1 + d) from the first station to stations 2 and 3. The reference linear model
 `eew_magnitude` v1 (trained on the course training windows replayed through the same UC1 + UC2 code as a bounded run;
-picks only confirm the P wave ±1 s) gives
+train 2010–2017, validate 2018 as the spec fixes; picks only confirm the P wave ±1 s) gives
 **M̂ = 4.914 + 0.581·mean_log_pd + 0.0717·mean_tauc + 0.940·mean_log_dist**, alert if M̂ ≥ 4.0. Excluded training events by
 magnitude and reason, and P-pick mismatches by station (`results/fixes-2026-12-05/uc4_train_v1_register.json`; 491
 training events, 427 training rows):
@@ -397,8 +400,10 @@ PRELIMINARY candidates).
 | End-to-end latency (emitted − 3rd chunk arrival) p50 / p95, M7.1 window, L = 1 s / 5 s | f6-lat-m71-L1000 / -L5000 | 1 162 / 2 137 ms; 5 159 / 6 143 ms |
 | … M6.4 window, L = 1 s / 5 s | f6-lat-m64-L1000 / -L5000 | 1 163 / 2 165 ms; 5 173 / 6 126 ms |
 
-Latencies are only meaningful at `--speed 1`; all four window runs (M6.4 and M7.1 × L = 1 s and 5 s) are in
-`results/faz6-full-2026-12-05/latency/` with their scorer JSON.
+Latencies are only meaningful at `--speed 1`, in the two real-speed windows the spec fixes (§2.3): 2019-07-04
+17:00–18:00 (M6.4) and 2019-07-06 02:45–03:45 (M7.1). All four window runs (M6.4 and M7.1 × L = 1 s and 5 s) are in
+`results/faz6-full-2026-12-05/latency/` with their scorer JSON; they ran at the same time on one laptop (≈ 64 min, from
+the `experiment_runs` start and end times), so the latencies include that resource sharing.
 
 **These latencies assume the catalog topic is ahead of the waveforms.** UC2 processes its agenda at the minimum of the
 trigger and catalog watermarks, so that live and bounded take every decision in the same order. All our runs read a
@@ -463,7 +468,8 @@ One JSON model format (`models/<name>/<version>.json`: model_name, model_version
 coefficients) and one scoring function, implemented twice with a shared test vector (Java `ml/Model` and Python
 `py/ml_platform.py`); the job loads the requested versions and records their SHA-256 in `experiment_runs`.
 Shared tables with a `model_name` column: `training_sets`, `model_registry` (written by the Python training jobs, which
-also write their own `experiment_runs` row with `run_kind = train`), `predictions_avro`, `labels_avro`,
+also write their own `experiment_runs` row with `run_kind = train`: train-eew_magnitude-v1 on the feature run
+uc4-train-features-4, train-forecast_m3_7d-v1 and train-forecast_m3_7d-v2 on uc3-features-2), `predictions_avro`, `labels_avro`,
 `evaluation_avro`; one delayed-label join in Flink evaluates a prediction when its label arrives (UC3 at t + 14 d, UC4 when
 UC2 matches the candidate, re-labelled with a new `label_version` on a revision). The registry holds three model versions (two models),
 each with its training run, feature run, row count, commit and SHA-256 (`img/ml_registry.png`, read from the Parquet
@@ -755,7 +761,14 @@ models themselves are pinned by the SHA-256 in the same rows. Five rows without 
 result (two submissions before the sink-uid fix, two runs on the crashed first producer, one refused resubmission).
 The three training rows written by the first version of `py/ml_platform.py` carry `track = "C"`, all other rows
 `"C-flink"` (same track). The spike runs (§2) predate the `experiment_runs` writer and have no row; their commands and
-offsets are in `results/spike-dev-2026-12-04/README.md` and its replay log.
+offsets are in `results/spike-dev-2026-12-04/README.md` and its replay log. The runs of 6 December (UC2 split and
+in-step catalog, §5.4) are dumped with the same tool (`py/dump_experiment_runs.py`) in
+`results/provenance-2026-12-06/experiment_runs_extra.txt`, together with the original UC4 feature run
+`uc4-train-features-3` (its `replay_speed`/`replay_offset_ms` are those of the last waveform replay, a launcher bug fixed
+before phase 6). Rows not in the archive: `uc3-features-1` (original UC3 v1 feature run; its HDFS copy was lost with a
+container restart before any export) and the 5 December fix runs `uc3-features-2`, `uc4-train-features-4`,
+`uc3-bounded-w18`, `a1-lat-s0-live`, `a1-lat-s10000-live`, whose rows were written to HDFS but not dumped; the training rows
+that used the two feature runs name them in `source_offsets`.
 
 ![experiment_runs, key columns of all 34 rows](img/experiment_runs.png)
 
