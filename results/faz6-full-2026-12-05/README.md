@@ -11,10 +11,15 @@ Producer kursunki, aynen (`py/produce_to.py` yalnız topic adını değiştirir 
 | `exp2/` | §5.2 geç veri | exp2-j0/j5 × L1000/L5000 (+ s0 kontrolü) | L ≥ jitter: sonuç jitter'siz ile birebir; L < jitter: %31,5 too-late, TRIGGER_ON −%96 |
 | `exp3_v2/` | §5.3 v2 yeniden işleme | f6-live14b-v1 ↔ f6-live14b-v2 | kural on 3,5: TRIGGER_ON +%13,8; forecast v2 (log1p, purge, `lift`) skill 0,331 → 0,411; Avro şema evrimi |
 | `exp4/` | §5.4 fault tolerance | f6-exp4d (UC1–UC4), f6-exp4c; ilk hata f6-exp4 | HDFS exactly-once (kayıp/tekrar 0), Kafka at-least-once (32 tekrar); kill → ilk çıktı 27,7 s |
-| `exp5/` | §5.5 performans | f6-bounded14-p1/p2/p4 | 318 / 217 / 188 s (186 k / 273 k / 315 k mesaj/s), çıktılar aynı; Parquet 7,2× küçük, sorgu 4,3× hızlı |
+| `exp5/` | §5.5 performans | f6-bounded14-p1/p2/p4 | 318 / 217 / 188 s (186 k / 273 k / 315 k mesaj/s), çıktılar aynı; station_health Parquet'te 7,2× (triggers 1,46×) küçük, sorgu 4,9× hızlı (aynı dosya sayısında 1,9×) |
 
-§5.6 provenance: her koşunun `experiment_runs` satırı var (`exp1/experiment_runs.txt`, her deneyin README'si
-run_id'leri ve komutları verir).
+§5.6 provenance: her koşunun `experiment_runs` satırı var; Faz 6, eğitim ve demo koşularının bütün kolonları
+`experiment_runs_all.txt`'te (live koşuların end_time'ı `scripts/stop-live.sh` → `py/set_end_time.py`; geriye dönük
+doldurma `live_end_time_backfill.txt`). Her deneyin README'si run_id'leri ve komutları verir.
+`end_time` NULL kalan 5 satır sonuç üretmemiş denemelerdir (run_id tekilliği yüzünden satırları kalır):
+`f6-live-v1`/`-v2` (commit `ffc3868`, UC3 + UC4 aynı job'da "Hash collision" → `f1cc45d`), `f6-live14-v1`/`-v2`
+(kanonik producer'ın ilk denemesi heap eşitliğinde çöktü, job'lar iptal edildi → `0dd4686`, topic yeniden basıldı,
+`f6-live14b-*`), `f6-exp4b` (gönderim reddedildi, `exp4/f6-exp4b_submit_failed.log`).
 
 Bu fazda bulunan ve düzeltilen hatalar:
 

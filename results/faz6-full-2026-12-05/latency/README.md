@@ -74,7 +74,10 @@ M ≥ 6 olayın alarmı, olay zamanı ekseninde (duvar saati − replay_offset_m
 - **Doyma:** M6.4 → 4,32, M7.1 → 4,72. İlk 3 s P penceresi büyük olayların büyüklüğünü taşımaz (τc/Pd doyması); alarm
   eşiği (4,0) yine de aşılır, büyüklük değil alarm kararı doğru.
 - **Yanlış alarmlar** (`py/uc4_alarm_breakdown.py`, scorer'ın kararını aynen tekrarlayıp nedene ayırır;
-  `alarm_breakdown_*.json`): FALSE_ALARMS_PLACEHOLDER Model yalnız 3 s P penceresinin Pd, τc ve uzaklığını görür; yoğun artçı
+  `alarm_breakdown_*.json`; toplamlar scorer'la aynı): M7.1 penceresi (f6-lat-m71-L1000) 47 = M 3,18–3,98
+  olaylarla eşleşen 23 aday + hiçbir olayla eşleşmeyen 24 aday (16 DISCARDED, 8 PENDING_VALIDATION). M6.4 penceresi
+  (f6-lat-m64-L1000) 12 = M 2,44–3,8 olaylarla eşleşen 7 + eşleşmeyen 5 (3 PENDING_VALIDATION, 2 DISCARDED).
+  (Önceki sürümdeki "3'ü M 4,0 ama aday DISCARDED" yanlıştı: DISCARDED adaylar resmi eşleştirmeye hiç girmez.) Model yalnız 3 s P penceresinin Pd, τc ve uzaklığını görür; yoğun artçı
   dizisinde kalibrasyonu M 4 civarında yukarı kayıyor (v1'in sınırı; arka plan gürültüsü özelliği yok).
 - **M6.4'te "origin → ilk trigger" 6,70 s: 3,13 s P yolu + 3,57 s ilişkilendirme kaybı** (`hive_m64_first_trigger.txt`,
   `infra/hive/m64_first_trigger.hql`). En yakın istasyon CI.CLC'nin TRIGGER_ON'u 17:33:52.128 — analistin P pick'iyle

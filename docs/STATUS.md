@@ -135,8 +135,8 @@
 - [x] Deney 5 — performans (`exp5/`, `latency/`): 14 gün `--speed max`, parallelism 1/2/4; iki `--speed 1` penceresinde latency; Avro vs Parquet bayt + sorgu süresi
 
 ### Rapor + demo (10 puan) — Faz 7
-- [ ] Rapor: isim/numara, track gerekçesi, spike, deployment diyagramı, nasıl çalıştırılır, her kabul kontrolü ve deney için bölüm (run_id + scorer JSON + Hive ekran görüntüsü), zor veri problemleri, diğer track'ler, dürüst sınırlar, SCEDC/SCSN DOI
-- [ ] Demo: kısa pencere replay → trigger/aday akışı → Hive sorgusu (prova + yedek video)
+- [x] Rapor (isim/numara yer tutucusu kullanıcıda): isim/numara, track gerekçesi, spike, deployment diyagramı, nasıl çalıştırılır, her kabul kontrolü ve deney için bölüm (run_id + scorer JSON + Hive ekran görüntüsü), zor veri problemleri, diğer track'ler, dürüst sınırlar, SCEDC/SCSN DOI
+- [x] Demo: kısa pencere replay → trigger/aday akışı → Hive sorgusu (prova `results/demo-demo-prova2/`; yedek video kullanıcıda)
 - [ ] Teslim .zip: kod, config, DDL, Avro şemaları, kural ve model JSON'ları
 
 ### İnceleme 2 (ayrı ajan, Faz 0–4) — bulgular ve durum
@@ -187,8 +187,26 @@ scripts/hive.sh -f infra/hive/repair.hql && scripts/score.sh <run_id> --uc 1,2,4
 python py/reconcile.py export/seismic --live <live> --bounded <bounded> --tables <reconcile.py UC4 listesi>
 ```
 
+### Doğrulama 2 (ayrı ajan, Faz 6 ↔ spec §5; 6 Ara) — bulgular ve durum
+| Bulgu | Durum |
+|---|---|
+| Deney 4: alarm kaybı/fazlalığı sorgulanmamıştı | ✅ `exp4_faults.hql` §4; ufka kadar 76 = 76, 0 / 0 |
+| Deney 5: Avro/Parquet sorgu süresi bütün tabloyu tarıyordu (hacim + dosya sayısı karışık) | ✅ `scripts/exp5_isolated.sh`: koşunun dosyaları; 7,52 / 2,91 (97 dosya Avro) / 1,53 s |
+| UC4 "2019 live window" MAE'si yalnız iki saatlik pencereden | ✅ 14 gün scorer: MAE 0,941, 29 / 78 / 155 (`exp1/scorer_*.json`) |
+| Gecikme bütçesi: M6.4'ün 6,70 s'si "fizik" değil | ✅ 3,13 s P + 3,57 s ilişkilendirme kaybı (`latency/hive_m64_first_trigger.txt`) |
+| Provenance: bütün kolonlar dökülmemişti; live end_time NULL | ✅ `experiment_runs_all.txt` (34 koşu); `stop-live.sh` → `py/set_end_time.py`, geriye dönük doldurma |
+| "L 5 tam 4,1 s" | ✅ 4,0–4,1 s (M6.4 4,11, M7.1 3,99) |
+| Deney 2 anahtar düzeyi eşitlik kanıtsız | ✅ `exp2_keys.hql` 0 / 0 / 0 / 0 |
+| Deney 4 forecast kontrolünün kapsamı; `--speed 10`; hata modeli | ✅ README + rapor |
+| Deney 4 tarih yazım hatası | ✅ 2019-06-04 |
+| Deney 3 v2 paralel live (catch-up değil); scorer yer tutucusu | ✅ README'de açık; v2 scorer'ı |
+| Deney 1 son durum ufukla sınırlı; satır = anahtar gösterilmemişti; topic silme; paralellik sorgusu repoda yok | ✅ `exp1_extra.hql` (2 062 aday, hepsi kuyruk; satır = anahtar), `canonical_topic_offsets.txt`, `exp5_parallelism.hql` (trigger anahtarı + değer) |
+| 44,8 M chunk ↔ spec ~24 M | ✅ 199 + 1 chunker × 2, + 14 515 200 heartbeat (rapor §6.5) |
+| Kanıtsız ifadeler (lag 0,6 M, yanlış alarm dökümü, L1/L5 aday-tahmin farkı) | ✅ lag yumuşatıldı; `py/uc4_alarm_breakdown.py`; `lat_L1_vs_L5.hql` |
+| İfade: "7,2× küçük" yalnız station_health; throughput bounded; gecikmelere run_id | ✅ |
+
 **Sıradaki iş (Faz 7, 6 Ara):**
-1. Doğrulama 2 (ayrı ajan, Faz 6 ↔ spec §5) ve bulguları.
-2. Rapor: `docs/report/part_uc.md` (§5, §7) + `part_experiments.md` (§6) → `report.md`; PDF; tam tier scorer sayıları.
-3. Demo provası (`scripts/demo.sh`, çıktı `results/demo-*`), teslim zip'i (`scripts/package.sh`).
-4. Doğrulama 3 (rapor + paket ↔ spec §8).
+1. ✅ Doğrulama 2 ve bulguları (yukarıdaki tablo).
+2. ✅ Rapor birleştirildi (`docs/report/report.md`), tam tier scorer sayıları; ⏳ PDF.
+3. ✅ Demo provası (`results/demo-demo-prova2/`); ⏳ teslim zip'i (`scripts/package.sh`).
+4. ⏳ Doğrulama 3 (rapor + paket ↔ spec §8).

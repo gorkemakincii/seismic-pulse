@@ -11,7 +11,7 @@ replay_speed         4
 replay_offset_ms     234140709000
 reorder_lateness_ms  1000
 start_time           2026-12-06 02:21:31.197
-end_time             NULL
+end_time             2026-12-06 02:24:02.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.demo.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -29,7 +29,7 @@ replay_speed         4
 replay_offset_ms     234147170000
 reorder_lateness_ms  1000
 start_time           2026-12-06 04:09:11.768
-end_time             NULL
+end_time             2026-12-06 04:11:43.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.demo.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -191,7 +191,7 @@ replay_speed         10
 replay_offset_ms     234083809000
 reorder_lateness_ms  1000
 start_time           2026-12-05 10:00:28.472
-end_time             NULL
+end_time             2026-12-05 10:20:41.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.exp4.f6-exp4.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -245,7 +245,7 @@ replay_speed         10
 replay_offset_ms     234141178000
 reorder_lateness_ms  1000
 start_time           2026-12-06 01:56:34.957
-end_time             NULL
+end_time             2026-12-06 02:10:10.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.exp4.f6-exp4c.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -281,7 +281,7 @@ replay_speed         10
 replay_offset_ms     234143149000
 reorder_lateness_ms  1000
 start_time           2026-12-06 02:29:25.993
-end_time             NULL
+end_time             2026-12-06 02:41:31.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        forecast_m3_7d/v1=b37f2c54b61e0880c83daa37e50ef415e75949c142d94c9041698cf23da79b8a,eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.exp4.f6-exp4d.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -317,7 +317,7 @@ replay_speed         1
 replay_offset_ms     234173716000
 reorder_lateness_ms  1000
 start_time           2026-12-05 01:13:15.3
-end_time             NULL
+end_time             2026-12-05 02:17:27.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.lat.m64.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -335,7 +335,7 @@ replay_speed         1
 replay_offset_ms     234173716000
 reorder_lateness_ms  5000
 start_time           2026-12-05 01:13:23.229
-end_time             NULL
+end_time             2026-12-05 02:17:30.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.lat.m64.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -353,7 +353,7 @@ replay_speed         1
 replay_offset_ms     234052216000
 reorder_lateness_ms  1000
 start_time           2026-12-05 01:13:30.326
-end_time             NULL
+end_time             2026-12-05 02:17:33.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.lat.m71.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -371,7 +371,7 @@ replay_speed         1
 replay_offset_ms     234052216000
 reorder_lateness_ms  5000
 start_time           2026-12-05 01:13:37.449
-end_time             NULL
+end_time             2026-12-05 02:17:37.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.lat.m71.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -461,7 +461,7 @@ replay_speed         max
 replay_offset_ms     234259510021
 reorder_lateness_ms  1000
 start_time           2026-12-05 08:05:15.132
-end_time             NULL
+end_time             2026-12-05 09:44:21.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        forecast_m3_7d/v1=b37f2c54b61e0880c83daa37e50ef415e75949c142d94c9041698cf23da79b8a,eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.waveform.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -479,7 +479,7 @@ replay_speed         max
 replay_offset_ms     234259510021
 reorder_lateness_ms  1000
 start_time           2026-12-05 08:05:33.01
-end_time             NULL
+end_time             2026-12-05 09:44:24.0
 rules_sha256         19a153c60b7d321246c61658572dcfdcd1e840b39d84c600206637a18c02cca1
 models_sha256        forecast_m3_7d/v2=80acca60a807f8c4cc3fc9fed0efc01272470ecb9dbafc9d4026ec0bae29aa18,eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.waveform.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
@@ -569,7 +569,7 @@ replay_speed         max
 replay_offset_ms     234056273463
 reorder_lateness_ms  1000
 start_time           2026-12-05 00:28:45.082
-end_time             NULL
+end_time             2026-12-05 00:32:10.0
 rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
 models_sha256        forecast_m3_7d/v1=b37f2c54b61e0880c83daa37e50ef415e75949c142d94c9041698cf23da79b8a
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null}}

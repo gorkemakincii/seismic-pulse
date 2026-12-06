@@ -1,0 +1,12 @@
+taban deneme=1 süre_ms=2503
+exp5_sh_avro deneme=1 süre_ms=9915
+exp5_sh_avro_merged deneme=1 süre_ms=5594
+exp5_sh_pq deneme=1 süre_ms=4251
+taban deneme=2 süre_ms=2543
+exp5_sh_avro deneme=2 süre_ms=10131
+exp5_sh_avro_merged deneme=2 süre_ms=5431
+exp5_sh_pq deneme=2 süre_ms=4109
+taban deneme=3 süre_ms=2666
+exp5_sh_avro deneme=3 süre_ms=10216
+exp5_sh_avro_merged deneme=3 süre_ms=5416
+exp5_sh_pq deneme=3 süre_ms=3927

@@ -1,7 +1,10 @@
 # Deney 3 — v2 yeniden işleme (spec §5, Kappa)
 
 İki live job aynı kanonik topic'leri (`seis.waveform.chunks` 14 gün tam tier, `seis.catalog.feed`) en baştan, **ayrı
-consumer group'larla** (`seismic-<run_id>`) aynı anda okudu; çıktılar aynı Hive tablolarına, `rule_version` /
+consumer group'larla** (`seismic-<run_id>`) aynı anda okudu (v2, v1'den 18 s sonra gönderildi; ikisi de offset 0'dan
+başladı — spec'in "earliest offset'ten, yeni consumer group olarak v1'in yanında" koşulu; v2 v1'in işlediği geçmişi
+sonradan yakalayan bir koşu değil, onunla paralel ilerleyen bir koşudur. Geçmişi sonradan yeniden işleme, bounded
+koşularla aynı topic'ten zaten gösterildi: deney 1); çıktılar aynı Hive tablolarına, `rule_version` /
 `model_version` partition'larına yazıldı.
 
 | run_id | Kural | forecast_m3_7d | eew_magnitude | Consumer group |
@@ -58,7 +61,10 @@ dosyası v1 şemasıyla okunur).
 Düşük eşik daha çok eşleşme (+788) ama orantısız daha çok eşleşmeyen aday (+5 183) getiriyor.
 (Aday son durumları eşitlik bozuculu sorguyla, `hive_exp3_states.txt`; `hive_exp3.txt`'teki ilk sorgu aynı ms'deki iki
 durumda rastgele seçiyordu ve birkaç adayı CONFIRMED/PRELIMINARY gösteriyordu — infra/hive/exp3_v2.hql düzeltildi.)
-<!-- scorer: UC1 P/R ve UC2 metrikleri, v1 ↔ v2 (scorer_v1.json, scorer_v2.json) -->
+Kursun scorer'ı v1 koşusunu (f6-live14b-v1) deney 1'de skorladı (`../exp1/scorer_f6-live14b-v1_uc*.json`: UC1
+P / R 0,244 / 0,474, UC2 matched rate 0,372, UC3 skill 0,331, UC4 MAE 0,941). v2 koşusu scorer'la skorlanmadı: 14 günün
+alt kümesini çıkarma işi makinenin belleği daraldığında durduruldu; v1 ↔ v2 karşılaştırması bu yüzden Hive'da (yukarıdaki
+sayılar) ve UC3 için aşağıdaki Brier tablosunda (aynı slotlar, olgun etiketler).
 
 **Model v2, aynı slotlar (2019-07-04 → 2019-12-31, warm-up dışı, olgun etiket; n = 101 360):**
 

@@ -53,6 +53,9 @@ snapshot → restore → yeni kayıt olmadan watermark geri gelir).
 
 ## Sonuç koşusu (f6-exp4d, UC1–UC4)
 
+Kod: f6-exp4c `cc6bb59`, f6-exp4d `8f565ca`, referans f6-exp4d-ref `4c07949` — hepsi `RestoredWatermark` (`8173128`)
+sonrası, `flink-job/src/main`, `rules`, `models` üçünde aynı (`git diff` boş); satırlar `../experiment_runs_all.txt`.
+
 **Kayıp ve tekrar — HDFS (Hive, `f6-exp4d/hive_exp4.txt`, `hive_exp4.png`):**
 
 | Tablo | satır | farklı anahtar | referansta olup live'da yok | live'da olup referansta yok |

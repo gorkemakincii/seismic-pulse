@@ -29,7 +29,7 @@ PARALLELISM=1 bash infra/run-job.sh bounded f6-bounded14-p1 --uc 1,2,3,4 --model
   sayısı ve tahmin toplamı aynı (eew 50 561 / 133 464,162256; forecast 126 000 / 2 243,118603). UC2 geç girdi 0
   (`result.uc2_late_items`).
 - Live 14 gün (`f6-live14b-v1`, `--speed max`) producer hızıyla sınırlıydı: producer 59,3 M mesajı ~96 dk'da yazdı
-  (~10 240 mesaj/s, Python + JSON); job lag'i ara kontrollerde en fazla ~0,6 M mesajdı (≤ 1 dk) ve producer bittikten 36 s sonra 0'a indi.
+  (~10 240 mesaj/s, Python + JSON); job lag'i producer bittikten 36 s sonra 0'a indi (`../exp1/chain.log`; ara kontrollerin lag değerleri kaydedilmedi).
 
 ## 2. Gecikme, iki `--speed 1` penceresi
 
@@ -66,7 +66,22 @@ sayıda ve küçüktür.
 | Avro `station_health_avro` | 30 378 ms | 29 032 ms | 29 351 ms | **≈ 26,9 s** |
 | Parquet `station_health_bounded` | 8 714 ms | 9 229 ms | 8 902 ms | **≈ 6,2 s** |
 
-Parquet ≈ 4,3× hızlı. Dürüst not: `run_id` bir partition değildir, iki sorgu da tablonun bütün koşularını tarar —
-Avro tablosu (live) 131 MB / çok sayıda küçük dosya, Parquet tablosu (bounded) 23,8 MB; fark kısmen dosya sayısından
-(Hive/Tez görev başına dosya açma) gelir. Tablo dizinlerinin toplamları (`hdfs_bytes_all.txt`, bütün koşular) farklı
-koşu kümeleri içerdiğinden yalnız bağlam içindir.
+**Bu ilk ölçüm biçimi veri hacmi ve dosya sayısıyla karıştırıyordu** (Doğrulama 2): `run_id` partition değil, iki sorgu
+da tablonun bütün koşularını taradı (Avro tablosu 131 MB, Parquet tablosu 23,8 MB). Yerine geçen ölçüm aşağıda.
+
+**Yalnız bu koşunun dosyaları** (`bash scripts/exp5_isolated.sh f6-live14b-v1 f6-bounded14-p2 3` → `isolated/`): yukarıdaki
+dosya listeleri geçici dizinlere kopyalandı, her kopyaya ayrı external tablo; ek olarak aynı Avro satırları 97 reducer'la
+yeniden yazıldı (Parquet'inkiyle aynı dosya sayısı) — biçim etkisi küçük dosya etkisinden ayrılsın diye. Her iki biçim
+de **sıkıştırmasız** (Avro codec null, Parquet UNCOMPRESSED; Flink'in varsayılanları): bayt farkı yalnız kodlamadan.
+HiveServer2'de başka sorgu yokken, 3 deneme, taban (`SELECT 1`) çıkarılmış ortalama:
+
+| kopya | dosya | bayt | satır | sorgu (ort. − taban) |
+|---|---|---|---|---|
+| Avro, live'ın dosyaları | 786 | 35 737 950 | 799 651 | **7,52 s** |
+| Avro, aynı satırlar 97 dosyada | 97 | 41 864 306 | 799 651 | 2,91 s |
+| Parquet, bounded'ın dosyaları | 97 | 4 983 899 | 799 731 | **1,53 s** |
+
+Parquet live Avro'dan **4,9×**, aynı dosya sayısındaki Avro'dan **1,9×** hızlı; live Avro'nun maliyetinin çoğu
+(7,52 → 2,91 s) checkpoint başına dosya döndürmenin ürettiği küçük dosyalardan, kalanı satır biçiminden (her sorgu
+bütün kolonları çözer; Parquet yalnız sorgunun 4 kolonunu okur). Taban ≈ 2,57 s (beeline + docker exec). (Sorgunun ilk denemesi
+eşzamanlı bir başka Hive sorgusuyla bozuldu ve atıldı: Tez oturumu paylaşılıyor.)

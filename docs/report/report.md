@@ -26,7 +26,7 @@ start and end time. Evidence for each section lives under `results/<phase>-<date
 | Exp. 2 late data | exp2-j5-L1000 | L < jitter: 31.5 % too-late chunks, TRIGGER_ON −96 %; L ≥ jitter: identical to jitter 0 |
 | Exp. 3 v2 reprocessing | f6-live14b-v2 | rule on 3.5: TRIGGER_ON +13.8 %; forecast v2 skill 0.331 → 0.411; old files readable via Avro resolution |
 | Exp. 4 fault tolerance | f6-exp4d | HDFS exactly-once (0 lost, 0 duplicated, UC1–UC4); Kafka at-least-once; kill → first output 27.7 s |
-| Exp. 5 throughput p = 1 / 2 / 4 | f6-bounded14-p1/-p2/-p4 | 186 k / 273 k / 315 k messages/s, identical output; Parquet 7.2× smaller, query 4.3× faster |
+| Exp. 5 throughput p = 1 / 2 / 4 | f6-bounded14-p1/-p2/-p4 | 186 k / 273 k / 315 k messages/s, identical output; station health in Parquet 7.2× smaller (triggers 1.46×), query 4.9× faster (1.9× at equal file count) |
 
 ---
 
@@ -310,9 +310,11 @@ foreshock/aftershock activity — a concrete case for a location-consistent asso
 2–2.4 units low). Three seconds of P wave see only the start of a rupture that lasts tens of seconds, so Pd and τc
 saturate, and the linear model pulls towards the middle of its training data (only 10 training rows with M ≥ 4): on the
 Dev-tier day the bias was +0.54 for M < 3 and −0.45 for 4 ≤ M < 5 (`results/faz5-dev-2026-12-04/hive_uc4_acceptance.txt`,
-`img/hive_uc4.png`). Of the 47 false alarms in the M7.1 window, 23 are candidates matched to M3.2–4.0 aftershocks (three of them M4.0 on
-DISCARDED candidates, which the scorer counts as false) and 24 are unmatched candidates in the overlapping aftershock wave trains
-(`results/faz6-full-2026-12-05/latency/README.md`).
+`img/hive_uc4.png`). Of the 47 false alarms in the M7.1 window, 23 are candidates matched to M3.2–4.0 aftershocks and 24 are
+candidates that match no catalog event (16 DISCARDED, 8 still PENDING_VALIDATION) in the overlapping aftershock wave
+trains; in the M6.4 hour 7 of 12 are matched to M2.4–3.8 events (`py/uc4_alarm_breakdown.py`, which repeats the
+scorer's decision and splits it by reason; `results/faz6-full-2026-12-05/latency/alarm_breakdown_*.json`). Over the
+14 days (f6-live14b-v1) there are 155 false alarms, about 11 per day.
 
 ![UC4 acceptance in Hive](img/hive_uc4.png)
 
@@ -415,7 +417,10 @@ Duplicates were 0 in every run. Mean reorder delay per chunk: 0 ms (jitter 0), 1
 
 Two live jobs read the canonical topics from the earliest offset **at the same time, as separate consumer groups**
 (`seismic-<run_id>`), writing to the same Hive tables under their `rule_version` / `model_version` partitions
-(`scripts/exp3_v2.sh start|compare`; `exp3_v2/hive_exp3.txt`, `exp3_v2/hive_exp3.png`):
+(`scripts/exp3_v2.sh start|compare`; `exp3_v2/hive_exp3.txt`, `exp3_v2/hive_exp3.png`). v2 started 18 s after v1, both from offset 0 while the producer
+was still writing, so v2 runs beside v1 rather than catching up on history v1 had already processed; re-processing the
+retained log after the fact is what the bounded runs of experiment 1 do. The course scorer covers v1 (§5); v2 is compared
+in Hive (the 14-day export subset for scoring it was stopped when the machine ran short of memory):
 
 | run_id | rules | forecast_m3_7d | eew_magnitude |
 |---|---|---|---|
@@ -542,19 +547,25 @@ p1 ↔ p2 and p4 ↔ p2, trigger keys and values identical in both directions; i
 **Latency in the two `--speed 1` windows:** §5.4, runs f6-lat-m71-L1000 / -L5000 and f6-lat-m64-L1000 / -L5000 (scoring p50/p95 ≈ 100/120 ms; end-to-end ≈ 1.16/2.15 s at L = 1 s and
 5.2/6.1 s at L = 5 s).
 
-**Avro vs Parquet** (`scripts/exp5_formats.sh f6-live14b-v1 f6-bounded14-p2 3`): bytes of the files that hold the
-same run's rows (found with Hive's `INPUT__FILE__NAME`), and one query (a full scan of a run's station health, grouped
-by station), three times each, minus the `SELECT 1` start-up baseline:
+**Avro vs Parquet** (`scripts/exp5_formats.sh` and `scripts/exp5_isolated.sh f6-live14b-v1 f6-bounded14-p2 3`):
+bytes of the files that hold the same run's rows (found with Hive's `INPUT__FILE__NAME`), and one query (a full scan
+of the run's station health, grouped by station) on external tables built from exactly those files, three times each,
+minus the `SELECT 1` start-up baseline (≈ 2.57 s), with nothing else running on HiveServer2. Both formats are written
+uncompressed (Flink's defaults), so byte differences come from encoding alone. To separate format from file count, the
+same Avro rows were also rewritten into 97 files, Parquet's file count:
 
-| | Avro (live, f6-live14b-v1) | Parquet (bounded, f6-bounded14-p2) |
-|---|---|---|
-| station_health bytes (≈ 800 k rows) | 35 737 950 (786 files) | 4 983 899 (97 files) — **7.2× smaller** |
-| triggers bytes (841 176 rows) | 63 237 442 (764 files) | 43 357 620 (96 files) — 1.46× smaller |
-| query time (mean − baseline) | ≈ 26.9 s | ≈ 6.2 s — **4.3× faster** |
+| station_health of one run (≈ 800 k rows) | files | bytes | query time |
+|---|---|---|---|
+| Avro, live run's files (f6-live14b-v1) | 786 | 35 737 950 | 7.52 s |
+| Avro, same rows in 97 files | 97 | 41 864 306 | 2.91 s |
+| Parquet, bounded run's files (f6-bounded14-p2) | 97 | 4 983 899 — **7.2× smaller** | **1.53 s — 4.9× faster** (1.9× vs Avro in 97 files) |
 
-Numeric, repetitive minute rows compress very well in Parquet's columnar encodings; trigger rows carry
-high-cardinality strings. `run_id` is not a partition, so both queries scan their whole table; part of Avro's cost is
-its many small files (one roll per checkpoint in the live run).
+For triggers (841 176 rows) Parquet is 1.46× smaller (63 237 442 B in 764 Avro files vs 43 357 620 B in 96 Parquet
+files). Numeric, repetitive minute rows encode very well in Parquet's dictionary/RLE pages; trigger rows carry
+high-cardinality strings. Most of the live Avro query cost (7.52 → 2.91 s) is the many small files — the live FileSink
+rolls a file per checkpoint — and the rest is the row format, which decodes every column where Parquet reads the four the query needs.
+(A first timing scanned the whole tables, i.e. all runs, and mixed format with data volume; it is kept in
+`exp5/query_times.txt` but not used.)
 
 ## 7. Provenance (experiment 6)
 
