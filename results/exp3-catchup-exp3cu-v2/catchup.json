@@ -1,0 +1,13 @@
+{
+ "topic_messages": 4234578,
+ "v1_submit": 1796605921830,
+ "producer_done": 1796606038827,
+ "v1_at_end": 1796606042934,
+ "v2_submit": 1796606044546,
+ "v2_running": 1796606049960,
+ "v2_at_end": 1796606093519,
+ "v1_submit_to_end_s": 121.104,
+ "v2_submit_to_end_s": 48.973,
+ "v2_running_to_end_s": 43.559,
+ "v2_catchup_msgs_per_s_after_running": 97215
+}

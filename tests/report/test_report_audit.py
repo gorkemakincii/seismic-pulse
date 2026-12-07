@@ -1331,8 +1331,24 @@ class ConsistencyTests(unittest.TestCase):
         self.assertRegex(R, r"UC4 234 predictions, MAE %.3f, 16 / 29 / 60" % a["uc4"]["v1"]["mae_magnitude"])
         self.assertNotRegex(R, r"Experiment 4 was not scored by the course scorer")
 
-    def test_h14_exp3_parallel_run_disclosed(self):
-        self.assertRegex(R, r"Experiment 3 is a parallel run, not a catch-up")
+    def test_h14_exp3_catchup_and_v2_scorer(self):
+        """Deney 3: 14 gün paralel koşu açıkça yazılı; geç başlayan v2'nin catch-up'ı (bir gün) ve v2'nin kursun scorer'ıyla
+        skoru rapordaki sayılarla aynı (results/exp3-catchup-exp3cu-v2/)."""
+        self.assertRegex(R, r"\*\*Experiment 3 at two scales\.\*\*")
+        cu = J("results/exp3-catchup-exp3cu-v2/catchup.json")
+        self.assertEqual(4234578, cu["topic_messages"])
+        self.assertRegex(R, r"4 234 578 messages")
+        self.assertRegex(R, r"re-processed %.1f s after submission" % cu["v2_submit_to_end_s"])
+        v1 = J("results/exp3-catchup-exp3cu-v2/scorer_exp3cu-v1.json")
+        v2 = J("results/exp3-catchup-exp3cu-v2/scorer_exp3cu-v2.json")
+        e2 = J("results/denetim4-2026-12-06/exp2_scorer/scorer_exp2-j0-L1000.json")
+        for k in ("triggers", "matched", "precision", "recall"):
+            self.assertEqual(e2["uc1"][k], v1["uc1"][k], "v1 catch-up ↔ exp2-j0-L1000 UC1 %s" % k)
+        for k in ("candidates", "matched_rate", "false_candidates_per_day", "catalog_recall_m2_5_within_100km"):
+            self.assertEqual(e2["uc2"][k], v1["uc2"][k], "v1 catch-up ↔ exp2-j0-L1000 UC2 %s" % k)
+        self.assertAlmostEqual(0.4105, v2["uc3"]["v2/2019"]["brier_skill"], places=4)
+        self.assertRegex(R, r"0\.01712 / \*\*0\.4105\*\*")
+        self.assertRegex(R, r"47 728 / %.3f / %.3f" % (v2["uc1"]["precision"], v2["uc1"]["recall"]))
 
     def test_h15_ordering_fixtures_are_5_cases_x_2_lateness(self):
         """Rapor: 'five course fixtures × L = 1 s and 5 s = 10 / 10 cases'. Kurs fixture'ında 5 vaka × L=1s/L=5s var mı,

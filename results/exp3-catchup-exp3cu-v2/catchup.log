@@ -1,0 +1,12 @@
+v1: submit 1796605921830, producer done 1796606038827 (+116 s), v1 at end of day 1796606042934 (+121 s after submit)
+v2: submit 1796606044546, RUNNING 1796606049960 (+5414 ms), caught up to end of day 1796606093519 (+48973 ms after submit, 43559 ms after RUNNING); log 4234578 messages
+Suspending job "666ad1805c0c6ec99644872e721992fd" with a CANONICAL savepoint.
+Triggering stop-with-savepoint for job 666ad1805c0c6ec99644872e721992fd.
+Savepoint completed. Path: hdfs://namenode:8020/flink/savepoints/exp3cu-v1/savepoint-666ad1-fa8c66002486
+stopped: exp3cu-v1 (666ad1805c0c6ec99644872e721992fd) 2026-12-07T01:16:06Z
+experiment_runs exp3cu-v1: end_time = 2026-12-07T01:16:06+00:00 (start 2026-12-07T01:11:43.753000+00:00)
+Suspending job "be650dc3fa7ea258fb8953b640c6c519" with a CANONICAL savepoint.
+Triggering stop-with-savepoint for job be650dc3fa7ea258fb8953b640c6c519.
+Savepoint completed. Path: hdfs://namenode:8020/flink/savepoints/exp3cu-v2/savepoint-be650d-9f5cd1c681e6
+stopped: exp3cu-v2 (be650dc3fa7ea258fb8953b640c6c519) 2026-12-07T01:16:20Z
+experiment_runs exp3cu-v2: end_time = 2026-12-07T01:16:20+00:00 (start 2026-12-07T01:14:07.390000+00:00)

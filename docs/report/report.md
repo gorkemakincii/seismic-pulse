@@ -25,7 +25,7 @@ start and end time. Evidence for each section lives under `results/<phase>-<date
 | UC4 hits / misses / false alarms, full tier 14 days | f6-live14b-v1 (= f6-bounded14-p2) | 29 / 78 / 155 |
 | Exp. 1 reconciliation, 14 days full tier | f6-live14b-v1 ↔ f6-bounded14-p2 | 0 unexplained differences; all differences are the live run's unfinished tail |
 | Exp. 2 late data | exp2-j5-L1000 | L < jitter: 31.5 % too-late chunks, TRIGGER_ON −96 %; L ≥ jitter: identical to jitter 0 |
-| Exp. 3 v2 reprocessing | f6-live14b-v2 | rule on 3.5: TRIGGER_ON +13.8 %; forecast v2 skill 0.331 → 0.411 (Hive, same slots as the scorer); old files readable via Avro resolution |
+| Exp. 3 v2 reprocessing | f6-live14b-v2 (exp3cu-v2) | rule on 3.5: TRIGGER_ON +13.8 %; forecast v2 skill 0.331 → 0.411 (Hive; course scorer 0.4105); old files readable via Avro resolution; a late v2 caught up one full-tier day in 49 s |
 | Exp. 4 fault tolerance | f6-exp4d (f6-exp4e, split UC2) | HDFS exactly-once (0 lost, 0 duplicated, UC1–UC4); Kafka at-least-once; kill → first output 27.7 s (29.7 s); course scorer: killed run = reference up to the horizon |
 | UC4 with the catalog in step (spec §3.2) | f6-instep-m71-L1000, f6-instep-m71-L1000-old | split UC2: same decisions and latencies as with the catalog ahead; single UC2 operator: alerts delayed up to 44 s |
 | Exp. 5 throughput p = 1 / 2 / 4 | f6-bounded14-p1/-p2/-p4 | 186 k / 273 k / 315 k messages/s, identical output; station health in Parquet 7.2× smaller (triggers 1.46×), query 4.9× faster (1.9× at equal file count) |
@@ -618,7 +618,8 @@ Two live jobs read the canonical topics from the earliest offset **at the same t
 (`scripts/exp3_v2.sh start|compare`; `exp3_v2/hive_exp3.txt`, `exp3_v2/hive_exp3.png`). v2 started 18 s after v1, both from offset 0 while the producer
 was still writing, so v2 runs beside v1 rather than catching up on history v1 had already processed; re-processing the
 retained log after the fact is what the bounded runs of experiment 1 do. The course scorer covers v1 (§5); v2 is compared
-in Hive (the 14-day export subset for scoring it was stopped when the machine ran short of memory):
+in Hive (the 14-day export subset for scoring it was stopped when the machine ran short of memory; a one-day repetition
+scored by the course scorer follows below):
 
 | run_id | rules | forecast_m3_7d | eew_magnitude |
 |---|---|---|---|
@@ -657,6 +658,26 @@ the highest cell forecast drops from 1.0 (v1, saturated) to 0.94–0.96 (v2).
 both versions stay side by side and both runs record the rule and model SHA-256 in `experiment_runs`. Roll-back: stop
 the v2 job and point the queries back at v1; the reader schema can go back to v1 (`UNSET TBLPROPERTIES
 ('avro.schema.url')`), and v2 files stay readable through it because the extra field is ignored. Nothing is rewritten.
+
+**Late v2: catch-up, one-day scale** (exp3cu-v1 / exp3cu-v2, `scripts/exp3_catchup.sh`,
+`results/exp3-catchup-exp3cu-v2/`; 4-core cloud VM, split UC2). Here the log is complete before v2 exists: the full-tier
+day 2019-07-06 (40 stations, 4 234 578 messages) is written into its own topic at `--speed max` while v1 processes it
+live (producer 116 s; v1 at the end of the day 4 s later). Only then v2 is submitted, from the earliest offset with its
+own consumer group: RUNNING after 5.4 s, **the whole day re-processed 49.0 s after submission** (43.6 s of processing,
+≈ 97 000 messages/s, v1 still running beside it; linear in the log size, ≈ 10 min for the 14 days). The course scorer on
+both runs (that day; UC3 over 2019):
+
+| | exp3cu-v1 (rules v1, forecast v1) | exp3cu-v2 (rules v2, forecast v2) |
+|---|---|---|
+| UC1 TRIGGER_ON / precision / recall | 42 431 / 0.252 / 0.425 | 47 728 / 0.237 / 0.449 |
+| UC2 candidates / matched rate / false per day / catalog recall | 4 611 / 0.561 / 1 687 / 0.728 | 5 228 / 0.521 / 2 109 / 0.754 |
+| UC4 predictions / MAE / hits / misses / false alarms | 4 604 / 0.656 / 21 / 51 / 106 | 5 221 / 0.661 / 23 / 49 / 118 |
+| UC3 forecast 2019 (n = 101 360) Brier / skill | 0.01943 / 0.331 | 0.01712 / **0.4105** |
+
+v1's UC1 and UC2 scores equal the bounded run of the same day in experiment 2 (exp2-j0-L1000, before the UC2 split) to
+the last digit; the v2 forecast skill from the course scorer equals the Hive figure above (UC3 depends on the catalog
+only, so its forecasts are the same as in f6-live14b-v2); the Hive comparison of the pair repeats the schema-evolution
+result (`hive_exp3.txt`).
 
 *Honest limit:* v2's design (log features, purge) was chosen after looking at v1's 2019 aftershock behaviour; the
 selection criterion was the 2018 validation skill (0.293 for v2 against 0.287 for v1, training run
@@ -870,9 +891,9 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
   minimum watermark delayed alerts by up to 44 s (measured, f6-instep-m71-L1000-old); UC2 is now split so that only
   matching waits for the catalog, and the in-step runs reproduce every decision and latency of the pre-written-catalog
   runs (§5.4). Catalog-driven outputs (matching, UC3) still follow the catalog's one-heartbeat-per-minute pace.
-- **Experiment 3 is a parallel run, not a catch-up.** The v2 job started 18 s after v1 while the producer was still
-  writing, so it measures v1 ↔ v2 on the same retained log but not the time a late v2 needs to catch up; the v2 forecast
-  model is compared with v1 in Hive on the scorer's slots, not scored by the course scorer.
+- **Experiment 3 at two scales.** The 14-day v1 ↔ v2 comparison is a parallel run (v2 started 18 s after v1 while the
+  producer was still writing); the catch-up of a late v2 was measured on one full-tier day (49 s for the whole day), not
+  on the 14 days. The course scorer scored v2 on that day and the v2 forecasts over 2019, not v2's 14-day UC1/UC2/UC4.
 - **State size.** STA/LTA and the filters keep a few doubles per station, but the UC1 reorder buffer and the UC4 P
   windows hold raw samples (bounded by L + 1 s and 3 s per station), and UC2, UC3 and UC4 are single-key operators whose
   state grows with open candidates and the catalog map (370 k distinct events in the 2000–2020 feature run of UC3).
