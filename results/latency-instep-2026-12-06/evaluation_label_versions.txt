@@ -1,0 +1,20 @@
+f6-instep-m71-L1000: 84 evaluation rows, label_version {1: 76, 2: 8}; 76 predictions evaluated, 8 re-evaluated after their label changed
+  eew_magnitude v1 31991915360b5737 event_ms 1562381262953  prediction 2.531  label v1 = 0.78  abs_err 1.751
+  eew_magnitude v1 31991915360b5737 event_ms 1562381262953  prediction 2.531  label v2 = 1.00  abs_err 1.531
+  eew_magnitude v1 ea037f3c81f3c09f event_ms 1562381278218  prediction 2.344  label v1 = 0.78  abs_err 1.564
+  eew_magnitude v1 ea037f3c81f3c09f event_ms 1562381278218  prediction 2.344  label v2 = 1.38  abs_err 0.964
+  eew_magnitude v1 8fe25806eba2af2c event_ms 1562382025558  prediction 2.611  label v1 = 0.39  abs_err 2.221
+  eew_magnitude v1 8fe25806eba2af2c event_ms 1562382025558  prediction 2.611  label v2 = 0.96  abs_err 1.651
+  eew_magnitude v1 ca8e55229df963ff event_ms 1562382224758  prediction 2.255  label v1 = 0.60  abs_err 1.655
+  eew_magnitude v1 ca8e55229df963ff event_ms 1562382224758  prediction 2.255  label v2 = 1.10  abs_err 1.155
+  eew_magnitude v1 852daefd96380144 event_ms 1562382693638  prediction 2.200  label v1 = 0.91  abs_err 1.290
+  eew_magnitude v1 852daefd96380144 event_ms 1562382693638  prediction 2.200  label v2 = 1.12  abs_err 1.080
+  eew_magnitude v1 0fabfdf5bcc33862 event_ms 1562382914098  prediction 2.075  label v1 = 0.91  abs_err 1.165
+  eew_magnitude v1 0fabfdf5bcc33862 event_ms 1562382914098  prediction 2.075  label v2 = 1.35  abs_err 0.725
+  eew_magnitude v1 b64de4f9ff120c2c event_ms 1562382969998  prediction 2.165  label v1 = 1.18  abs_err 0.985
+  eew_magnitude v1 b64de4f9ff120c2c event_ms 1562382969998  prediction 2.165  label v2 = 1.28  abs_err 0.885
+  eew_magnitude v1 b83b467db7f0503c event_ms 1562383361208  prediction 4.582  label v1 = 4.46  abs_err 0.122
+  eew_magnitude v1 b83b467db7f0503c event_ms 1562383361208  prediction 4.582  label v2 = 4.56  abs_err 0.022
+f6-instep-m64-L1000: 38 evaluation rows, label_version {1: 37, 2: 1}; 37 predictions evaluated, 1 re-evaluated after their label changed
+  eew_magnitude v1 ce801918f3cddeb7 event_ms 1562261978138  prediction 3.890  label v1 = 3.47  abs_err 0.420
+  eew_magnitude v1 ce801918f3cddeb7 event_ms 1562261978138  prediction 3.890  label v2 = 2.85  abs_err 1.040
