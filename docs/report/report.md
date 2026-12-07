@@ -78,12 +78,12 @@ After that every live/bounded comparison in the project has been identical up to
                                                                                          │
      ┌──────────────── Flink 2.2.1: JobManager + 1 TaskManager (4 slots), checkpoints on HDFS ─────────────┐
      │ source (heartbeat watermarks, L + 2 s) ─► UC1 keyBy(partition): reorder L, dedupe, too-late,        │
-     │   STA/LTA per station, triggers, station_health, 3 s P window (Pd, τc)                               │
+     │   STA/LTA per station, triggers, station_health, 3 s P window (Pd, τc)                              │
      │ ─► UC2 association (p=1, trigger watermark): 15 s / 150 km, PRELIMINARY → UC4                       │
      │ ─► UC2 matching (p=1, + catalog): ±60 s re-matching, revisions, labels for UC4                      │
-     │ ─► UC4 (p=1): first 3 stations → M̂ = eew_magnitude, alert ≥ 4.0                                    │
-     │ catalog ─► UC3 (p=1): latest-version map, 6-hour slots × 140 cells, forecast_m3_7d, t + 14 d labels  │
-     │ ML platform: predictions / labels / evaluation (delayed label join)                                  │
+     │ ─► UC4 (p=1): first 3 stations → M̂ = eew_magnitude, alert ≥ 4.0                                     │
+     │ catalog ─► UC3 (p=1): latest-version map, 6-hour slots × 140 cells, forecast_m3_7d, t + 14 d labels │
+     │ ML platform: predictions / labels / evaluation (delayed label join)                                 │
      └───────┬──────────────────────────────────────────────┬──────────────────────────────────────────────┘
              │ live: Avro FileSink + Kafka (seis.triggers,   │ bounded: Parquet FileSink
              ▼ seis.candidates, seis.predictions)            ▼
@@ -203,7 +203,8 @@ numbers of this report against the evidence files.
 **Slides** for the presentation: `docs/presentation/seismic-pulse-trackC.pptx` (11 slides, speaker notes name the
 run_ids).
 
-**Live demo** (`scripts/demo.sh`, spec §8.2; rehearsal `results/demo-demo-prova2/`): a dedicated topic receives six
+**Live demo** (`scripts/demo.sh`, spec §8.2; rehearsals `results/demo-demo-prova2/` and, after the UC2 split on Linux,
+`results/demo-demo-uc2split-2/` with the same rows): a dedicated topic receives six
 minutes around the M7.1 (2019-07-06 03:17–03:23, 40 stations, `--speed 4`) from the course producer, a live job runs
 UC1 + UC2 + UC4, and the terminal shows this run's triggers, candidate state changes and UC4 alerts as they arrive on
 Kafka; when the producer ends the job stops with a savepoint and three Hive queries show the same rows from the Avro
@@ -824,8 +825,8 @@ models themselves are pinned by the SHA-256 in the same rows. Five rows without 
 result (two submissions before the sink-uid fix, two runs on the crashed first producer, one refused resubmission).
 The three training rows written by the first version of `py/ml_platform.py` carry `track = "C"`, all other rows
 `"C-flink"` (same track). The spike runs (§2) predate the `experiment_runs` writer and have no row; their commands and
-offsets are in `results/spike-dev-2026-12-04/README.md` and its replay log. The runs of 6 December (UC2 split and
-in-step catalog, §5.4) are dumped with the same tool (`py/dump_experiment_runs.py`) in
+offsets are in `results/spike-dev-2026-12-04/README.md` and its replay log. The runs of 6–7 December (UC2 split,
+in-step catalog §5.4, experiments 3 and 4 repeated, second demo rehearsal) are dumped with the same tool (`py/dump_experiment_runs.py`) in
 `results/provenance-2026-12-06/experiment_runs_extra.txt`, together with the original UC4 feature run
 `uc4-train-features-3` (its `replay_speed`/`replay_offset_ms` are those of the last waveform replay, a launcher bug fixed
 before phase 6). Rows not in the archive: `uc3-features-1` (original UC3 v1 feature run; its HDFS copy was lost with a

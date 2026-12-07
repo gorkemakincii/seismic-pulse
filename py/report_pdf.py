@@ -20,9 +20,9 @@ h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
 table { border-collapse: collapse; margin: 6pt 0 8pt; font-size: 8.6pt; page-break-inside: avoid; }
 th, td { border: 1px solid #aaa; padding: 2pt 4pt; vertical-align: top; } th { background: #eee; }
 code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f3f3f3; padding: 0 2px; }
-pre { background: #f5f5f5; border: 1px solid #ddd; padding: 4pt; font-size: 5.7pt; line-height: 1.22;
-      white-space: pre; overflow: hidden; page-break-inside: avoid; }  /* diyagram: satır kaydırma yok (≤ 140 karakter) */
-pre code { background: none; padding: 0; }
+pre { background: #f5f5f5; border: 1px solid #ddd; padding: 4pt; font-size: 6.3pt; line-height: 1.22;
+      white-space: pre; overflow: hidden; page-break-inside: avoid; }  /* diyagram: satır kaydırma yok (≤ 125 karakter) */
+pre code { background: none; padding: 0; font-size: inherit; }  /* code'un 8.6pt'si pre içinde taşırıyordu */
 img { max-width: 100%; page-break-inside: avoid; } hr { border: 0; border-top: 1px solid #ccc; }
 """
 

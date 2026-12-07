@@ -244,6 +244,8 @@ HDFS'in volume'u yok, yeniden başlatmadan önce `export/` yedeğinin güncel ol
 | Checkpoint / durum boyutu (Denetim 4 "yapılmadı") | ✅ 0,32–0,63 MB (UC1+2+4, 1 saat, 40 istasyon), 24,8 MB (UC1–UC4, UC3 katalog haritasıyla) | aynı klasörler |
 | STREAMING modu açıkça | ✅ `Launcher`: `RuntimeExecutionMode.STREAMING` | kod |
 | Linux'ta script'ler | ✅ demo/exp2/exp4/package venv'i buluyor; `report_pdf.py` Chromium'u buluyor | — |
+| (7 Ara) Son kontrol: demo Linux'ta | ✅ Demo durdurma adımında `Permission denied` veriyordu (10 `.sh` git'te 100644; demo.sh stop-live.sh'yi doğrudan çağırıyor): bütün `.sh` 100755, `package.sh` zip'e git modunu yazıyor. Yeniden prova bölünmüş UC2'yle uçtan uca geçti, akış ve Hive satırları prova2'yle aynı | `results/demo-demo-uc2split-2/` |
+| (7 Ara) Son kontrol: rapor PDF'i | ✅ Kod blokları sağda kesiliyordu (`pre` içindeki `code` 8,6 pt'yi koruyordu): `pre code { font-size: inherit }`, 6,3 pt; §3 şemasında 4 satırın sağ kenarı hizalandı; PDF 30 sayfa, yeniden üretildi. Slaytlar LibreOffice'te kontrol edildi, taşma yok | `py/report_pdf.py`, `docs/report/report.pdf` |
 | Bağımsız rapor denetimi (ayrı ajan) | ✅ `docs/audit/report_audit_requirements.md` (127 şart), `tests/report/` (188 test; PDF tazeliği dışında hepsi geçiyor) — bulguları düzeltildi: Ridgecrest max_mag_7d, §5.5 run_id'leri, pencere/bölme yazımı, gecikme koşularının eşzamanlılığı, provenance boşlukları §7'de açık | `tests/report/` |
 | Tam tier Hive görüntüleri | ✅ `img/hive_uc1_full.png`, `img/hive_uc4_full.png` (f6-instep-m71-L1000); Dev görüntüleri kaldırıldı | `results/latency-instep-2026-12-06/hive_*.txt` |
 | Slaytlar | ✅ slayt 3, 7, 10 güncellendi (pptx ve `build_deck.js`) | — |
