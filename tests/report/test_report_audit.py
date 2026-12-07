@@ -716,6 +716,17 @@ def _exists(tok):
     return any(f.endswith("/" + t) or f == t or f.startswith(t + "/") or ("/" + t + "/") in f for f in _ALL_FILES)
 
 
+# Kurs paketinden gelen ve zip'te yeniden dağıtılmayan dosyalar (rapor §4: paket repo köküne açılır)
+COURSE_FILES = ("stations.csv", "catalog_fixtures_expected.json")
+
+
+def _course_file_unchecked(tok):
+    """Kurs paketi açılmamışken (teslim zip'i) kursun dosyalarına giden yollar denetlenemez."""
+    if (ROOT / "course-assets-v1").exists():
+        return False
+    return tok.startswith("course-assets-v1/") or tok.rstrip("/") in COURSE_FILES
+
+
 class PathTests(unittest.TestCase):
     def test_a1_local_paths_exist(self):
         """Raporda backtick içinde geçen her yerel dosya/dizin yolu repoda var mı (glob ve kısaltmalar dahil)."""
@@ -726,6 +737,8 @@ class PathTests(unittest.TestCase):
                 continue
             seen.add(tok)
             if not _exists(tok):
+                if _course_file_unchecked(tok):
+                    continue   # kurs paketinin dosyası; paket açılmamış (ör. teslim zip'inden çalıştırılınca) -> denetlenemez
                 missing.append("  satır %d: `%s`" % (ln, tok))
         self.assertEqual([], missing, "Raporda geçen ama repoda bulunamayan yollar (%d):\n%s" % (len(missing), "\n".join(missing)))
 
@@ -984,6 +997,8 @@ class Section82Tests(unittest.TestCase):
         self.assertIn("git ls-files", sh)
         for must_keep in ("rules/", "models/", "schemas/", "infra/hive/"):
             self.assertNotIn('"%s"' % must_keep, sh.split("skip_prefix")[1].split("\n")[0], "%s zip'ten dışlanıyor" % must_keep)
+        if not (ROOT / ".git").exists():
+            self.skipTest("git deposu yok (teslim zip'inden açılmış): izlenen dosyalar denetlenemez")
         tracked = subprocess.run(["git", "ls-files", "docs/report/report.pdf", "docs/report/report.md", "rules/v1.yaml", "rules/v2.yaml",
                                   "models/eew_magnitude/v1.json", "models/forecast_m3_7d/v1.json", "models/forecast_m3_7d/v2.json",
                                   "infra/hive/contract.hql", "schemas/triggers_avro.avsc"], cwd=ROOT, capture_output=True, text=True).stdout.split()
@@ -1085,6 +1100,20 @@ class SpecConstantTests(unittest.TestCase):
             self.assertEqual(p.stem, d["model_version"])
             for f in d["features"]:
                 self.assertIn(f, d["coefficients"], "%s: %s katsayısı yok" % (p.name, f))
+
+    def test_e5b_delayed_label_reevaluation(self):
+        """Spec §4.5: gecikmeli etiket join'i tahmini etiket gelince VE etiket değişince yeniden değerlendirir;
+        rapor §5.5'te sayılar evaluation_label_versions.txt ile aynı."""
+        sec = find_section("5.5 The shared ML platform")
+        self.assertRegex(sec, r"again, as a new row, when a catalog revision changes the label")
+        ev = read("results/latency-instep-2026-12-06/evaluation_label_versions.txt")
+        m = re.search(r"f6-instep-m71-L1000: \d+ evaluation rows, label_version \{1: (\d+), 2: (\d+)\}", ev)
+        self.assertIsNotNone(m)
+        self.assertIn("%s UC4 predictions were evaluated and %s of them again" % m.groups(), sec)
+        self.assertRegex(ev, r"b83b467db7f0503c .* label v1 = 4\.46\s+abs_err 0\.122")
+        self.assertRegex(ev, r"b83b467db7f0503c .* label v2 = 4\.56\s+abs_err 0\.022")
+        java = read("flink-job/src/main/java/edu/hpdp/seismicpulse/ml/DelayedLabelJoin.java")
+        self.assertIn("labelVersion", java)
 
     def test_e6_forecast_features_match_spec(self):
         feats = J("models/forecast_m3_7d/v1.json")["features"]

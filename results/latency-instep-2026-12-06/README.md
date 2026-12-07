@@ -83,6 +83,12 @@ m71 3 139 / 584 / 179, m64 2 214 / 338 / 107, m71-old 3 139 / 570 / 174.
 40 istasyonun STA/LTA ve filtre durumu, sıralama tamponları, açık P pencereleri, UC2 adayları ve katalog olayları
 (2019-06-04'ten), UC4 özellikleri ve gecikmeli etiket join'i birlikte < 1 MB.
 
+## Gecikmeli etiket join'i: etiket değişince yeniden değerlendirme (`evaluation_label_versions.txt`)
+
+Spec §4.5 "evaluates a prediction when its label arrives and again when the label changes": f6-instep-m71-L1000'de
+76 UC4 tahmini değerlendirildi, 8'i katalog revizyonu etiketi değiştirince yeni `label_version`'la bir kez daha
+(ör. `b83b467db7f0503c`, M̂ 4,58: etiket 4,46 → 4,56, mutlak hata 0,122 → 0,022); f6-instep-m64-L1000'de 37 ve 1.
+
 ## Komutlar
 
 ```bash
@@ -100,4 +106,6 @@ python course-assets-v1/course-assets-v1/scorer/scorer.py --export export/seismi
 python py/latency_budget.py export/seismic f6-instep-m64-L1000 f6-instep-m71-L1000 f6-instep-m71-L1000-old \
   --json results/latency-instep-2026-12-06/budget.json
 python py/instep_summary.py export/seismic results/latency-instep-2026-12-06
+python py/label_versions.py export/seismic f6-instep-m71-L1000 f6-instep-m64-L1000 \
+  > results/latency-instep-2026-12-06/evaluation_label_versions.txt
 ```

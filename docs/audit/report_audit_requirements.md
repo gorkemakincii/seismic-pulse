@@ -285,3 +285,12 @@ olduğundan PyYAML kullanan bir Python tüketicisi `True`/`False` anahtarı gör
 - R-ARCH-9 (Dev tier boyutu): **PASS** — §3.2 (188,6 MB → ≈ 21 GB).
 - Denetim 4'ün kalanları: deney 4 scorer'ı, checkpoint boyutu, STREAMING açıkça — **PASS** (§6.4, §10, Launcher).
 - R-EXP3-2 (catch-up, v2 scorer'ı): **PASS (bir gün ölçeğinde)** — geç v2 tam tier günü 49 s'de yakaladı, kursun scorer'ı v1/v2 ve v2 forecast (0,4105) (`results/exp3-catchup-exp3cu-v2/`); 14 gün ölçeği raporda sınır.
+- (7 Ara, son kontrol) R-ML-4 (§4.5 "again when the label changes"): **PASS** — kod vardı (`DelayedLabelJoin`, test), rapor
+  açıkça söylemiyordu; §5.5'e ölçüm eklendi (f6-instep-m71-L1000: 76 değerlendirme, 8'i revizyondan sonra yeniden;
+  `results/latency-instep-2026-12-06/evaluation_label_versions.txt`). Test: `test_e5b_delayed_label_reevaluation`.
+- (7 Ara, son kontrol) §8.2 zip kendi içinde: **PASS** — zip açılınca raporun gösterdiği her yol var; `mvn -o test` 50/50;
+  rapor testleri zip'te 183 geçti / 5 atlandı (kurs paketi açılınca 185 / 3; atlananlar: isimler, git yok). Script'ler 100755.
+- (7 Ara, son kontrol) §8.2 "each with its run_id, the scorer's output and Hive screenshots": her kabul kontrolü ve deney
+  bölümünde Hive görüntüsü var; deney 5'in gecikme cümlesi kursun scorer'ına ve adımlı katalog koşularına bağlandı.
+- (7 Ara, son kontrol) §7 sözleşme: `infra/hive/contract.hql` kursun `contract.hql`'iyle 6 tabloda kolon, bölümleme ve format
+  olarak uyumlu.

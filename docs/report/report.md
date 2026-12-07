@@ -503,7 +503,10 @@ Shared tables with a `model_name` column: `training_sets`, `model_registry` (wri
 also write their own `experiment_runs` row with `run_kind = train`: train-eew_magnitude-v1 on the feature run
 uc4-train-features-4, train-forecast_m3_7d-v1 and train-forecast_m3_7d-v2 on uc3-features-2), `predictions_avro`, `labels_avro`,
 `evaluation_avro`; one delayed-label join in Flink evaluates a prediction when its label arrives (UC3 at t + 14 d, UC4 when
-UC2 matches the candidate, re-labelled with a new `label_version` on a revision). The registry holds three model versions (two models),
+UC2 matches the candidate) and again, as a new row, when a catalog revision changes the label (new `label_version`;
+`DelayedLabelJoinTest`). In f6-instep-m71-L1000, 76 UC4 predictions were evaluated and 8 of them again after a revision,
+e.g. `b83b467db7f0503c` (M̂ 4.58): label 4.46 → 4.56, absolute error 0.122 → 0.022
+(`results/latency-instep-2026-12-06/evaluation_label_versions.txt`, `py/label_versions.py`). The registry holds three model versions (two models),
 each with its training run, feature run, row count, commit and SHA-256 (`img/ml_registry.png`, read from the Parquet
 files `scripts/publish_ml.sh` publishes to `/seismic/bounded/model_registry/`; the Hive query of the registry,
 `results/fixes-2026-12-05/hive_ml_registry.txt`, was taken before v2 existed and shows the two v1 rows; the v2 training
@@ -782,8 +785,9 @@ p1 ↔ p2 and p4 ↔ p2, trigger keys and values identical in both directions; i
 `infra/hive/exp5_parallelism.hql`). The live 14-day run (`f6-live14b-v1`) was bound by the Python producer
 (~10 240 messages/s, 96 min, `exp1/producer_14d_b.log`).
 
-**Latency in the two `--speed 1` windows:** §5.4, runs f6-lat-m71-L1000 / -L5000 and f6-lat-m64-L1000 / -L5000 (scoring p50/p95 ≈ 100/120 ms; end-to-end ≈ 1.16/2.15 s at L = 1 s and
-5.2/6.1 s at L = 5 s).
+**Latency in the two `--speed 1` windows** (course scorer, §5.4): runs f6-lat-m71-L1000 / -L5000 and f6-lat-m64-L1000 / -L5000 (scoring p50/p95 ≈ 100/120 ms; end-to-end ≈ 1.16/2.15 s at L = 1 s and
+5.2/6.1 s at L = 5 s); with the catalog in step and the split UC2, f6-instep-m71-L1000 and f6-instep-m64-L1000 give
+scoring p50/p95 87/108 and 67/107 ms, end-to-end 1 142/2 116 and 1 142/2 086 ms (`results/latency-instep-2026-12-06/`).
 
 **Avro vs Parquet** (`scripts/exp5_formats.sh` and `scripts/exp5_isolated.sh f6-live14b-v1 f6-bounded14-p2 3`):
 bytes of the files that hold the same run's rows (found with Hive's `INPUT__FILE__NAME`), and one query (a full scan
