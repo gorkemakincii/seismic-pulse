@@ -284,4 +284,4 @@ olduğundan PyYAML kullanan bir Python tüketicisi `True`/`False` anahtarı gör
 - R-UC1-8 / R-UC4-15 (Hive görüntüleri Dev tier): **PASS** — tam tier görüntüler (`img/hive_uc1_full.png`, `img/hive_uc4_full.png`).
 - R-ARCH-9 (Dev tier boyutu): **PASS** — §3.2 (188,6 MB → ≈ 21 GB).
 - Denetim 4'ün kalanları: deney 4 scorer'ı, checkpoint boyutu, STREAMING açıkça — **PASS** (§6.4, §10, Launcher).
-- R-EXP3-2 (catch-up, v2 scorer'ı): değişmedi (PARTIAL).
+- R-EXP3-2 (catch-up, v2 scorer'ı): **PASS (bir gün ölçeğinde)** — geç v2 tam tier günü 49 s'de yakaladı, kursun scorer'ı v1/v2 ve v2 forecast (0,4105) (`results/exp3-catchup-exp3cu-v2/`); 14 gün ölçeği raporda sınır.

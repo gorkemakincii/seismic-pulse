@@ -223,7 +223,7 @@ s.addText("What we would tell the next group", { placeholder: "title" });
 card(s, "limit 1", 0.6, 1.6, 3.9, 2.4, "Catalog in step: fixed, measured", "One UC2 operator waited for the catalog watermark: in step, alerts were delayed up to 44 s. Split UC2: same decisions and latency.", C.accent1);
 card(s, "limit 2", 4.7, 1.6, 3.9, 2.4, "Modest reference models", "UC1 recall 0.47, UC4 underestimates large events by 2–2.4 units, UC3 v1 collapses outside its range.", C.accent3);
 card(s, "limit 3", 8.8, 1.6, 3.9, 2.4, "Course chunker", "199 + 1-sample chunks: 59.3 M messages instead of ~24 M; we treat the pieces as contiguous.", C.accent4);
-card(s, "limit 4", 0.6, 4.3, 3.9, 2.4, "v2 is a parallel run", "Not a catch-up of a late v2; the v2 forecast is compared in Hive, not by the course scorer.", C.accent2);
+card(s, "limit 4", 0.6, 4.3, 3.9, 2.4, "v2: parallel, catch-up at 1 day", "14 days ran side by side; a late v2 caught up one full-tier day in 49 s; course scorer: v2 skill 0.41.", C.accent2);
 card(s, "limit 5", 4.7, 4.3, 3.9, 2.4, "Small files", "One file per checkpoint and partition: 786 Avro files for 14 days of station health; no compaction.", C.accent5);
 card(s, "limit 6", 8.8, 4.3, 3.9, 2.4, "One laptop", "Latency only at --speed 1 in two windows; Kafka, HDFS, Hive and Flink share 20 cores.", C.accent6);
 s.addNotes("Report section 10 lists all limits with evidence; docs/report_notes.md has the design rationale.");

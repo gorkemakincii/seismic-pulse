@@ -244,10 +244,12 @@ HDFS'in volume'u yok, yeniden başlatmadan önce `export/` yedeğinin güncel ol
 | Checkpoint / durum boyutu (Denetim 4 "yapılmadı") | ✅ 0,32–0,63 MB (UC1+2+4, 1 saat, 40 istasyon), 24,8 MB (UC1–UC4, UC3 katalog haritasıyla) | aynı klasörler |
 | STREAMING modu açıkça | ✅ `Launcher`: `RuntimeExecutionMode.STREAMING` | kod |
 | Linux'ta script'ler | ✅ demo/exp2/exp4/package venv'i buluyor; `report_pdf.py` Chromium'u buluyor | — |
+| (7 Ara) Son kontrol: demo Linux'ta | ✅ Demo durdurma adımında `Permission denied` veriyordu (10 `.sh` git'te 100644; demo.sh stop-live.sh'yi doğrudan çağırıyor): bütün `.sh` 100755, `package.sh` zip'e git modunu yazıyor. Yeniden prova bölünmüş UC2'yle uçtan uca geçti, akış ve Hive satırları prova2'yle aynı | `results/demo-demo-uc2split-2/` |
+| (7 Ara) Son kontrol: rapor PDF'i | ✅ Kod blokları sağda kesiliyordu (`pre` içindeki `code` 8,6 pt'yi koruyordu): `pre code { font-size: inherit }`, 6,3 pt; §3 şemasında 4 satırın sağ kenarı hizalandı; PDF 30 sayfa, yeniden üretildi. Slaytlar LibreOffice'te kontrol edildi, taşma yok | `py/report_pdf.py`, `docs/report/report.pdf` |
 | Bağımsız rapor denetimi (ayrı ajan) | ✅ `docs/audit/report_audit_requirements.md` (127 şart), `tests/report/` (188 test; PDF tazeliği dışında hepsi geçiyor) — bulguları düzeltildi: Ridgecrest max_mag_7d, §5.5 run_id'leri, pencere/bölme yazımı, gecikme koşularının eşzamanlılığı, provenance boşlukları §7'de açık | `tests/report/` |
 | Tam tier Hive görüntüleri | ✅ `img/hive_uc1_full.png`, `img/hive_uc4_full.png` (f6-instep-m71-L1000); Dev görüntüleri kaldırıldı | `results/latency-instep-2026-12-06/hive_*.txt` |
 | Slaytlar | ✅ slayt 3, 7, 10 güncellendi (pptx ve `build_deck.js`) | — |
-| Deney 3 catch-up, v2 scorer'ı | ⏸ 14 günlük kanonik topic gerekir (bu oturumda yok); spec'in istediği (en eski offset'ten yeni consumer group, v1 yanında) karşılanıyor; raporda sınır | — |
+| Deney 3 catch-up, v2 scorer'ı | ✅ (7 Ara) bir gün ölçeğinde: log yazıldıktan sonra başlatılan v2 tam tier günü 49 s'de yakaladı; kursun scorer'ı v1/v2 (v1 = exp2-j0-L1000 birebir; v2 forecast skill 0,4105). 14 gün ölçeği yapılmadı (raporda sınır) | `results/exp3-catchup-exp3cu-v2/` |
 
 **Kalan (kullanıcı):** rapor ve slayt 1'de isim / öğrenci no; Görkem'in export'undan `uc3-features-2`, `uc4-train-features-4`,
 `uc3-bounded-w18`, `a1-lat-s0-live`, `a1-lat-s10000-live` satırlarını `python py/dump_experiment_runs.py export/seismic <run_id…>

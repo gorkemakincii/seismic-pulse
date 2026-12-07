@@ -7,7 +7,8 @@ Term project for High Performance Data Processing (spec: `Seismic_Pulse_Term_Pro
 - **Evidence:** `results/<phase>-<date>/README.md` (commands, scorer JSON, Hive outputs and screenshots).
   Final full-tier runs and the five experiments: `results/faz6-full-2026-12-05/`; UC2 split, the latency windows with
   the catalog in step and the experiment 4 repetition with the course scorer: `results/uc2-split-2026-12-06/`,
-  `results/latency-instep-2026-12-06/`, `results/exp4-f6-exp4e/`.
+  `results/latency-instep-2026-12-06/`, `results/exp4-f6-exp4e/`; a late v2 catching up one day:
+  `results/exp3-catchup-exp3cu-v2/`.
 - **Report checks:** `python -m pytest tests/report` (offline; paths, images, run_ids and numbers against the evidence).
 
 | Directory | Contents |
