@@ -294,3 +294,6 @@ olduğundan PyYAML kullanan bir Python tüketicisi `True`/`False` anahtarı gör
   bölümünde Hive görüntüsü var; deney 5'in gecikme cümlesi kursun scorer'ına ve adımlı katalog koşularına bağlandı.
 - (7 Ara, son kontrol) §7 sözleşme: `infra/hive/contract.hql` kursun `contract.hql`'iyle 6 tabloda kolon, bölümleme ve format
   olarak uyumlu.
+- (8 Ara) Kod testleri (spec şartı değil; ayrı ajanın bulguları): Java 68 test (operatörler MiniCluster'da, her
+  operatör için checkpoint/restore, Java = Python model vektörleri), Python `tests/py` 17 test. Rapor §4, §5.2, §5.5, §6.4
+  ve README güncellendi.

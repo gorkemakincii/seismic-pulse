@@ -198,7 +198,10 @@ registered SHA-256 equals the file's. Without `--register-only` the trainer refu
 `--speed 1` windows with the catalog in step: `scripts/latency_instep.sh RUN START END TOPIC_PREFIX` (needs only the two
 days: `python scripts/prefetch_waveforms.py --dates 2019-07-04,2019-07-06`); each evidence folder's README lists its
 exact commands. The report tests (`python -m pytest tests/report`, offline) check every path, image, run_id and ~430
-numbers of this report against the evidence files.
+numbers of this report against the evidence files. Code tests: `mvn test` in `flink-job/` (68 tests: the UC1–UC4
+logic with the course fixtures, the UC1 and UC2 Flink operators on a local MiniCluster, a checkpoint/restore test for
+every operator, the shared model vectors) and `python -m pytest tests/py` (scoring, the experiment 1 comparator, the
+indexed scorer matching of §5).
 
 **Slides** for the presentation: `docs/presentation/seismic-pulse-trackC.pptx` (11 slides, speaker notes name the
 run_ids).
@@ -290,7 +293,8 @@ minutes — the M7.1 at 03:19:53 doubles the rate; `infra/hive/uc1_window.hql`);
 and advances on their watermark; *matching* sees the closed candidates and the catalog publications and advances on the
 minimum of both watermarks. In each, inputs wait until the watermark passes them and are processed in time order, so live
 and bounded take every decision in the same order. (Until 6 December this was one operator on the minimum of both
-inputs; splitting it changes no decision — `Uc2SplitTest` and identical outputs of the old and new code on the Dev-tier
+inputs; splitting it changes no decision — `Uc2SplitTest`, `Uc2PipelineTest` (the two Flink operators on a MiniCluster
+equal the single engine) and identical outputs of the old and new code on the Dev-tier
 day, runs eq-old-2 / eq-new-2, `results/uc2-split-2026-12-06/` — but keeps the catalog out of the alert path, §5.4.)
 Association: 15 s / 150 km of the first
 station (the 15 s window is measured from the candidate's first trigger, our reading of "within 15 s"); PRELIMINARY at the 3rd station, CONFIRMED at the 4th, DISCARDED if it never reaches 4; `candidate_id` = hash of
@@ -498,7 +502,8 @@ scorer's decision and splits it by reason; `results/faz6-full-2026-12-05/latency
 
 One JSON model format (`models/<name>/<version>.json`: model_name, model_version, type, feature_version, features,
 coefficients) and one scoring function, implemented twice with a shared test vector (Java `ml/Model` and Python
-`py/ml_platform.py`); the job loads the requested versions and records their SHA-256 in `experiment_runs`.
+`py/ml_platform.py`); both reproduce, to 1e-12, 36 predictions that Flink wrote in real runs for all three model
+versions (`tests/vectors/model_scores.json`, `ModelVectorsTest`, `tests/py/test_ml_platform.py`); the job loads the requested versions and records their SHA-256 in `experiment_runs`.
 Shared tables with a `model_name` column: `training_sets`, `model_registry` (written by the Python training jobs, which
 also write their own `experiment_runs` row with `run_kind = train`: train-eew_magnitude-v1 on the feature run
 uc4-train-features-4, train-forecast_m3_7d-v1 and train-forecast_m3_7d-v2 on uc3-features-2), `predictions_avro`, `labels_avro`,
@@ -753,7 +758,9 @@ the kill: triggers continued, but UC2 never emitted again. Flink does not checkp
 source had already read its whole topic, produced no new record and therefore no watermark, and UC2 (which waits for the
 minimum of both inputs) stalled forever. The fix (`RestoredWatermark`, commit `8173128`) stores the last forwarded
 catalog watermark in operator state and re-emits it after a restore; `RestoredWatermarkTest` covers it, and both later
-runs are loss-free.
+runs are loss-free. An automated counterpart of the kill: `Uc1RestoreTest` … `Uc4RestoreTest` snapshot every operator
+(state and event-time timers) in the middle of its input, restore it into a new instance and continue — the output equals
+the uninterrupted run, with restores after every step as well as sparse ones.
 
 ![Experiment 4 in Hive](../../results/faz6-full-2026-12-05/exp4/f6-exp4d/hive_exp4.png)
 

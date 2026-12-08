@@ -1,0 +1,597 @@
+{
+ "sources": [
+  "export/archive-2026-12-06-instep:f6-instep-m71-L1000:eew_magnitude:v1",
+  "export/archive-2026-12-07-exp3cu:exp3cu-v1:forecast_m3_7d:v1",
+  "export/archive-2026-12-07-exp3cu:exp3cu-v2:forecast_m3_7d:v2"
+ ],
+ "vectors": [
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "00aaf396a9f11b0c",
+   "event_ms": 1562382401028,
+   "features": {
+    "mean_log_dist": 1.89610040976381,
+    "mean_log_pd": -7.142530221101449,
+    "mean_tauc": 0.9083237250514008
+   },
+   "prediction": 2.611254314426832
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "0cbc612cc698cd6a",
+   "event_ms": 1562383194078,
+   "features": {
+    "mean_log_dist": 1.2590919719679183,
+    "mean_log_pd": -2.5673885850606513,
+    "mean_tauc": 1.5799890942186956
+   },
+   "prediction": 4.7186914708378
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "2dbd0645b8b22520",
+   "event_ms": 1562382385268,
+   "features": {
+    "mean_log_dist": 1.7346831716352478,
+    "mean_log_pd": -6.913819737363794,
+    "mean_tauc": 1.379527347852312
+   },
+   "prediction": 2.6261925060596476
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "363968e799aa6d6d",
+   "event_ms": 1562383541623,
+   "features": {
+    "mean_log_dist": 2.0305452350056807,
+    "mean_log_pd": -3.924851889707289,
+    "mean_tauc": 1.237684854703702
+   },
+   "prediction": 4.630538901794647
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "37a50ec7e2f19cae",
+   "event_ms": 1562383772418,
+   "features": {
+    "mean_log_dist": 2.0868559585179804,
+    "mean_log_pd": -3.9383578375049617,
+    "mean_tauc": 1.2257027097916644
+   },
+   "prediction": 4.674754180841572
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "4c4052305922eee7",
+   "event_ms": 1562383837488,
+   "features": {
+    "mean_log_dist": 2.0418000103584477,
+    "mean_log_pd": -4.120877290146556,
+    "mean_tauc": 1.9971065981584128
+   },
+   "prediction": 4.58165239885589
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "51bbcc8344b88069",
+   "event_ms": 1562381729888,
+   "features": {
+    "mean_log_dist": 1.652076396685835,
+    "mean_log_pd": -6.670808818810202,
+    "mean_tauc": 0.41030076986725206
+   },
+   "prediction": 2.6202854441945416
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "7ecd49a39defa32a",
+   "event_ms": 1562381714218,
+   "features": {
+    "mean_log_dist": 1.2590919719679183,
+    "mean_log_pd": -5.288287639952164,
+    "mean_tauc": 0.2381802906234972
+   },
+   "prediction": 3.0418142191260102
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "a6afa7a0ad4c62c5",
+   "event_ms": 1562384164038,
+   "features": {
+    "mean_log_dist": 2.0224667526801166,
+    "mean_log_pd": -4.582237315631205,
+    "mean_tauc": 0.8470194002701468
+   },
+   "prediction": 4.213039708527639
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "b67ad21720cb9b0a",
+   "event_ms": 1562383225098,
+   "features": {
+    "mean_log_dist": 1.9080093370799687,
+    "mean_log_pd": -2.3906272230013337,
+    "mean_tauc": 2.128061010898557
+   },
+   "prediction": 5.470502315971191
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "b83b467db7f0503c",
+   "event_ms": 1562383361208,
+   "features": {
+    "mean_log_dist": 1.6489603676935607,
+    "mean_log_pd": -3.3905606494792635,
+    "mean_tauc": 1.23997361223764
+   },
+   "prediction": 4.582493456345008
+  },
+  {
+   "model_name": "eew_magnitude",
+   "model_version": "v1",
+   "run_id": "f6-instep-m71-L1000",
+   "entity_id": "cf8b38714f6ec177",
+   "event_ms": 1562381746828,
+   "features": {
+    "mean_log_dist": 1.7598795853846,
+    "mean_log_pd": -6.6324336716436685,
+    "mean_tauc": 0.5389288755582448
+   },
+   "prediction": 2.7531094024992764
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "32.0_-114.5",
+   "event_ms": 1559606400000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.0,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 8760.0,
+    "n_30d": 0.0,
+    "fault_km": 0.0,
+    "n_7d": 0.0
+   },
+   "prediction": 0.004004021296198667
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "32.5_-119.0",
+   "event_ms": 1566064800000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.0,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 1755.4640055555556,
+    "n_30d": 0.0,
+    "fault_km": 0.0,
+    "n_7d": 0.0
+   },
+   "prediction": 0.015700453525429783
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "33.5_-116.5",
+   "event_ms": 1572523200000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.89,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 2419.5510916666667,
+    "n_30d": 4.0,
+    "fault_km": 329.33,
+    "n_7d": 0.0
+   },
+   "prediction": 0.024889374505181742
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "34.0_-121.0",
+   "event_ms": 1578981600000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.0,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 8760.0,
+    "n_30d": 0.0,
+    "fault_km": 201.88,
+    "n_7d": 0.0
+   },
+   "prediction": 0.004076656779599058
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "35.0_-119.0",
+   "event_ms": 1566000000000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 2.62,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.48441759375230237,
+    "hours_since_m3": 1081.3176777777778,
+    "n_30d": 4.0,
+    "fault_km": 294.37,
+    "n_7d": 1.0
+   },
+   "prediction": 0.08846903138630259
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562306400000,
+   "features": {
+    "n_m3_30d": 86.0,
+    "max_mag_7d": 6.4,
+    "n_1d": 683.0,
+    "rate_ratio_7d": 359.1232132875509,
+    "hours_since_m3": 0.69295,
+    "n_30d": 686.0,
+    "fault_km": 416.36,
+    "n_7d": 684.0
+   },
+   "prediction": 1.0
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562328000000,
+   "features": {
+    "n_m3_30d": 104.0,
+    "max_mag_7d": 6.4,
+    "n_1d": 868.0,
+    "rate_ratio_7d": 456.25449173520724,
+    "hours_since_m3": 0.5125416666666667,
+    "n_30d": 871.0,
+    "fault_km": 416.36,
+    "n_7d": 869.0
+   },
+   "prediction": 1.0
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562349600000,
+   "features": {
+    "n_m3_30d": 105.0,
+    "max_mag_7d": 6.4,
+    "n_1d": 965.0,
+    "rate_ratio_7d": 540.2599217439911,
+    "hours_since_m3": 0.956525,
+    "n_30d": 1031.0,
+    "fault_km": 416.36,
+    "n_7d": 1029.0
+   },
+   "prediction": 1.0
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562392800000,
+   "features": {
+    "n_m3_30d": 424.0,
+    "max_mag_7d": 7.12,
+    "n_1d": 934.0,
+    "rate_ratio_7d": 857.905453964705,
+    "hours_since_m3": 0.13619444444444445,
+    "n_30d": 1636.0,
+    "fault_km": 416.36,
+    "n_7d": 1634.0
+   },
+   "prediction": 1.0
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562414400000,
+   "features": {
+    "n_m3_30d": 553.0,
+    "max_mag_7d": 7.1,
+    "n_1d": 1437.0,
+    "rate_ratio_7d": 1207.5780563762678,
+    "hours_since_m3": 0.08499166666666666,
+    "n_30d": 2302.0,
+    "fault_km": 416.36,
+    "n_7d": 2300.0
+   },
+   "prediction": 1.0
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562436000000,
+   "features": {
+    "n_m3_30d": 588.0,
+    "max_mag_7d": 7.1,
+    "n_1d": 1880.0,
+    "rate_ratio_7d": 1521.5483510340973,
+    "hours_since_m3": 0.3074472222222222,
+    "n_30d": 2900.0,
+    "fault_km": 416.36,
+    "n_7d": 2898.0
+   },
+   "prediction": 1.0
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v1",
+   "run_id": "exp3cu-v1",
+   "entity_id": "36.0_-116.5",
+   "event_ms": 1572588000000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.0,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 8760.0,
+    "n_30d": 0.0,
+    "fault_km": 61.06,
+    "n_7d": 0.0
+   },
+   "prediction": 0.0040258533682926674
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "32.0_-114.5",
+   "event_ms": 1559606400000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.0,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 8760.0,
+    "n_30d": 0.0,
+    "fault_km": 0.0,
+    "n_7d": 0.0
+   },
+   "prediction": 0.004125210015928145
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "32.5_-119.0",
+   "event_ms": 1566064800000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.0,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 1755.4640055555556,
+    "n_30d": 0.0,
+    "fault_km": 0.0,
+    "n_7d": 0.0
+   },
+   "prediction": 0.005299983099802428
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "33.5_-116.5",
+   "event_ms": 1572523200000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.89,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 2419.5510916666667,
+    "n_30d": 4.0,
+    "fault_km": 329.33,
+    "n_7d": 0.0
+   },
+   "prediction": 0.023711422974822
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "34.0_-121.0",
+   "event_ms": 1578981600000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.0,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 8760.0,
+    "n_30d": 0.0,
+    "fault_km": 201.88,
+    "n_7d": 0.0
+   },
+   "prediction": 0.0037344609864278996
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "35.0_-119.0",
+   "event_ms": 1566000000000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 2.62,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.48441759375230237,
+    "hours_since_m3": 1081.3176777777778,
+    "n_30d": 4.0,
+    "fault_km": 294.37,
+    "n_7d": 1.0
+   },
+   "prediction": 0.04838523931311799
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562436000000,
+   "features": {
+    "n_m3_30d": 588.0,
+    "max_mag_7d": 7.1,
+    "n_1d": 1880.0,
+    "rate_ratio_7d": 1521.5483510340973,
+    "hours_since_m3": 0.3074472222222222,
+    "n_30d": 2900.0,
+    "fault_km": 416.36,
+    "n_7d": 2898.0
+   },
+   "prediction": 0.9519635051121014
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562457600000,
+   "features": {
+    "n_m3_30d": 600.0,
+    "max_mag_7d": 7.1,
+    "n_1d": 2174.0,
+    "rate_ratio_7d": 1746.262876307594,
+    "hours_since_m3": 0.15500277777777777,
+    "n_30d": 3328.0,
+    "fault_km": 416.36,
+    "n_7d": 3326.0
+   },
+   "prediction": 0.9557304068569787
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562479200000,
+   "features": {
+    "n_m3_30d": 617.0,
+    "max_mag_7d": 7.1,
+    "n_1d": 2006.0,
+    "rate_ratio_7d": 1919.524075700711,
+    "hours_since_m3": 0.36236666666666667,
+    "n_30d": 3658.0,
+    "fault_km": 416.36,
+    "n_7d": 3656.0
+   },
+   "prediction": 0.9548630807765709
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562500800000,
+   "features": {
+    "n_m3_30d": 623.0,
+    "max_mag_7d": 7.1,
+    "n_1d": 1593.0,
+    "rate_ratio_7d": 2058.6580691527593,
+    "hours_since_m3": 0.3155027777777778,
+    "n_30d": 3923.0,
+    "fault_km": 416.36,
+    "n_7d": 3921.0
+   },
+   "prediction": 0.9536656037090785
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562522400000,
+   "features": {
+    "n_m3_30d": 632.0,
+    "max_mag_7d": 7.1,
+    "n_1d": 1158.0,
+    "rate_ratio_7d": 2152.639143975086,
+    "hours_since_m3": 0.20969722222222223,
+    "n_30d": 4102.0,
+    "fault_km": 416.36,
+    "n_7d": 4100.0
+   },
+   "prediction": 0.9516026509674297
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "35.5_-118.0",
+   "event_ms": 1562544000000,
+   "features": {
+    "n_m3_30d": 640.0,
+    "max_mag_7d": 7.1,
+    "n_1d": 901.0,
+    "rate_ratio_7d": 2240.844845484309,
+    "hours_since_m3": 0.3841833333333333,
+    "n_30d": 4270.0,
+    "fault_km": 416.36,
+    "n_7d": 4268.0
+   },
+   "prediction": 0.9484623754700533
+  },
+  {
+   "model_name": "forecast_m3_7d",
+   "model_version": "v2",
+   "run_id": "exp3cu-v2",
+   "entity_id": "36.0_-116.5",
+   "event_ms": 1572588000000,
+   "features": {
+    "n_m3_30d": 0.0,
+    "max_mag_7d": 0.0,
+    "n_1d": 0.0,
+    "rate_ratio_7d": 0.0,
+    "hours_since_m3": 8760.0,
+    "n_30d": 0.0,
+    "fault_km": 61.06,
+    "n_7d": 0.0
+   },
+   "prediction": 0.00381825912900026
+  }
+ ]
+}
