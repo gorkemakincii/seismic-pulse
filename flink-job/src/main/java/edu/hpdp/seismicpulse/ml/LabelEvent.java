@@ -14,8 +14,20 @@ public class LabelEvent {
     public long decidedEventMs;
     /** Bilgi amaçlı (UC4: katalog olay kimliği/sürümü). */
     public String source;
+    /** Geri çekilmiş etiket (UC4: aday eşini kaybetti); label NaN. labels/evaluation'da label_status = RETRACTED. */
+    public boolean retracted;
 
     public LabelEvent() {}
+
+    public static LabelEvent retraction(String modelName, String entityId, long eventMs, int labelVersion, long decidedEventMs) {
+        LabelEvent l = new LabelEvent(modelName, entityId, eventMs, Double.NaN, labelVersion, decidedEventMs, null);
+        l.retracted = true;
+        return l;
+    }
+
+    public String status() {
+        return retracted ? "RETRACTED" : "DECIDED";
+    }
 
     public LabelEvent(String modelName, String entityId, long eventMs, double label, int labelVersion, long decidedEventMs,
                       String source) {

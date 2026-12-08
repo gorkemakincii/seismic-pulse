@@ -110,13 +110,15 @@ STORED AS PARQUET LOCATION '/seismic/bounded/labels_avro/';
 -- evaluation: ortak gecikmeli etiket join'i; her (tahmin, etiket sürümü) çifti bir satır
 CREATE EXTERNAL TABLE IF NOT EXISTS evaluation_avro (
   run_id STRING, entity_id STRING, event_ms BIGINT, prediction DOUBLE, baseline DOUBLE, label DOUBLE, label_version INT,
-  error DOUBLE, abs_err DOUBLE, sq_err DOUBLE, sq_err_baseline DOUBLE, is_warmup BOOLEAN)
+  error DOUBLE, abs_err DOUBLE, sq_err DOUBLE, sq_err_baseline DOUBLE, is_warmup BOOLEAN,
+  label_status STRING)  -- DECIDED | RETRACTED (sonradan eklendi; eski dosyalarda NULL = DECIDED)
 PARTITIONED BY (model_name STRING, model_version STRING, dt STRING)
 STORED AS AVRO LOCATION '/seismic/live/evaluation_avro/';
 
 CREATE EXTERNAL TABLE IF NOT EXISTS evaluation_bounded (
   run_id STRING, entity_id STRING, event_ms BIGINT, prediction DOUBLE, baseline DOUBLE, label DOUBLE, label_version INT,
-  error DOUBLE, abs_err DOUBLE, sq_err DOUBLE, sq_err_baseline DOUBLE, is_warmup BOOLEAN, event_ts TIMESTAMP)
+  error DOUBLE, abs_err DOUBLE, sq_err DOUBLE, sq_err_baseline DOUBLE, is_warmup BOOLEAN, event_ts TIMESTAMP,
+  label_status STRING)
 PARTITIONED BY (model_name STRING, model_version STRING, dt STRING)
 STORED AS PARQUET LOCATION '/seismic/bounded/evaluation_avro/';
 

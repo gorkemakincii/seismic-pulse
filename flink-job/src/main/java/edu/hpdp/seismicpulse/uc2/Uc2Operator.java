@@ -88,6 +88,12 @@ public class Uc2Operator extends KeyedCoProcessFunction<Integer, Uc2Engine.Candi
                 ctx.output(LABELS, new edu.hpdp.seismicpulse.ml.LabelEvent("eew_magnitude", c.id, c.firstMs, e.magnitude,
                         version, eventMs, e.id + "/" + e.version));
             }
+
+            @Override
+            public void labelRetracted(Uc2Engine.Candidate c, int version, long eventMs) {
+                ctx.output(LABELS, edu.hpdp.seismicpulse.ml.LabelEvent.retraction("eew_magnitude", c.id, c.firstMs,
+                        version, eventMs));
+            }
         });
         Long next = e.nextTime();
         if (next != null) ctx.timerService().registerEventTimeTimer(next + params.agendaSlackMs());

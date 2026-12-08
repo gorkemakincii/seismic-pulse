@@ -74,6 +74,10 @@ class Uc2PipelineTest {
         return "L " + id + " " + eventMs + " " + mag + " v" + v + "@" + decided + " " + source;
     }
 
+    static String label(edu.hpdp.seismicpulse.ml.LabelEvent l) {
+        return label(l.entityId, l.eventMs, l.label, l.labelVersion, l.decidedEventMs, l.source) + " " + l.status();
+    }
+
     /** Tek motor (BOTH), 30 s'lik watermark adımlarıyla (Uc2SplitTest'teki gibi). */
     static List<String> reference(List<Uc2SplitTest.In> in, Uc2Params p) {
         List<String> out = new ArrayList<>();
@@ -88,7 +92,11 @@ class Uc2PipelineTest {
             }
 
             public void label(Uc2Engine.Candidate c, Uc2Engine.Event e, int v, long t) {
-                out.add(Uc2PipelineTest.label(c.id, c.firstMs, e.magnitude, v, t, e.id + "/" + e.version));
+                out.add(Uc2PipelineTest.label(c.id, c.firstMs, e.magnitude, v, t, e.id + "/" + e.version) + " DECIDED");
+            }
+
+            public void labelRetracted(Uc2Engine.Candidate c, int v, long t) {
+                out.add(Uc2PipelineTest.label(c.id, c.firstMs, Double.NaN, v, t, null) + " RETRACTED");
             }
         };
         long wm = T;
@@ -123,8 +131,7 @@ class Uc2PipelineTest {
         Pipeline.Uc2Streams s = Pipeline.uc2(triggers, catalog, cfg, rules);
         DataStream<String> all = s.rows().map(Uc2PipelineTest::row).returns(Types.STRING)
                 .union(s.preliminary().map(p -> prelim(p.candidateId, p.firstTriggerMs, p.seeds, p.triggerMs)).returns(Types.STRING),
-                        s.labels().map(l -> label(l.entityId, l.eventMs, l.label, l.labelVersion, l.decidedEventMs, l.source))
-                                .returns(Types.STRING));
+                        s.labels().map(Uc2PipelineTest::label).returns(Types.STRING));
         List<String> got = new ArrayList<>();
         try (CloseableIterator<String> it = all.collectAsync()) {
             JobClient job = env.executeAsync("uc2-pipeline-" + runId);
@@ -153,9 +160,10 @@ class Uc2PipelineTest {
                         "UNMATCHED", "REVISED")) if (x.contains(" " + st + "@")) seen.add(st);
                 if (x.startsWith("P ")) seen.add("P");
                 if (x.startsWith("L ")) seen.add(x.contains(" v1@") ? "L1" : "L2+");
+                if (x.endsWith(" RETRACTED")) seen.add("retracted");
             }
         }
         assertTrue(seen.containsAll(List.of("PRELIMINARY", "CONFIRMED", "DISCARDED", "PENDING_VALIDATION", "MATCHED",
-                "UNMATCHED", "REVISED", "P", "L1", "L2+")), "senaryolar bütün durumları kapsamalı: " + seen);
+                "UNMATCHED", "REVISED", "P", "L1", "L2+", "retracted")), "senaryolar bütün durumları kapsamalı: " + seen);
     }
 }

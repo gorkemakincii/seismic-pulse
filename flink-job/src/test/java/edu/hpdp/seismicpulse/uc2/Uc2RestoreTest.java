@@ -2,7 +2,6 @@ package edu.hpdp.seismicpulse.uc2;
 
 import edu.hpdp.seismicpulse.common.Contract;
 import edu.hpdp.seismicpulse.common.Rules;
-import edu.hpdp.seismicpulse.ml.LabelEvent;
 import edu.hpdp.seismicpulse.uc1.TriggerEvent;
 import org.apache.avro.generic.GenericRecord;
 import org.apache.flink.api.common.serialization.SerializerConfigImpl;
@@ -96,8 +95,7 @@ class Uc2RestoreTest {
                 out.add(Uc2PipelineTest.prelim(e.candidateId, e.firstTriggerMs, e.seeds, e.triggerMs));
             });
             drain(m.getSideOutput(Uc2Operator.LABELS), r -> {
-                LabelEvent l = r.getValue();
-                out.add(Uc2PipelineTest.label(l.entityId, l.eventMs, l.label, l.labelVersion, l.decidedEventMs, l.source));
+                out.add(Uc2PipelineTest.label(r.getValue()));
             });
             step++;
             if (wm < Long.MAX_VALUE && restore.test(step)) {

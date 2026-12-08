@@ -46,5 +46,9 @@
   }, {
     "name" : "is_warmup",
     "type" : "boolean"
+  }, {
+    "name" : "label_status",
+    "type" : [ "null", "string" ],
+    "default" : null
   } ]
 }

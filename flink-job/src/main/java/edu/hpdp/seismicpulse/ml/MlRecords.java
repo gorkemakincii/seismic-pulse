@@ -62,7 +62,7 @@ public final class MlRecords {
         r.put("event_ms", l.eventMs);
         r.put("label", l.label);
         r.put("label_version", l.labelVersion);
-        r.put("label_status", "DECIDED");
+        r.put("label_status", l.status());
         r.put("decided_event_ms", l.decidedEventMs);
         r.put("source", l.source);
         return r;
@@ -81,12 +81,13 @@ public final class MlRecords {
         r.put("baseline", p.baseline);
         r.put("label", l.label);
         r.put("label_version", l.labelVersion);
-        double err = p.prediction - l.label;
+        double err = p.prediction - l.label;                      // geri çekilmiş etikette NaN
         r.put("error", err);
         r.put("abs_err", Math.abs(err));
         r.put("sq_err", err * err);
-        r.put("sq_err_baseline", p.baseline == null ? null : (p.baseline - l.label) * (p.baseline - l.label));
+        r.put("sq_err_baseline", p.baseline == null || l.retracted ? null : (p.baseline - l.label) * (p.baseline - l.label));
         r.put("is_warmup", p.warmup);
+        r.put("label_status", l.status());
         return r;
     }
 }
