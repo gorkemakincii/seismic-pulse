@@ -147,11 +147,11 @@
 | `--resume` checkpoint'siz başlayabiliyordu; bounded bitiş satırı offset'leri eziyordu | ✅ yalnız savepoint ile; bitişte yalnız end_time |
 | §7: live region_profiles'ta slot_start BIGINT olmalı | ✅ |
 | UC3 warm-up 30 gün: hours_since_m3 eğitimden farklı (ilk live slotunda 27 hücre) | ✅ Spec'teki 2019-06-04'e dönüldü (S4); 2018-07-04 ek varyant, fark +0,0025 Brier skill |
-| REVISED çok satırlı (2/651) | ⏳ hocaya soru |
-| Live katalog adımlama: katalog topic'i `--speed max` basıldığı için live'da katalog dalga formundan önce gelir | ⏳ Faz 6 planı (§4) |
-| UC3 v1 ekstrapolasyonu | ⏳ deney 3 (v2) |
-| Eğitim/doğrulama arasında 7 g purge yok (UC3) | ⏳ v2'de |
-| REVISED → eşleşmesiz kalan adayın etiketi geri çekilmiyor | ⏳ raporda sınır; zaman kalırsa düzeltme |
+| REVISED çok satırlı (2/651) | ✅ revizyon patlamasında tek REVISED satırı (`revision_debounce_s` 600 s, rapor §5.2) |
+| Live katalog adımlama: katalog topic'i `--speed max` basıldığı için live'da katalog dalga formundan önce gelir | ✅ iki gecikme penceresi adımlı ölçüldü (`results/latency-instep-2026-12-06/`); 14 günlük koşular önceden yazılmış katalogla (rapor §10, sınır) |
+| UC3 v1 ekstrapolasyonu | ✅ v2 log özellikleri (rapor §6.3) |
+| Eğitim/doğrulama arasında 7 g purge yok (UC3) | ✅ v2'de `--purge-days 7` (rapor §6.3, §8); v1'de yok |
+| REVISED → eşleşmesiz kalan adayın etiketi geri çekilmiyor | ⏳ raporda sınır (§10); kod değişmedi |
 
 ## 4. Açık riskler ve ortam notları
 
