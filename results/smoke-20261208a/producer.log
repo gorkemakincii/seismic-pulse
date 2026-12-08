@@ -1,0 +1,2 @@
+{"producer": "waveform", "replay_offset_ms": 234337755454, "align_at": "2019-07-06T03:15:00.000Z", "wall_zero_ms": 1796720655454, "speed": "max", "jitter_s": 0.0, "seed": 0, "stations": ["CI.CLC..HHZ", "CI.JRC2..HHZ", "CI.SLA..HHZ", "CI.SRT..HHZ", "CI.TOW2..HHZ"], "start": "2019-07-06T03:15:00Z", "end": "2019-07-06T03:25:00Z", "topic": "seis.smoke.20261208a.chunks"}
+{"producer": "waveform", "done": true, "chunks": 3000, "messages": 10200, "topic": "seis.smoke.20261208a.chunks"}

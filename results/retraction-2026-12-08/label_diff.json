@@ -1,0 +1,68 @@
+{
+ "labels_avro": {
+  "old": 4909,
+  "new": 4916,
+  "common": 4909,
+  "only_old": 0,
+  "only_new": 7,
+  "only_new_by_status": {
+   "RETRACTED": 7
+  },
+  "new_by_status": {
+   "DECIDED": 4909,
+   "RETRACTED": 7
+  }
+ },
+ "evaluation_avro": {
+  "old": 4897,
+  "new": 4904,
+  "common": 4897,
+  "only_old": 0,
+  "only_new": 7,
+  "only_new_by_status": {
+   "RETRACTED": 7
+  },
+  "new_by_status": {
+   "DECIDED": 4897,
+   "RETRACTED": 7
+  }
+ },
+ "retracted_candidates": 7,
+ "examples": [
+  {
+   "candidate_id": "01be18950b6d81d5",
+   "states": [
+    "MATCHED@1562386877303:37221932/1",
+    "REVISED@1562452819154"
+   ]
+  },
+  {
+   "candidate_id": "0a21b17eebe11c6d",
+   "states": [
+    "MATCHED@1562390552709:37427549/1",
+    "REVISED@1562750739717"
+   ]
+  },
+  {
+   "candidate_id": "63e61ab64b2b6052",
+   "states": [
+    "MATCHED@1562390920252:38458327/1",
+    "REVISED@1562416671093"
+   ]
+  },
+  {
+   "candidate_id": "7a44b8524e7ad2da",
+   "states": [
+    "MATCHED@1562456784797:38469271/1",
+    "REVISED@1562530196958"
+   ]
+  },
+  {
+   "candidate_id": "c6d5570a5de96741",
+   "states": [
+    "MATCHED@1562443187911:38467423/1",
+    "REVISED@1562449428239"
+   ]
+  }
+ ]
+}

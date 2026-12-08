@@ -1,0 +1,83 @@
+# Sürekli entegrasyon: her push ve PR'da testler.
+# - python: rapor denetimi (tests/report), Python araçları ve shell script'leri (tests/py; shellcheck dahil).
+# - java: flink-job'ın bütün testleri (Flink MiniCluster, checkpoint/restore, Kafka entegrasyonu bir Kafka 4.1 servis
+#   konteynerine karşı). Java derlemesi kursun paketindeki yardımcıları ister (pom.xml: seismohelpers); paket repoda
+#   yeniden dağıtılmaz. Repo ayarlarında COURSE_ASSETS_URL secret'ı (course-assets-v1.zip'in indirme adresi) varsa
+#   indirilir ve SHA-256'sı doğrulanır; yoksa Java işi bir uyarıyla atlanır, Python işi kursun dosyalarına bağlı
+#   testleri atlar.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  COURSE_ASSETS_SHA256: 3ed95921d65b9eb5c54fd87e0620e9c4e47398043218cae905ab68739d139ef3
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Kursun paketi (varsa)
+        env:
+          COURSE_ASSETS_URL: ${{ secrets.COURSE_ASSETS_URL }}
+        run: |
+          if [ -z "$COURSE_ASSETS_URL" ]; then
+            echo "::notice::COURSE_ASSETS_URL yok: kursun dosyalarına bağlı testler atlanır"; exit 0
+          fi
+          curl -fsSL "$COURSE_ASSETS_URL" -o course-assets-v1.zip
+          echo "$COURSE_ASSETS_SHA256  course-assets-v1.zip" | sha256sum -c -
+          unzip -q course-assets-v1.zip -d course-assets-v1
+      - run: pip install -r requirements.txt shellcheck-py pytest
+      - run: python -m pytest tests -q -rs
+
+  java:
+    runs-on: ubuntu-latest
+    services:
+      kafka:
+        image: apache/kafka:4.1.0
+        ports:
+          - 9092:9092
+        options: >-
+          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"
+          --health-interval 5s --health-timeout 10s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kursun paketi
+        id: assets
+        env:
+          COURSE_ASSETS_URL: ${{ secrets.COURSE_ASSETS_URL }}
+        run: |
+          if [ -z "$COURSE_ASSETS_URL" ]; then
+            echo "::warning::COURSE_ASSETS_URL secret'ı yok: Java derlemesi kursun paketini istiyor, Java testleri atlandı"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          curl -fsSL "$COURSE_ASSETS_URL" -o course-assets-v1.zip
+          echo "$COURSE_ASSETS_SHA256  course-assets-v1.zip" | sha256sum -c -
+          unzip -q course-assets-v1.zip -d course-assets-v1
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.assets.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: mvn test
+        if: steps.assets.outputs.ok == 'true'
+        working-directory: flink-job
+        env:
+          KAFKA_BOOTSTRAP: localhost:9092
+        run: mvn -B -ntp test
+      - name: Test raporları
+        if: always() && steps.assets.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: flink-job/target/surefire-reports/
+          if-no-files-found: ignore

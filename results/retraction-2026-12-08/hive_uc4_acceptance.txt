@@ -1,0 +1,22 @@
+== f7-ret-0706-old
+|  band   |   n   |  mae   |  bias   | min_pred  | max_pred  | max_label  |
+| 3<=M<4  | 404   | 0.284  | 0.046   | 2.47      | 4.63      | 3.98       |
+| 4<=M<5  | 45    | 0.505  | -0.367  | 3.16      | 4.81      | 4.97       |
+| M<3     | 1710  | 0.746  | 0.735   | 1.97      | 4.35      | 2.99       |
+| M>=5    | 3     | 1.811  | -1.811  | 3.56      | 4.72      | 7.1        |
+|    l.entity_id    |  first_trigger_utc   | catalog_m  | m_hat  | p.alerted  | log_pd  | tauc  |
+| 0cbc612cc698cd6a  | 2019-07-06 03:19:54  | 7.1        | 4.72   | true       | -2.57   | 1.58  |
+| 4f87f8ebae92761e  | 2019-07-06 03:47:53  | 5.5        | 4.33   | true       | -3.24   | 0.64  |
+== f7-ret-0706
+|  band   |   n   |  mae   |  bias   | min_pred  | max_pred  | max_label  |
+| 3<=M<4  | 401   | 0.28   | 0.053   | 2.47      | 4.63      | 3.98       |
+| 4<=M<5  | 44    | 0.501  | -0.391  | 3.16      | 4.71      | 4.97       |
+| M<3     | 1707  | 0.746  | 0.735   | 1.97      | 4.35      | 2.99       |
+| M>=5    | 3     | 1.811  | -1.811  | 3.56      | 4.72      | 7.1        |
+|    l.entity_id    |  first_trigger_utc   | catalog_m  | m_hat  | p.alerted  | log_pd  | tauc  |
+| 0cbc612cc698cd6a  | 2019-07-06 03:19:54  | 7.1        | 4.72   | true       | -2.57   | 1.58  |
+| 4f87f8ebae92761e  | 2019-07-06 03:47:53  | 5.5        | 4.33   | true       | -3.24   | 0.64  |
+run_id	st	_c2
+f7-ret-0706	DECIDED	4897
+f7-ret-0706	RETRACTED	7
+f7-ret-0706-old	NULL	4897

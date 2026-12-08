@@ -1,0 +1,10 @@
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+WARNING: Unknown module: jdk.compiler specified to --add-exports
+Suspending job "a47ab5aefe463f1fb96014f7a8da80e8" with a CANONICAL savepoint.
+Triggering stop-with-savepoint for job a47ab5aefe463f1fb96014f7a8da80e8.
+Savepoint completed. Path: hdfs://namenode:8020/flink/savepoints/smoke-20261208a-live/savepoint-a47ab5-49de3007ac54
+stopped: smoke-20261208a-live (a47ab5aefe463f1fb96014f7a8da80e8) 2026-12-08T09:04:43Z
+experiment_runs smoke-20261208a-live: end_time = 2026-12-08T09:04:43+00:00 (start 2026-12-08T09:04:19.372000+00:00)

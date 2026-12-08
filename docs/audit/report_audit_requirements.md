@@ -297,3 +297,6 @@ olduğundan PyYAML kullanan bir Python tüketicisi `True`/`False` anahtarı gör
 - (8 Ara) Kod testleri (spec şartı değil; ayrı ajanın bulguları): Java 68 test (operatörler MiniCluster'da, her
   operatör için checkpoint/restore, Java = Python model vektörleri), Python `tests/py` 17 test. Rapor §4, §5.2, §5.5, §6.4
   ve README güncellendi.
+- (8 Ara) Sınır kalktı: REVISED ile eşini kaybeden adayın UC4 etiketi artık geri çekiliyor (`2d75ac1`); rapordaki
+  koşular önceki kodla, etkisi `results/retraction-2026-12-08/`'de ölçüldü (7 etiket, sözleşme tabloları aynı). Kafka
+  entegrasyon testleri, script testleri, `scripts/smoke_test.sh` ve CI eklendi (rapor §4, §5.5, §8, §10).
