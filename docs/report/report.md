@@ -1,6 +1,6 @@
 # Seismic Pulse — Term Project Report (Track C: Flink)
 
-**Group members:** `<NAME SURNAME — STUDENT NUMBER>` · `<NAME SURNAME — STUDENT NUMBER>` *(to be filled in)*  
+**Group members:** Görkem Ege Akıncı — 05220000315 · Mert Akyıldız — 05220000358  
 **Course:** High Performance Data Processing · **Submission:** 30 December 2026  
 **Code:** this archive (`flink-job/`, `py/`, `infra/`, `scripts/`, `rules/`, `models/`, `schemas/`) · git commit named in every
 `experiment_runs` row.
