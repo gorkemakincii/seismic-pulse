@@ -1,0 +1,74 @@
+  trigger   03:19:53  CI.CLC..HHZ     peak 4.8
+  trigger   03:19:56  CI.TOW2..HHZ    peak 4.1
+  trigger   03:19:56  CI.WRC2..HHZ    peak 5.1
+  trigger   03:19:56  CI.SRT..HHZ     peak 4.8
+  candidate 03:19:53  c3d445abdedc3fe0  PRELIMINARY        3 sta. 
+  candidate 03:19:53  c3d445abdedc3fe0  CONFIRMED          4 sta. 
+  trigger   03:19:58  CI.WCS2..HHZ    peak 4.5
+  trigger   03:19:58  CI.SLA..HHZ     peak 4.1
+  trigger   03:19:58  CI.MPM..HHZ     peak 4.4
+  trigger   03:19:58  CI.LRL..HHZ     peak 4.4
+  trigger   03:19:58  CI.JRC2..HHZ    peak 4.6
+  trigger   03:19:59  CI.CCC..HHZ     peak 4.5
+  UC4       03:19:53  c3d445abdedc3fe0  M̂ 4.70  ALARM
+  trigger   03:19:59  CI.WBM..HHZ     peak 4.2
+  trigger   03:20:00  CI.WMF..HHZ     peak 4.1
+  trigger   03:20:02  CI.WBS..HHZ     peak 4.1
+  trigger   03:20:03  CI.DTP..HHZ     peak 4.4
+  trigger   03:20:03  CI.WOR..HHZ     peak 4.0
+  trigger   03:20:02  CI.DAW..HHZ     peak 4.3
+  trigger   03:20:04  CI.WHF..HHZ     peak 4.8
+  trigger   03:20:06  CI.ISA..HHZ     peak 4.0
+  trigger   03:20:06  CI.CCA..HHZ     peak 4.8
+  trigger   03:20:07  CI.WAS2..HHZ    peak 4.4
+  trigger   03:20:08  CI.CGO..HHZ     peak 4.0
+  trigger   03:20:08  CI.TEH..HHZ     peak 4.4
+  trigger   03:20:08  CI.LMR2..HHZ    peak 4.1
+  trigger   03:20:08  CI.CWC..HHZ     peak 4.6
+  trigger   03:20:09  CI.HAR..HHZ     peak 4.0
+  trigger   03:20:09  CI.HYS..HHZ     peak 4.2
+  trigger   03:20:08  CI.GSC..HHZ     peak 4.3
+  candidate 03:19:53  c3d445abdedc3fe0  PENDING_VALIDATION 25 sta. 
+  trigger   03:20:11  CI.FUR..HHZ     peak 4.5
+  trigger   03:20:10  CI.EDW2..HHZ    peak 4.0
+  trigger   03:20:11  CI.LDR..HHZ     peak 4.2
+  candidate 03:20:09  637b3ce442b95c79  PRELIMINARY        3 sta. 
+  UC4       03:20:09  637b3ce442b95c79  M̂ 4.45  ALARM
+  trigger   03:20:13  CI.RRX..HHZ     peak 4.1
+  trigger   03:20:13  CI.SBB2..HHZ    peak 4.4
+  trigger   03:20:12  CI.TPO..HHZ     peak 4.1
+  trigger   03:20:12  CI.SPG2..HHZ    peak 4.5
+  candidate 03:20:09  637b3ce442b95c79  CONFIRMED          4 sta. 
+  trigger   03:20:13  CI.FDR..HHZ     peak 4.5
+  trigger   03:20:13  CI.AVM..HHZ     peak 4.2
+  trigger   03:20:14  CI.SHO..HHZ     peak 4.2
+  trigger   03:20:15  CI.FOX2..HHZ    peak 4.2
+  trigger   03:20:15  CI.POR..HHZ     peak 4.0
+  trigger   03:20:16  CI.ARV..HHZ     peak 4.1
+  candidate 03:20:12  d18d5954ae0783d7  PRELIMINARY        3 sta. 
+  UC4       03:20:12  d18d5954ae0783d7  M̂ 4.56  ALARM
+  trigger   03:20:25  CI.LMR2..HHZ    peak 4.0
+  candidate 03:20:09  637b3ce442b95c79  PENDING_VALIDATION 11 sta. 
+  candidate 03:20:12  d18d5954ae0783d7  DISCARDED          3 sta. 
+  trigger   03:20:32  CI.RRX..HHZ     peak 4.1
+  trigger   03:20:34  CI.AVM..HHZ     peak 4.0
+  candidate 03:20:25  b67ad21720cb9b0a  PRELIMINARY        3 sta. 
+  trigger   03:20:37  CI.SHO..HHZ     peak 4.0
+  UC4       03:20:25  b67ad21720cb9b0a  M̂ 5.47  ALARM
+  candidate 03:20:25  b67ad21720cb9b0a  DISCARDED          3 sta. 
+  trigger   03:20:43  CI.FOX2..HHZ    peak 4.0
+  trigger   03:20:46  CI.TPO..HHZ     peak 4.0
+  trigger   03:22:08  CI.JRC2..HHZ    peak 4.0
+  trigger   03:22:20  CI.CLC..HHZ     peak 4.4
+  trigger   03:22:41  CI.CCC..HHZ     peak 4.4
+  trigger   03:22:44  CI.LRL..HHZ     peak 4.6
+  trigger   03:22:45  CI.JRC2..HHZ    peak 4.2
+  candidate 03:22:41  b83b467db7f0503c  PRELIMINARY        3 sta. 
+  UC4       03:22:41  b83b467db7f0503c  M̂ 4.58  ALARM
+  trigger   03:22:51  CI.JRC2..HHZ    peak 4.1
+  trigger   03:22:53  CI.TOW2..HHZ    peak 4.1
+  trigger   03:22:52  CI.WRC2..HHZ    peak 4.0
+  trigger   03:22:53  CI.WCS2..HHZ    peak 4.0
+  candidate 03:22:41  b83b467db7f0503c  CONFIRMED          4 sta. 
+  trigger   03:22:57  CI.SRT..HHZ     peak 4.0
+  candidate 03:22:41  b83b467db7f0503c  PENDING_VALIDATION 6 sta. 
