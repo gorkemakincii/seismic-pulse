@@ -254,7 +254,7 @@ HDFS'in volume'u yok, yeniden başlatmadan önce `export/` yedeğinin güncel ol
 | Slaytlar | ✅ slayt 3, 7, 10 güncellendi (pptx ve `build_deck.js`) | — |
 | Deney 3 catch-up, v2 scorer'ı | ✅ (7 Ara) bir gün ölçeğinde: log yazıldıktan sonra başlatılan v2 tam tier günü 49 s'de yakaladı; kursun scorer'ı v1/v2 (v1 = exp2-j0-L1000 birebir; v2 forecast skill 0,4105). 14 gün ölçeği yapılmadı (raporda sınır) | `results/exp3-catchup-exp3cu-v2/` |
 
-**Kalan (kullanıcı):** rapor ve slayt 1'de isim / öğrenci no; Görkem'in export'undan `uc3-features-2`, `uc4-train-features-4`,
-`uc3-bounded-w18`, `a1-lat-s0-live`, `a1-lat-s10000-live` satırlarını `python py/dump_experiment_runs.py export/seismic <run_id…>
->> results/provenance-2026-12-06/experiment_runs_extra.txt` ile eklemek (sonra rapor §7'deki "Rows not in the archive" cümlesi
-kısaltılır); `bash scripts/package.sh` ile zip; PR.
+**Kalan (kullanıcı):** rapor ve slayt 1'de isim / öğrenci no; AI kullanımı beyanı kararı; sonra `report_pdf.py`, `bash scripts/package.sh`, PR.
+
+### 10 Ara — eksik provenance satırları (branch `provenance-ekleri`)
+`uc3-features-2`, `uc4-train-features-4`, `uc3-bounded-w18`, `a1-lat-s0-live`, `a1-lat-s10000-live` satırları yerel `export/seismic`'ten `py/dump_experiment_runs.py` ile `results/provenance-2026-12-06/experiment_runs_extra.txt`'e eklendi (17 satır); rapor §7 cümlesi kısaltıldı, arşivde satırı olmayan yalnız `uc3-features-1`.

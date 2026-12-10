@@ -277,7 +277,7 @@ olduğundan PyYAML kullanan bir Python tüketicisi `True`/`False` anahtarı gör
 - R-ARCH-4 / R-UC4-14 (katalog adımlı değil): **PASS** — UC2 bölündü, iki pencere katalog adımlı ölçüldü
   (`results/latency-instep-2026-12-06/`, rapor §5.4, §10).
 - R-EXP6-1 (provenance): **PARTIAL → daraldı** — 6 Ara koşuları, `uc4-train-features-3` ve `dev-uc4b-bounded` satırları
-  `results/provenance-2026-12-06/experiment_runs_extra.txt`'te; kalan beş koşu §7'de açıkça listeli (satırları Görkem'in export'unda).
+  `results/provenance-2026-12-06/experiment_runs_extra.txt`'te; kalan beş koşu (10 Ara) yerel export'tan aynı dosyaya eklendi; yalnız `uc3-features-1` arşivde yok (§7'de açık).
 - R-EXP5-2 (gecikme koşularının eşzamanlılığı): **PASS** — §5.4 ve §10.
 - R-WIN-3 / R-WIN-6 (pencereler, UC4 bölmesi): **PASS** — §5.4.
 - R-UC3-11 (Ridgecrest max_mag_7d): **PASS** — paragraf düzeltildi (komşu hücreden revizyonla geçiş).
