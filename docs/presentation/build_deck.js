@@ -78,7 +78,7 @@ pres.addSection({ title: "Intro" });
 let s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Intro" });
 s.addText("Seismic Pulse — Track C", { placeholder: "title" });
 s.addText("One Kafka log, one Flink job, replayed live and bounded: triggers, candidates, forecasts and early alerts for the 2019 Ridgecrest sequence", { placeholder: "body" });
-s.addText("<NAME SURNAME — STUDENT NUMBER> · <NAME SURNAME — STUDENT NUMBER> · 30 December 2026", {
+s.addText("Görkem Ege Akıncı — 05220000315 · Mert Akyıldız — 05220000358 · 30 December 2026", {
   objectName: "names", isTextBox: true, x: 0.8, y: 6.2, w: 11.7, h: 0.5, fontSize: 14, color: C.accent3, margin: 0,
 });
 s.addNotes("Track C: Apache Flink 2.2.1 in Java. Everything shown is reproducible from the Kafka topics; every number names its run_id in experiment_runs.");

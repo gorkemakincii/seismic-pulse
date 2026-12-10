@@ -214,3 +214,93 @@ rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da4469
 models_sha256        eew_magnitude/v1=dbc58f0373450731a08b96b4c54cf8cfa23b76fa418c31aeac0692d9b2e44c0d
 source_offsets       {"seis.catalog.feed":{"start":{"0":10889146},"end":null},"seis.demo.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null}}
 args                 {chunks-topic=seis.demo.chunks, code-commit=4c1553b0ee71, mode=live, model-versions=eew_magnitude=v1, parallelism=2, replay-offset-ms=234225950000, replay-speed=4, run-id=demo-uc2split-2, start=2019-07-06T03:17:00Z, uc=1,2,4}
+run_id               uc3-features-2
+track                C-flink
+run_kind             bounded
+assets_version       course-assets-v1
+code_commit          553e76beea34-dirty
+rule_version         v1
+feature_version      f1
+model_versions       
+ucs                  3
+replay_speed         max
+replay_offset_ms     234056273463
+reorder_lateness_ms  1000
+start_time           2026-12-05 00:00:00.080
+end_time             2026-12-05 00:19:47.785
+rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
+models_sha256        
+source_offsets       {"seis.catalog.history":{"start":{"0":0},"end":{"0":11337270}}}
+args                 {catalog-start=2000-01-01T00:00:00Z, catalog-topic=seis.catalog.history, code-commit=553e76beea34-dirty, mode=bounded, replay-offset-ms=234056273463, replay-speed=max, run-id=uc3-features-2, uc=3, uc3-live-from=2001-01-01T00:00:00Z}
+run_id               uc4-train-features-4
+track                C-flink
+run_kind             bounded
+assets_version       course-assets-v1
+code_commit          553e76beea34-dirty
+rule_version         v1
+feature_version      
+model_versions       
+ucs                  1,2,4
+replay_speed         NULL
+replay_offset_ms     NULL
+reorder_lateness_ms  1000
+start_time           2026-12-05 00:10:09.565
+end_time             2026-12-05 00:12:13.476
+rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
+models_sha256        
+source_offsets       {"seis.training.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":{"0":95891,"1":107512,"2":97888,"3":95484,"4":65781,"5":170971,"6":77274,"7":57927,"8":68009,"9":61848,"10":106136,"11":163168}}}
+args                 {catalog-topic=none, chunks-topic=seis.training.chunks, code-commit=553e76beea34-dirty, lateness-ms=1000, mode=bounded, run-id=uc4-train-features-4, uc=1,2,4}
+run_id               uc3-bounded-w18
+track                C-flink
+run_kind             bounded
+assets_version       course-assets-v1
+code_commit          553e76beea34-dirty
+rule_version         v1
+feature_version      f1
+model_versions       forecast_m3_7d=v1
+ucs                  3
+replay_speed         max
+replay_offset_ms     234056273463
+reorder_lateness_ms  1000
+start_time           2026-12-05 00:30:02.908
+end_time             2026-12-05 00:31:55.275
+rules_sha256         df0eee7df13a1d4344e1cf0aa5aeb63be4448202d2e728c463d49da446977140
+models_sha256        forecast_m3_7d/v1=b37f2c54b61e0880c83daa37e50ef415e75949c142d94c9041698cf23da79b8a
+source_offsets       {"seis.catalog.feed":{"start":{"0":10365737},"end":{"0":11337270}}}
+args                 {catalog-start=2018-07-04T00:00:00Z, code-commit=553e76beea34-dirty, mode=bounded, model-versions=forecast_m3_7d=v1, replay-offset-ms=234056273463, replay-speed=max, run-id=uc3-bounded-w18, uc=3}
+run_id               a1-lat-s0-live
+track                C-flink
+run_kind             live
+assets_version       course-assets-v1
+code_commit          18276c6727e9-dirty
+rule_version         v1
+feature_version      
+model_versions       eew_magnitude=v1
+ucs                  1,2,4
+replay_speed         1
+replay_offset_ms     234044920000
+reorder_lateness_ms  1000
+start_time           2026-12-04 23:44:55.199
+end_time             NULL
+rules_sha256         6b400a65d48d69f85161a85a25a643c6ce5dc5a8b5978f562dd24687eee14312
+models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
+source_offsets       {"seis.a1.lat.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null},"seis.catalog.feed":{"start":{"0":10365737},"end":null}}
+args                 {agenda-slack-ms=0, checkpoint-ms=15000, chunks-topic=seis.a1.lat.chunks, code-commit=18276c6727e9-dirty, lateness-ms=1000, mode=live, model-versions=eew_magnitude=v1, replay-offset-ms=234044920000, replay-speed=1, run-id=a1-lat-s0-live, start=2019-07-06T03:17:00Z, uc=1,2,4}
+run_id               a1-lat-s10000-live
+track                C-flink
+run_kind             live
+assets_version       course-assets-v1
+code_commit          18276c6727e9-dirty
+rule_version         v1
+feature_version      
+model_versions       eew_magnitude=v1
+ucs                  1,2,4
+replay_speed         1
+replay_offset_ms     234044920000
+reorder_lateness_ms  1000
+start_time           2026-12-04 23:45:04.146
+end_time             NULL
+rules_sha256         6b400a65d48d69f85161a85a25a643c6ce5dc5a8b5978f562dd24687eee14312
+models_sha256        eew_magnitude/v1=1c100a1a2e5e3f18e209bb32a19da579da1513c156ba6c58f1dbebfb8fec8834
+source_offsets       {"seis.a1.lat.chunks":{"start":{"0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,"10":0,"11":0},"end":null},"seis.catalog.feed":{"start":{"0":10365737},"end":null}}
+args                 {agenda-slack-ms=10000, checkpoint-ms=15000, chunks-topic=seis.a1.lat.chunks, code-commit=18276c6727e9-dirty, lateness-ms=1000, mode=live, model-versions=eew_magnitude=v1, replay-offset-ms=234044920000, replay-speed=1, run-id=a1-lat-s10000-live, start=2019-07-06T03:17:00Z, uc=1,2,4}
