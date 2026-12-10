@@ -254,7 +254,9 @@ HDFS'in volume'u yok, yeniden başlatmadan önce `export/` yedeğinin güncel ol
 | Slaytlar | ✅ slayt 3, 7, 10 güncellendi (pptx ve `build_deck.js`) | — |
 | Deney 3 catch-up, v2 scorer'ı | ✅ (7 Ara) bir gün ölçeğinde: log yazıldıktan sonra başlatılan v2 tam tier günü 49 s'de yakaladı; kursun scorer'ı v1/v2 (v1 = exp2-j0-L1000 birebir; v2 forecast skill 0,4105). 14 gün ölçeği yapılmadı (raporda sınır) | `results/exp3-catchup-exp3cu-v2/` |
 
-**Kalan (kullanıcı):** rapor ve slayt 1'de isim / öğrenci no; AI kullanımı beyanı kararı; sonra `report_pdf.py`, `bash scripts/package.sh`, PR.
 
 ### 10 Ara — eksik provenance satırları (branch `provenance-ekleri`)
 `uc3-features-2`, `uc4-train-features-4`, `uc3-bounded-w18`, `a1-lat-s0-live`, `a1-lat-s10000-live` satırları yerel `export/seismic`'ten `py/dump_experiment_runs.py` ile `results/provenance-2026-12-06/experiment_runs_extra.txt`'e eklendi (17 satır); rapor §7 cümlesi kısaltıldı, arşivde satırı olmayan yalnız `uc3-features-1`.
+
+### 10 Ara — teslim hazırlığı
+İsim / öğrenci no rapor satır 3 ve slayt 1'de (Görkem Ege Akıncı — 05220000315, Mert Akyıldız — 05220000358); AI kullanımı beyan edilmiyor (grup kararı). PDF ve slaytlar yeniden üretildi, zip `bash scripts/package.sh` ile. Rapor testleri 187 geçti; 2 kırmızı yalnız Windows ortamından (test_a1: kurs paketi `course-assets-v1/course-assets-v1/` iç içe; test_a4: pdftotext çıktısı cp1252 okunuyor, UTF-8 ile içerik kontrolü geçti).
