@@ -48,6 +48,10 @@
     "name" : "is_warmup",
     "type" : "boolean"
   }, {
+    "name" : "label_status",
+    "type" : [ "null", "string" ],
+    "default" : null
+  }, {
     "name" : "event_ts",
     "type" : {
       "type" : "long",

@@ -198,7 +198,15 @@ registered SHA-256 equals the file's. Without `--register-only` the trainer refu
 `--speed 1` windows with the catalog in step: `scripts/latency_instep.sh RUN START END TOPIC_PREFIX` (needs only the two
 days: `python scripts/prefetch_waveforms.py --dates 2019-07-04,2019-07-06`); each evidence folder's README lists its
 exact commands. The report tests (`python -m pytest tests/report`, offline) check every path, image, run_id and ~430
-numbers of this report against the evidence files.
+numbers of this report against the evidence files. Code tests: `mvn test` in `flink-job/` (74 tests: the UC1–UC4
+logic with the course fixtures, the UC1 and UC2 Flink operators on a local MiniCluster, a checkpoint/restore test for
+every operator, the shared model vectors, and against a real Kafka the offset resolution, the bounded stop at the end
+offsets recorded at start and `Launcher.main` end to end — skipped when no Kafka is reachable) and
+`python -m pytest tests/py` (scoring, the experiment 1 comparator, the indexed scorer matching of §5, shellcheck and
+syntax of every script). `scripts/smoke_test.sh` runs a 10-minute window live and bounded through the shell scripts on
+the Docker cluster and checks live = bounded and the scorer (`results/smoke-20261208a/`). CI (`.github/workflows/ci.yml`)
+runs the Python tests on every push and the Java tests against a Kafka service container when the repository has a
+`COURSE_ASSETS_URL` secret (the course package is not redistributed).
 
 **Slides** for the presentation: `docs/presentation/seismic-pulse-trackC.pptx` (11 slides, speaker notes name the
 run_ids).
@@ -290,7 +298,8 @@ minutes — the M7.1 at 03:19:53 doubles the rate; `infra/hive/uc1_window.hql`);
 and advances on their watermark; *matching* sees the closed candidates and the catalog publications and advances on the
 minimum of both watermarks. In each, inputs wait until the watermark passes them and are processed in time order, so live
 and bounded take every decision in the same order. (Until 6 December this was one operator on the minimum of both
-inputs; splitting it changes no decision — `Uc2SplitTest` and identical outputs of the old and new code on the Dev-tier
+inputs; splitting it changes no decision — `Uc2SplitTest`, `Uc2PipelineTest` (the two Flink operators on a MiniCluster
+equal the single engine) and identical outputs of the old and new code on the Dev-tier
 day, runs eq-old-2 / eq-new-2, `results/uc2-split-2026-12-06/` — but keeps the catalog out of the alert path, §5.4.)
 Association: 15 s / 150 km of the first
 station (the 15 s window is measured from the candidate's first trigger, our reading of "within 15 s"); PRELIMINARY at the 3rd station, CONFIRMED at the 4th, DISCARDED if it never reaches 4; `candidate_id` = hash of
@@ -498,13 +507,16 @@ scorer's decision and splits it by reason; `results/faz6-full-2026-12-05/latency
 
 One JSON model format (`models/<name>/<version>.json`: model_name, model_version, type, feature_version, features,
 coefficients) and one scoring function, implemented twice with a shared test vector (Java `ml/Model` and Python
-`py/ml_platform.py`); the job loads the requested versions and records their SHA-256 in `experiment_runs`.
+`py/ml_platform.py`); both reproduce, to 1e-12, 36 predictions that Flink wrote in real runs for all three model
+versions (`tests/vectors/model_scores.json`, `ModelVectorsTest`, `tests/py/test_ml_platform.py`); the job loads the requested versions and records their SHA-256 in `experiment_runs`.
 Shared tables with a `model_name` column: `training_sets`, `model_registry` (written by the Python training jobs, which
 also write their own `experiment_runs` row with `run_kind = train`: train-eew_magnitude-v1 on the feature run
 uc4-train-features-4, train-forecast_m3_7d-v1 and train-forecast_m3_7d-v2 on uc3-features-2), `predictions_avro`, `labels_avro`,
 `evaluation_avro`; one delayed-label join in Flink evaluates a prediction when its label arrives (UC3 at t + 14 d, UC4 when
 UC2 matches the candidate) and again, as a new row, when a catalog revision changes the label (new `label_version`;
-`DelayedLabelJoinTest`). In f6-instep-m71-L1000, 76 UC4 predictions were evaluated and 8 of them again after a revision,
+`DelayedLabelJoinTest`); if the candidate loses its partner the new version is `RETRACTED` (`label_status`; since
+commit `2d75ac1`, after the runs in this report: on the full-tier 7 July day 7 of 2 162 labelled UC4 predictions,
+every contract table unchanged, `results/retraction-2026-12-08/`). In f6-instep-m71-L1000, 76 UC4 predictions were evaluated and 8 of them again after a revision,
 e.g. `b83b467db7f0503c` (M̂ 4.58): label 4.46 → 4.56, absolute error 0.122 → 0.022
 (`results/latency-instep-2026-12-06/evaluation_label_versions.txt`, `py/label_versions.py`). The registry holds three model versions (two models),
 each with its training run, feature run, row count, commit and SHA-256 (`img/ml_registry.png`, read from the Parquet
@@ -753,7 +765,9 @@ the kill: triggers continued, but UC2 never emitted again. Flink does not checkp
 source had already read its whole topic, produced no new record and therefore no watermark, and UC2 (which waits for the
 minimum of both inputs) stalled forever. The fix (`RestoredWatermark`, commit `8173128`) stores the last forwarded
 catalog watermark in operator state and re-emits it after a restore; `RestoredWatermarkTest` covers it, and both later
-runs are loss-free.
+runs are loss-free. An automated counterpart of the kill: `Uc1RestoreTest` … `Uc4RestoreTest` snapshot every operator
+(state and event-time timers) in the middle of its input, restore it into a new instance and continue — the output equals
+the uninterrupted run, with restores after every step as well as sparse ones.
 
 ![Experiment 4 in Hive](../../results/faz6-full-2026-12-05/exp4/f6-exp4d/hive_exp4.png)
 
@@ -859,7 +873,8 @@ feature run; its HDFS copy was lost with a container restart before any export);
    p50 1.11 s with slack 0 vs 9.69 s with 10 s, runs `a1-lat-s0-live` / `a1-lat-s10000-live`) and jitter + 2 s
    for jittered replays (`infra/run-job.sh` adds it automatically).
 4. **Catalog revisions.** Versions arrive up to 7 days late and can move an event in time and magnitude. UC2 re-matches
-   locally (±60 s), writes REVISED rows (debounced 600 s), and re-labels UC4 entities with a new `label_version`; UC3
+   locally (±60 s), writes REVISED rows (debounced 600 s), and re-labels UC4 entities with a new `label_version`
+   (retracted when the candidate loses its partner); UC3
    keeps a latest-version map and decides labels at t + 14 d, which equals the final catalog.
 5. **Delayed labels and leakage.** UC3 labels need 7 days of future; training splits are by time (2000–2017 / 2018 /
    2019), v2 adds a 7-day purge between train and validation; aftershock sequences would leak across a random split.
@@ -884,8 +899,10 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
   produces many false alarms in the aftershock sequence; UC3 v1 collapses when `rate_ratio_7d` leaves its training range
   (fixed in v2, whose design was chosen after looking at 2019 — its 2019 skill is not a blind test).
 - **Course chunker artefact.** 199 + 1-sample chunks double the message count; we treat the pieces as contiguous.
-- **UC2** re-matches locally (±60 s), so transitive chains of the global greedy matcher are not followed; a REVISED
-  match that loses its partner does not retract the UC4 label.
+- **UC2** re-matches locally (±60 s), so transitive chains of the global greedy matcher are not followed. In the runs
+  reported here (code before `2d75ac1`) a REVISED match that loses its partner kept its last UC4 label; the label is
+  now retracted, measured on the full-tier 7 July day with old and new code on the same input: 7 retracted labels,
+  every other row of every table identical, so no course-scorer number changes (`results/retraction-2026-12-08/`).
 - **UC4 training windows** cover a median 62 % of the stations active that year; 2 of 13 M ≥ 4 training events fail
   the P confirmation. UC3 cell rates come from 2000–2017 (a small look-ahead for training rows before 2017).
 - **Guarantees.** HDFS output is exactly-once; Kafka output topics are at-least-once by choice (32 and 49 duplicates per

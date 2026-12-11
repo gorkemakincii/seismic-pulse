@@ -684,7 +684,8 @@ def _path_tokens():
     out = []
     for m in re.finditer(r"`([^`\n]+)`", R):
         for tok in m.group(1).split():
-            tok = tok.strip(",;:.()'\"")
+            dot = tok.startswith(".") and len(tok) > 1 and tok[1].isalpha() and "/" in tok   # .github/... gizli dizinler
+            tok = ("." if dot else "") + tok.strip(",;:.()'\"")
             if not tok or tok in FILE_EXT or any(c in tok for c in "<>$={}…|") or tok.startswith(SKIP_PREFIX) or tok.startswith("--"):
                 continue
             if "/" in tok.strip("/") or tok.rsplit(".", 1)[-1] in FILE_EXT:

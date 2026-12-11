@@ -1,0 +1,27 @@
+{
+ "triggers_avro": {
+  "a": 84831,
+  "b": 84831,
+  "identical": true
+ },
+ "station_health_avro": {
+  "a": 57629,
+  "b": 57629,
+  "identical": true
+ },
+ "candidates_avro": {
+  "a": 17399,
+  "b": 17399,
+  "identical": true
+ },
+ "predictions_avro": {
+  "a": 4604,
+  "b": 4604,
+  "identical": true
+ },
+ "uc4_features_avro": {
+  "a": 4611,
+  "b": 4611,
+  "identical": true
+ }
+}

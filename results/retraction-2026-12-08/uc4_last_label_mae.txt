@@ -1,0 +1,2 @@
+f7-ret-0706-old: 2162 UC4 predictions with a label, last version retracted 0, evaluated 2162, MAE (last label, infra/hive/uc4_acceptance.hql rule) 0.6559
+f7-ret-0706: 2162 UC4 predictions with a label, last version retracted 7, evaluated 2155, MAE (last label, infra/hive/uc4_acceptance.hql rule) 0.6556

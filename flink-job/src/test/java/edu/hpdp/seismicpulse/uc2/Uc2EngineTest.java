@@ -206,4 +206,32 @@ class Uc2EngineTest {
         e.advance(T + 4_000_000, ST, P, o);
         assertEquals(List.of("v1:e1/3.9@60000", "v2:e1/4.2@3600000"), labels);
     }
+
+    @Test
+    void labelIsRetractedWhenTheCandidateLosesItsPartnerAndRestoredWhenItComesBack() {
+        Uc2Engine e = confirmed(T);
+        List<String> rows = new ArrayList<>(), labels = new ArrayList<>();
+        Uc2Engine.Out o = new Uc2Engine.Out() {
+            public void candidate(Uc2Engine.Candidate c, String st, long t, Uc2Engine.Event m) {
+                rows.add(st + "@" + (t - T) + (m == null ? "" : ":" + m.id + "/" + m.version));
+            }
+            public void label(Uc2Engine.Candidate c, Uc2Engine.Event ev, int v, long t) {
+                labels.add("v" + v + ":" + ev.id + "/" + ev.magnitude + "@" + (t - T));
+            }
+            public void labelRetracted(Uc2Engine.Candidate c, int v, long t) {
+                labels.add("v" + v + ":RETRACTED@" + (t - T));
+            }
+        };
+        long debounce = P.revisionDebounceMs();
+        e.addPublication(CatalogMsg.publication("e1", 1, T + 60_000, T - 5000, LAT, LON, 3.9));
+        // revizyon: origin 40 s önceye → ilk trigger origin'den 30 s'den fazla sonra, eşleşme düşer
+        e.addPublication(CatalogMsg.publication("e1", 2, T + 3_600_000, T - 40_000, LAT, LON, 3.9));
+        // ikinci revizyon: origin geri gelir → eş yeniden bulunur
+        e.addPublication(CatalogMsg.publication("e1", 3, T + 7_200_000, T - 5000, LAT, LON, 4.1));
+        e.advance(Long.MAX_VALUE, ST, P, o);
+        assertEquals(List.of("PRELIMINARY@2000", "CONFIRMED@3000", "PENDING_VALIDATION@15000", "MATCHED@60000:e1/1",
+                "REVISED@" + (3_600_000 + debounce), "REVISED@" + (7_200_000 + debounce) + ":e1/3"), rows);
+        assertEquals(List.of("v1:e1/3.9@60000", "v2:RETRACTED@" + (3_600_000 + debounce),
+                "v3:e1/4.1@" + (7_200_000 + debounce)), labels);
+    }
 }

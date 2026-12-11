@@ -147,11 +147,11 @@
 | `--resume` checkpoint'siz başlayabiliyordu; bounded bitiş satırı offset'leri eziyordu | ✅ yalnız savepoint ile; bitişte yalnız end_time |
 | §7: live region_profiles'ta slot_start BIGINT olmalı | ✅ |
 | UC3 warm-up 30 gün: hours_since_m3 eğitimden farklı (ilk live slotunda 27 hücre) | ✅ Spec'teki 2019-06-04'e dönüldü (S4); 2018-07-04 ek varyant, fark +0,0025 Brier skill |
-| REVISED çok satırlı (2/651) | ⏳ hocaya soru |
-| Live katalog adımlama: katalog topic'i `--speed max` basıldığı için live'da katalog dalga formundan önce gelir | ⏳ Faz 6 planı (§4) |
-| UC3 v1 ekstrapolasyonu | ⏳ deney 3 (v2) |
-| Eğitim/doğrulama arasında 7 g purge yok (UC3) | ⏳ v2'de |
-| REVISED → eşleşmesiz kalan adayın etiketi geri çekilmiyor | ⏳ raporda sınır; zaman kalırsa düzeltme |
+| REVISED çok satırlı (2/651) | ✅ revizyon patlamasında tek REVISED satırı (`revision_debounce_s` 600 s, rapor §5.2) |
+| Live katalog adımlama: katalog topic'i `--speed max` basıldığı için live'da katalog dalga formundan önce gelir | ✅ iki gecikme penceresi adımlı ölçüldü (`results/latency-instep-2026-12-06/`); 14 günlük koşular önceden yazılmış katalogla (rapor §10, sınır) |
+| UC3 v1 ekstrapolasyonu | ✅ v2 log özellikleri (rapor §6.3) |
+| Eğitim/doğrulama arasında 7 g purge yok (UC3) | ✅ v2'de `--purge-days 7` (rapor §6.3, §8); v1'de yok |
+| REVISED → eşleşmesiz kalan adayın etiketi geri çekilmiyor | ✅ (8 Ara, `2d75ac1`) RETRACTED etiket sürümü; eski ↔ yeni kod tam tier 07-06: 7 geri çekme, diğer bütün satırlar aynı (`results/retraction-2026-12-08/`) |
 
 ## 4. Açık riskler ve ortam notları
 
@@ -249,6 +249,8 @@ HDFS'in volume'u yok, yeniden başlatmadan önce `export/` yedeğinin güncel ol
 | (7 Ara) Son kontrol: zip kendi içinde | ✅ Zip açılınca raporun gösterdiği her yol var, `mvn -o test` 50/50, rapor testleri 183 geçti / 5 atlandı (kurs paketi açılmamışken kursun dosyalarına giden yollar ve git kontrolü atlanıyor; önce 2 test kırmızıydı) | `tests/report/` |
 | (7 Ara) Son kontrol: spec §4.5 "again when the label changes" | ✅ Kodda vardı, raporda açık değildi: §5.5'e ölçüm (76 değerlendirme, 8'i revizyondan sonra yeniden), `py/label_versions.py`, yeni test | `results/latency-instep-2026-12-06/evaluation_label_versions.txt` |
 | (7 Ara) Son kontrol: sözleşme DDL'i, Hive görüntüleri | ✅ 6 sözleşme tablosu kursun DDL'iyle aynı (kolon, bölüm, format); her kabul kontrolü ve deney bölümünde Hive görüntüsü var; deney 5 gecikme cümlesi scorer'a bağlandı | — |
+| (8 Ara) Kod testleri (ayrı ajanın kapsam bulguları; spec şartı değil) | ✅ Java 50 → 68 test, Python `tests/py` 17 test. Eklenenler: `RunConfigTest`, `LauncherTest`, `CheckpointOrIdleRollingPolicyTest`, `DeserializersTest` (kursun producer biçimi); `Uc2PipelineTest` (Pipeline.uc2'nin iki Flink operatörü MiniCluster'da = tek motor; bilerek bozulan kodu yakaladığı denendi); `Uc1RestoreTest` … `Uc4RestoreTest` (girdi ortasında snapshot → yeni operatöre restore → çıktı kesintisiz koşuyla aynı); `ModelVectorsTest` + `tests/py/test_ml_platform.py` (gerçek koşulardan 36 tahmin, Java ve Python 1e-12'ye kadar aynı); `test_reconcile.py` (deney 1 karşılaştırıcısı), `test_score_fast.py` (indeksli eşleştirme = kursun scorer'ı). Testsiz kalan: Kafka/HDFS isteyen kısımlar (`SourceOffsets.resolve`, Launcher.main) ve shell script'leri; CI yok | `flink-job/src/test/`, `tests/py/`, `tests/vectors/` |
+| (8 Ara) Testsiz kalanlar tamamlandı | ✅ UC4 etiketi geri çekme (yukarıda); Kafka entegrasyon testleri (`KafkaIntegrationTest`: offset çözümleme, bounded koşu başta kaydedilen son offset'te durur, `Launcher.main` uçtan uca; Kafka yoksa atlanır; `Launcher.chunkSource` ayrıldı, davranış aynı); script testleri (`tests/py/test_scripts.py`: shebang, `set -e`, `bash -n`, çalıştırma biti, shellcheck hata düzeyi, başvurulan dosyalar, Python araçlarının derlenmesi); uçtan uca `scripts/smoke_test.sh` (live + bounded, stop-live, Hive, export, reconcile, scorer: PASS); CI `.github/workflows/ci.yml` (Python her zaman; Java + Kafka servis konteyneri `COURSE_ASSETS_URL` secret'ı varsa; Kafka servis ayarı burada aynı imajla denendi). Java 74, Python 276 test geçiyor | `results/retraction-2026-12-08/`, `results/smoke-20261208a/` |
 | Bağımsız rapor denetimi (ayrı ajan) | ✅ `docs/audit/report_audit_requirements.md` (127 şart), `tests/report/` (188 test; PDF tazeliği dışında hepsi geçiyor) — bulguları düzeltildi: Ridgecrest max_mag_7d, §5.5 run_id'leri, pencere/bölme yazımı, gecikme koşularının eşzamanlılığı, provenance boşlukları §7'de açık | `tests/report/` |
 | Tam tier Hive görüntüleri | ✅ `img/hive_uc1_full.png`, `img/hive_uc4_full.png` (f6-instep-m71-L1000); Dev görüntüleri kaldırıldı | `results/latency-instep-2026-12-06/hive_*.txt` |
 | Slaytlar | ✅ slayt 3, 7, 10 güncellendi (pptx ve `build_deck.js`) | — |

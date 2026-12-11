@@ -115,6 +115,9 @@ public class Uc2Engine implements Serializable {
         /** UC4 etiketi: adayın görünür eşi (son MATCHED/REVISED satırı) ya da onun büyüklüğü değişti. */
         default void label(Candidate c, Event e, int version, long eventMs) {}
 
+        /** UC4 etiketi geri çekildi: aday görünür eşini kaybetti (REVISED, eş yok); yeni sürüm, etiket yok. */
+        default void labelRetracted(Candidate c, int version, long eventMs) {}
+
         /** ASSOCIATE: aday ≥ 4 istasyonla kapandı (PENDING_VALIDATION); MATCH'e {@link #addClosed} ile girer. */
         default void closed(Candidate c, long closeMs) {}
     }
@@ -367,10 +370,18 @@ public class Uc2Engine implements Serializable {
 
     /**
      * UC4 etiketi = görünür eşin (son MATCHED/REVISED satırı) güncel büyüklüğü. (olay, büyüklük) değişince yeni sürüm.
-     * Eşini kaybeden adayın (REVISED, eş yok) etiketi geri çekilmez; son etiket kalır (raporda belirtilir).
+     * Eşini kaybeden adayın (REVISED, eş yok) verilmiş etiketi yeni bir sürümle geri çekilir; sonra yeni bir eş
+     * gelirse yine yeni sürümle etiketlenir.
      */
     void label(Candidate c, long now, Out out) {
-        if (c.emittedEvent == null) return;
+        if (c.emittedEvent == null) {
+            if (c.labelEvent == null) return;
+            c.labelEvent = null;
+            c.labelMagnitude = Double.NaN;
+            c.labelVersion++;
+            out.labelRetracted(c, c.labelVersion, now);
+            return;
+        }
         Event e = events.get(c.emittedEvent);
         if (e == null) return;
         if (e.id.equals(c.labelEvent) && e.magnitude == c.labelMagnitude) return;

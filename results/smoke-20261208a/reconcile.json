@@ -1,0 +1,112 @@
+{
+ "live_run_id": "smoke-20261208a-live",
+ "bounded_run_id": "smoke-20261208a-bounded",
+ "tables": {
+  "triggers_avro": {
+   "live_rows": 58,
+   "bounded_rows": 58,
+   "identical": 58,
+   "differing_values": [],
+   "only_live": [],
+   "only_bounded_tail": [],
+   "only_bounded_unexplained": [],
+   "only_bounded_missing_channel": [],
+   "max_tail_span": null,
+   "verdict": "IDENTICAL"
+  },
+  "station_health_avro": {
+   "live_rows": 40,
+   "bounded_rows": 50,
+   "identical": 40,
+   "differing_values": [],
+   "only_live": [],
+   "only_bounded_tail": [
+    [
+     "CI.CLC..HHZ",
+     1562383380000
+    ],
+    [
+     "CI.CLC..HHZ",
+     1562383440000
+    ],
+    [
+     "CI.JRC2..HHZ",
+     1562383380000
+    ],
+    [
+     "CI.JRC2..HHZ",
+     1562383440000
+    ],
+    [
+     "CI.SLA..HHZ",
+     1562383380000
+    ],
+    [
+     "CI.SLA..HHZ",
+     1562383440000
+    ],
+    [
+     "CI.SRT..HHZ",
+     1562383380000
+    ],
+    [
+     "CI.SRT..HHZ",
+     1562383440000
+    ],
+    [
+     "CI.TOW2..HHZ",
+     1562383380000
+    ],
+    [
+     "CI.TOW2..HHZ",
+     1562383440000
+    ]
+   ],
+   "only_bounded_unexplained": [],
+   "only_bounded_missing_channel": [],
+   "max_tail_span": "120000",
+   "verdict": "IDENTICAL"
+  },
+  "candidates_avro": {
+   "live_rows": 16,
+   "bounded_rows": 20,
+   "identical": 16,
+   "differing_values": [],
+   "only_live": [],
+   "only_bounded_tail": [
+    [
+     "09fe223bf84a0d95",
+     "MATCHED",
+     1562383598045
+    ],
+    [
+     "09fe223bf84a0d95",
+     "REVISED",
+     1562384300243
+    ],
+    [
+     "0cbc612cc698cd6a",
+     "MATCHED",
+     1562383728559
+    ],
+    [
+     "248640fd12bb6669",
+     "REVISED",
+     1562384016679
+    ]
+   ],
+   "only_bounded_unexplained": [],
+   "only_bounded_missing_channel": [],
+   "max_tail_span": "852155",
+   "verdict": "IDENTICAL"
+  },
+  "candidates_final": {
+   "live_horizon_ms": 1562383448088,
+   "candidates": 5,
+   "identical": 5,
+   "differing": [],
+   "verdict": "IDENTICAL"
+  }
+ },
+ "verdict": "IDENTICAL"
+}

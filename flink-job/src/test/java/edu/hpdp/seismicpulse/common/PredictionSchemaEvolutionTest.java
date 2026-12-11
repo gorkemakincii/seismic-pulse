@@ -63,4 +63,25 @@ class PredictionSchemaEvolutionTest {
         // geri alma (rollback): v1 şemasıyla okuyan eski tüketici yeni dosyayı da okur (alan yok sayılır)
         assertEquals(0.2, (Double) read(neu, v1).get("prediction"), 0);
     }
+
+    /** evaluation_avro'ya sonradan eklenen label_status: bu değişiklikten önce yazılmış dosyalar NULL okunur. */
+    @Test
+    void evaluationFilesWrittenBeforeLabelStatusStayReadable() throws Exception {
+        Schema now = Contract.avro(Contract.EVALUATION);
+        Schema before = org.apache.avro.Schema.createRecord(now.getName(), now.getDoc(), now.getNamespace(), false,
+                now.getFields().stream().filter(f -> !f.name().equals("label_status"))
+                        .map(f -> new Schema.Field(f, f.schema())).toList());
+        GenericRecord old = new org.apache.avro.generic.GenericData.Record(before);
+        for (Schema.Field f : before.getFields()) old.put(f.name(), switch (f.name()) {
+            case "run_id", "model_name", "model_version", "entity_id" -> "x";
+            case "event_ms" -> 1L;
+            case "label_version" -> 1;
+            case "is_warmup" -> false;
+            case "baseline", "sq_err_baseline" -> null;
+            default -> 0.5;
+        });
+        GenericRecord viaNow = read(write(before, old), now);
+        assertNull(viaNow.get("label_status"));
+        assertEquals(0.5, (Double) viaNow.get("abs_err"), 0);
+    }
 }

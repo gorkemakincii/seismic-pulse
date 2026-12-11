@@ -77,6 +77,7 @@ class Uc2SplitTest {
                 public void candidate(Uc2Engine.Candidate c, String s, long t, Uc2Engine.Event m) { one.add(row(c, s, t, m)); }
                 public void preliminary(Uc2Engine.Candidate c, long t) { one.add("P " + c.id + "@" + t + " " + c.stations); }
                 public void label(Uc2Engine.Candidate c, Uc2Engine.Event e, int v, long t) { one.add("L " + c.id + " " + e.id + " " + e.magnitude + " v" + v + "@" + t); }
+                public void labelRetracted(Uc2Engine.Candidate c, int v, long t) { one.add("L " + c.id + " RETRACTED v" + v + "@" + t); }
             };
             List<Uc2Engine.Candidate> closed = new ArrayList<>();
             List<Long> closedAt = new ArrayList<>();
@@ -88,6 +89,7 @@ class Uc2SplitTest {
             Uc2Engine.Out om = new Uc2Engine.Out() {
                 public void candidate(Uc2Engine.Candidate c, String s, long t, Uc2Engine.Event m) { two.add(row(c, s, t, m)); }
                 public void label(Uc2Engine.Candidate c, Uc2Engine.Event e, int v, long t) { two.add("L " + c.id + " " + e.id + " " + e.magnitude + " v" + v + "@" + t); }
+                public void labelRetracted(Uc2Engine.Candidate c, int v, long t) { two.add("L " + c.id + " RETRACTED v" + v + "@" + t); }
             };
             long wm = T;
             int i = 0;
@@ -113,8 +115,10 @@ class Uc2SplitTest {
             for (String x : one) {
                 for (String st : List.of("PRELIMINARY", "DISCARDED", "MATCHED", "UNMATCHED", "REVISED")) if (x.contains(" " + st + "@")) seen.add(st);
                 if (x.startsWith("L ") && !x.contains(" v1@")) seen.add("label-revision");
+                if (x.startsWith("L ") && x.contains(" RETRACTED ")) seen.add("label-retraction");
             }
         }
-        assertEquals(java.util.Set.of("PRELIMINARY", "DISCARDED", "MATCHED", "UNMATCHED", "REVISED", "label-revision"), seen);
+        assertEquals(java.util.Set.of("PRELIMINARY", "DISCARDED", "MATCHED", "UNMATCHED", "REVISED", "label-revision",
+                "label-retraction"), seen);
     }
 }

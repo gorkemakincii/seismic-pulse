@@ -10,6 +10,11 @@ Term project for High Performance Data Processing (spec: `Seismic_Pulse_Term_Pro
   `results/latency-instep-2026-12-06/`, `results/exp4-f6-exp4e/`; a late v2 catching up one day:
   `results/exp3-catchup-exp3cu-v2/`.
 - **Report checks:** `python -m pytest tests/report` (offline; paths, images, run_ids and numbers against the evidence).
+- **Code tests:** `cd flink-job && mvn test` (74: UC1–UC4 logic and course fixtures, Flink operators on a MiniCluster,
+  checkpoint/restore of every operator, shared Java/Python model vectors, Kafka integration — skipped without Kafka) and
+  `python -m pytest tests/py` (Python tools, shellcheck). End to end on the Docker cluster: `bash scripts/smoke_test.sh`.
+- **CI:** `.github/workflows/ci.yml`. The Java job needs the course package: add a repository secret `COURSE_ASSETS_URL`
+  (download URL of `course-assets-v1.zip`; its SHA-256 is checked), otherwise only the Python job runs.
 
 | Directory | Contents |
 |---|---|

@@ -1,0 +1,54 @@
+{
+ "run_id": "smoke-20261208a-bounded",
+ "window": [
+  "2019-07-06T03:15:00Z",
+  "2019-07-06T03:25:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc1": {
+  "triggers": 29,
+  "picks": 50,
+  "matched": 14,
+  "precision": 0.4827586206896552,
+  "recall": 0.28,
+  "trigger_minus_pick_ms": {
+   "median": 267.5,
+   "p95": 1692.1
+  }
+ },
+ "station_health": {
+  "rows": 50,
+  "duplicates": 0,
+  "chunks_too_late": 0,
+  "gap_seconds": 0.0
+ },
+ "uc2": {
+  "candidates": 5,
+  "discarded_share": 0.2,
+  "matched_rate": 1.0,
+  "false_candidates_per_day": 0.0,
+  "catalog_recall_m2_5_within_100km": 0.13043478260869565,
+  "group_matches_agreeing_with_official": 1.0,
+  "time_to_match_s": {
+   "median": 430.826,
+   "p95": 521.4805
+  }
+ },
+ "uc4": {
+  "v1": {
+   "predictions": 5,
+   "mae_magnitude": 1.0669880234674038,
+   "hits": 3,
+   "misses": 16,
+   "false_alarms": 1,
+   "scoring_latency_ms": {
+    "median": 195.0,
+    "p95": 211.6
+   },
+   "end_to_end_latency_ms": {
+    "median": 208.0,
+    "p95": 220.6
+   }
+  }
+ }
+}

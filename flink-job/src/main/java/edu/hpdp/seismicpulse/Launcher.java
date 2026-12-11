@@ -46,6 +46,21 @@ public final class Launcher {
         return cfg.catalogStartMs != null ? cfg.catalogStartMs : Instant.parse(rules.s("uc3.warmup_from")).toEpochMilli();
     }
 
+    /**
+     * Dalga formu kaynağı: verilen başlangıç offset'lerinden okur; bounded koşuda job başlarken kaydedilen son
+     * offset'lerde durur (spec §5 "end offsets recorded at start"), sonradan yazılan kayıtları okumaz. Live'da sınırsız.
+     */
+    static KafkaSource<Msg> chunkSource(RunConfig cfg, Map<TopicPartition, Long> start, Map<TopicPartition, Long> end) {
+        KafkaSourceBuilder<Msg> src = KafkaSource.<Msg>builder()
+                .setBootstrapServers(cfg.bootstrap)
+                .setTopics(cfg.chunksTopic)
+                .setGroupId(cfg.group)
+                .setStartingOffsets(OffsetsInitializer.offsets(start))
+                .setDeserializer(new MsgDeserializer());
+        if (cfg.bounded()) src.setBounded(OffsetsInitializer.offsets(end));
+        return src.build();
+    }
+
     public static void main(String[] argv) throws Exception {
         RunConfig cfg = RunConfig.parse(argv);
         Rules rules = Rules.load(cfg.ruleVersion);
@@ -100,14 +115,8 @@ public final class Launcher {
 
         DataStream<Msg> chunks = null;
         if (needChunks) {
-            KafkaSourceBuilder<Msg> src = KafkaSource.<Msg>builder()
-                    .setBootstrapServers(cfg.bootstrap)
-                    .setTopics(cfg.chunksTopic)
-                    .setGroupId(cfg.group)
-                    .setStartingOffsets(OffsetsInitializer.offsets(starts.get(cfg.chunksTopic)))
-                    .setDeserializer(new MsgDeserializer());
-            if (cfg.bounded()) src.setBounded(OffsetsInitializer.offsets(ends.get(cfg.chunksTopic)));
-            chunks = Pipeline.inWindow(env.fromSource(src.build(),
+            KafkaSource<Msg> src = chunkSource(cfg, starts.get(cfg.chunksTopic), ends == null ? null : ends.get(cfg.chunksTopic));
+            chunks = Pipeline.inWindow(env.fromSource(src,
                     HeartbeatWatermarks.strategy(Pipeline.watermarkLagMs(cfg, rules), cfg.idleMs), cfg.chunksTopic)
                     .uid("chunks-source"), cfg);
         }

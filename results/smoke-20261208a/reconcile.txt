@@ -1,0 +1,48 @@
+{
+ "verdict": "IDENTICAL",
+ "tables": {
+  "triggers_avro": {
+   "live_rows": 58,
+   "bounded_rows": 58,
+   "identical": 58,
+   "differing_values": 0,
+   "only_live": 0,
+   "only_bounded_tail": 0,
+   "only_bounded_unexplained": 0,
+   "only_bounded_missing_channel": 0,
+   "max_tail_span": null,
+   "verdict": "IDENTICAL"
+  },
+  "station_health_avro": {
+   "live_rows": 40,
+   "bounded_rows": 50,
+   "identical": 40,
+   "differing_values": 0,
+   "only_live": 0,
+   "only_bounded_tail": 10,
+   "only_bounded_unexplained": 0,
+   "only_bounded_missing_channel": 0,
+   "max_tail_span": "120000",
+   "verdict": "IDENTICAL"
+  },
+  "candidates_avro": {
+   "live_rows": 16,
+   "bounded_rows": 20,
+   "identical": 16,
+   "differing_values": 0,
+   "only_live": 0,
+   "only_bounded_tail": 4,
+   "only_bounded_unexplained": 0,
+   "only_bounded_missing_channel": 0,
+   "max_tail_span": "852155",
+   "verdict": "IDENTICAL"
+  },
+  "candidates_final": {
+   "live_horizon_ms": 1562383448088,
+   "candidates": 5,
+   "identical": 5,
+   "differing": 0,
+   "verdict": "IDENTICAL"
+  }
+ }
+}

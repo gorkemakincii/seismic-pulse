@@ -62,7 +62,7 @@ public final class Contract {
                     .requiredLong("event_ms")
                     .requiredDouble("label")               // UC3: 0/1; UC4: katalog büyüklüğü
                     .requiredInt("label_version")          // etiket değişince artar (UC4 revizyonları)
-                    .requiredString("label_status")        // DECIDED (öncesi PENDING_LABEL: satır yok)
+                    .requiredString("label_status")        // DECIDED | RETRACTED (öncesi PENDING_LABEL: satır yok)
                     .requiredLong("decided_event_ms")
                     .optionalString("source")              // UC4: "event_id/sürüm"
                     .endRecord(),
@@ -81,6 +81,9 @@ public final class Contract {
                     .requiredDouble("sq_err")
                     .optionalDouble("sq_err_baseline")
                     .requiredBoolean("is_warmup")
+                    // DECIDED | RETRACTED (UC4: aday eşini kaybetti; label ve hatalar NaN). Sonradan eklendi:
+                    // varsayılanı null, eski dosyalar aynı tablodan okunur (Avro şema çözümlemesi).
+                    .optionalString("label_status")
                     .endRecord(),
             UC4_FEATURES, org.apache.avro.SchemaBuilder.record(UC4_FEATURES).namespace("edu.hpdp.seismicpulse").fields()
                     .requiredString("run_id")
