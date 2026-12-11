@@ -199,7 +199,7 @@ card(s, "exp3 card", 6.8, 1.6, 5.9, 3.2, "Exp 3 · v2 rule and model",
     "Forecast v2 (log features, 7-day purge, new field lift): skill 0.331 → 0.411 (Hive, same slots)",
     "Avro schema evolution: old files readable through the v2 table; roll back by pointing queries at v1",
   ]), C.accent5);
-s.addNotes("Exp 3 ran as a parallel live job from offset 0 with its own consumer group, started 18 s after v1; v2 is not scored by the course scorer.");
+s.addNotes("Exp 3 ran as a parallel live job from offset 0 with its own consumer group, started 18 s after v1; that 14-day v2 run is compared in Hive. The course scorer scored v2 on the one-day catch-up run exp3cu-v2 (forecast skill 0.4105, same as Hive).");
 
 // ---------------------------------------------------------------- 9 robustness
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Experiments" });
