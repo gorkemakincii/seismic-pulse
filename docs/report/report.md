@@ -515,7 +515,7 @@ uc4-train-features-4, train-forecast_m3_7d-v1 and train-forecast_m3_7d-v2 on uc3
 `evaluation_avro`; one delayed-label join in Flink evaluates a prediction when its label arrives (UC3 at t + 14 d, UC4 when
 UC2 matches the candidate) and again, as a new row, when a catalog revision changes the label (new `label_version`;
 `DelayedLabelJoinTest`); if the candidate loses its partner the new version is `RETRACTED` (`label_status`; since
-commit `2d75ac1`, after the runs in this report: on the full-tier 7 July day 7 of 2 162 labelled UC4 predictions,
+commit `2d75ac1`, after the runs in this report: on the full-tier 6 July day (the M7.1 day) 7 of 2 162 labelled UC4 predictions,
 every contract table unchanged, `results/retraction-2026-12-08/`). In f6-instep-m71-L1000, 76 UC4 predictions were evaluated and 8 of them again after a revision,
 e.g. `b83b467db7f0503c` (M̂ 4.58): label 4.46 → 4.56, absolute error 0.122 → 0.022
 (`results/latency-instep-2026-12-06/evaluation_label_versions.txt`, `py/label_versions.py`). The registry holds three model versions (two models),
@@ -901,7 +901,7 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
 - **Course chunker artefact.** 199 + 1-sample chunks double the message count; we treat the pieces as contiguous.
 - **UC2** re-matches locally (±60 s), so transitive chains of the global greedy matcher are not followed. In the runs
   reported here (code before `2d75ac1`) a REVISED match that loses its partner kept its last UC4 label; the label is
-  now retracted, measured on the full-tier 7 July day with old and new code on the same input: 7 retracted labels,
+  now retracted, measured on the full-tier 6 July day (the M7.1 day) with old and new code on the same input: 7 retracted labels,
   every other row of every table identical, so no course-scorer number changes (`results/retraction-2026-12-08/`).
 - **UC4 training windows** cover a median 62 % of the stations active that year; 2 of 13 M ≥ 4 training events fail
   the P confirmation. UC3 cell rates come from 2000–2017 (a small look-ahead for training rows before 2017).
