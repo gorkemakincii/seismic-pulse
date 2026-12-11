@@ -1,0 +1,2 @@
+|    run_id    |  track   | run_kind  |  code_commit  |  model_versions   |  ucs   | replay_speed  | reorder_lateness_ms  |       start_time        |        end_time        |
+| demo-prova4  | C-flink  | live      | f5ad77093a13  | eew_magnitude=v1  | 1,2,4  | 4             | 1000                 | 2026-12-11 17:23:07.46  | 2026-12-11 17:25:40.0  |
