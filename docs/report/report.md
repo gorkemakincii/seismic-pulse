@@ -1,6 +1,6 @@
 # Seismic Pulse — Term Project Report (Track C: Flink)
 
-**Group members:** `<NAME SURNAME — STUDENT NUMBER>` · `<NAME SURNAME — STUDENT NUMBER>` *(to be filled in)*  
+**Group members:** Görkem Ege Akıncı — 05220000315 · Mert Akyıldız — 05220000358  
 **Course:** High Performance Data Processing · **Submission:** 30 December 2026  
 **Code:** this archive (`flink-job/`, `py/`, `infra/`, `scripts/`, `rules/`, `models/`, `schemas/`) · git commit named in every
 `experiment_runs` row.
@@ -847,10 +847,12 @@ offsets are in `results/spike-dev-2026-12-04/README.md` and its replay log. The 
 in-step catalog §5.4, experiments 3 and 4 repeated, second demo rehearsal) are dumped with the same tool (`py/dump_experiment_runs.py`) in
 `results/provenance-2026-12-06/experiment_runs_extra.txt`, together with the original UC4 feature run
 `uc4-train-features-3` (its `replay_speed`/`replay_offset_ms` are those of the last waveform replay, a launcher bug fixed
-before phase 6). Rows not in the archive: `uc3-features-1` (original UC3 v1 feature run; its HDFS copy was lost with a
-container restart before any export) and the 5 December fix runs `uc3-features-2`, `uc4-train-features-4`,
-`uc3-bounded-w18`, `a1-lat-s0-live`, `a1-lat-s10000-live`, whose rows were written to HDFS but not dumped; the training rows
-that used the two feature runs name them in `source_offsets`.
+before phase 6), and the 5 December fix runs `uc3-features-2`, `uc4-train-features-4`, `uc3-bounded-w18`,
+`a1-lat-s0-live`, `a1-lat-s10000-live` (dumped from the local HDFS export; commits `553e76b-dirty` and `18276c6-dirty`
+like the other rows of that night; the two latency runs started before `scripts/stop-live.sh` wrote a live `end_time`, so
+theirs is empty although they produced the numbers in §8). Rows not in the archive: `uc3-features-1` (original UC3 v1
+feature run; its HDFS copy was lost with a container restart before any export); the model file it trained,
+`models/forecast_m3_7d/v1.json`, names it.
 
 ![experiment_runs, key columns of all 34 rows](img/experiment_runs.png)
 
