@@ -1,0 +1,4 @@
+v-14: groups by stations {'1-2': 28269, '3': 10592, '>=4': 39983}; DISCARDED share of candidates 0.209, if groups of 1-2 stations counted too 0.493
+v-14: predictions 50561, matched (MAE denominator) 14878, MAE 0.9407, bias +0.9125, matched events below M 2.5 (the smallest training magnitude) 0.876, mean error below / from M 2.5 +1.03 / +0.09
+v-uc4eval: groups by stations {'1-2': 36, '3': 3, '>=4': 60}; DISCARDED share of candidates 0.048, if groups of 1-2 stations counted too 0.394
+v-uc4eval: predictions 59, matched (MAE denominator) 32, MAE 0.2533, bias +0.0163, matched events below M 2.5 (the smallest training magnitude) 0.031, mean error below / from M 2.5 +0.84 / -0.01

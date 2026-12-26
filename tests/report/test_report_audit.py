@@ -144,6 +144,12 @@ def _state(rule_run, state):
     raise KeyError((rule_run, state))
 
 
+def _mae_n(run):
+    """Scorer'ın UC4 MAE'sinin paydası: katalogla eşleşen tahminler (results/final-check-2026-12-26/)."""
+    return lambda: int(re.search(run + r": predictions \d+, matched \(MAE denominator\) (\d+)",
+                                 read("results/final-check-2026-12-26/denominators.txt")).group(1))
+
+
 def _lift(model, ver, col):
     r = hive_find(E3H, model_name=model, model_version=ver)
     v = r[col]
@@ -350,11 +356,12 @@ add("C24_uc4_table_scorer", "§5 tablosu: UC4 predictions / MAE / hits / misses 
     ck(3, "hits", S(A_234, "uc4", "v1", "hits")), ck(4, "misses", S(A_234, "uc4", "v1", "misses")),
     ck(5, "false alarms", S(A_234, "uc4", "v1", "false_alarms")))
 add("C25_uc4_mae2018", "§5.4: MAE 2018 ve tahmin sayısı (uc4-eval-2018)",
-    r"\| MAE 2018 [^|]*\| uc4-eval-2018 \| \*\*" + NUM + r"\*\* \(" + NUM + r" predictions\) \|",
-    ck(1, "MAE 2018", S(UC4EVAL, "uc4", "v1", "mae_magnitude")), ck(2, "predictions", S(UC4EVAL, "uc4", "v1", "predictions")))
+    r"\| MAE 2018 [^|]*\| uc4-eval-2018 \| \*\*" + NUM + r"\*\* \(over the " + NUM + r" of " + NUM + r" predictions matched",
+    ck(1, "MAE 2018", S(UC4EVAL, "uc4", "v1", "mae_magnitude")), ck(2, "matched", _mae_n("v-uc4eval")),
+    ck(3, "predictions", S(UC4EVAL, "uc4", "v1", "predictions")))
 add("C26_uc4_mae14d", "§5.4: MAE 2019 live penceresi (14 gün) ve tahmin sayısı",
-    r"\| MAE 2019 live window \(14 days\) \| [^|]*\| \*\*" + NUM + r"\*\* \(" + NUM + r" predictions\) \|",
-    ck(1, "MAE", S(A_234, "uc4", "v1", "mae_magnitude")), ck(2, "predictions", S(A_234, "uc4", "v1", "predictions")))
+    r"\| MAE 2019 live window \(14 days\) \| [^|]*\| \*\*" + NUM + r"\*\* \(over the " + NUM + r" of " + NUM + r" predictions matched",
+    ck(1, "MAE", S(A_234, "uc4", "v1", "mae_magnitude")), ck(2, "matched", _mae_n("v-14")), ck(3, "predictions", S(A_234, "uc4", "v1", "predictions")))
 add("C27_uc4_mae_windows", "§5.4: M6.4 / M7.1 saatlerinde MAE",
     r"\| … in the M6\.4 / M7\.1 hours \| f6-lat-m64-L1000 / f6-lat-m71-L1000 \| " + NUM + r" / " + NUM + r" \|",
     ck(1, "M6.4", S(lat("f6-lat-m64-L1000"), "uc4", "v1", "mae_magnitude")), ck(2, "M7.1", S(lat("f6-lat-m71-L1000"), "uc4", "v1", "mae_magnitude")))

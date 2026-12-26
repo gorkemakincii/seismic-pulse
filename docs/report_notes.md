@@ -28,8 +28,10 @@ Background for the report's "Hardest data problems" and "Honest limits" sections
 - **REVISED rows are debounced for 600 s.** The scorer does not look at time between rows of the same rank (two REVISED
   rows), so several REVISED rows can make it pick the wrong final state; `revision_debounce_s` reduced the effect to
   2 of 651 matches.
-- **A REVISED candidate that loses its partner keeps its UC4 label.** The label version is only updated with a new
-  partner; the last label of a candidate that loses its partner entirely stays in evaluation (few cases).
+- **A REVISED candidate that loses its partner: label retracted (fixed 8 December, `2d75ac1`).** Before, its last UC4
+  label stayed in evaluation. Now a new label version with `label_status = RETRACTED` is written. The runs in the report
+  predate the change; on the full-tier 6 July day it adds 7 retracted labels and changes no contract table
+  (`results/retraction-2026-12-08/`).
 - **Agenda slack.** The UC2 agenda runs `agenda_slack` behind the watermark. On the canonical input (jitter 0) the slack is
   0: the source watermark is L + max_chunk_ms behind, so a trigger's time is later than the previous watermark of the
   partition that emits it. If a chunk is sent δ (0..jitter) after its end and δ > L (at most +1 s because of the
@@ -55,6 +57,8 @@ Background for the report's "Hardest data problems" and "Honest limits" sections
 
 ## UC3
 
+- **Training rows start in 2001.** The slots of 2000 only build state, so v1 and v2 are fitted on 2001–2017 (report §5.3);
+  the `train` field of the model files names the spec's 2000–2017 window.
 - **Cell rates from 2000–2017.** `lambda_m3_per_day` (base rate) and `weekly_avg_m15` (denominator of rate_ratio_7d) are
   computed from the 2000–2017 training period and also used in the training years' features: a small look-ahead for
   training rows. Consistent with the spec's feature definition (long-term average); the test years (2018, 2019) are not
