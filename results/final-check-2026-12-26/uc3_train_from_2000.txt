@@ -1,0 +1,2 @@
+train 2001-2017: n = 3477040, val_2018 Brier skill 0.2872, test_2019 Brier skill 0.2811
+train 2000-2017: n = 3682000, val_2018 Brier skill 0.2877, test_2019 Brier skill 0.2845

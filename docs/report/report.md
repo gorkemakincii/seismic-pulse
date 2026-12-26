@@ -248,8 +248,10 @@ twin `f6-bounded14-p2` score identically except where noted; `results/faz6-full-
 
 The full tier is harder than the Dev-tier day: with 40 stations and ~30 000 TRIGGER_ON per day at precision 0.24, the
 reference association (15 s, 150 km from the first station) builds many three-station candidates from noise triggers,
-so the matched rate falls from 0.90 to 0.37; most UC4 predictions belong to such candidates or to small events, where the
-model is biased upward, hence MAE 0.94 over 14 days against 0.25 on the 2018 training windows. The scorer's UC2
+so the matched rate falls from 0.90 to 0.37. The scorer averages the UC4 error only over predictions whose candidate it
+matches to a catalog event: 14 878 of the 50 561 over the 14 days, 32 of the 59 in 2018. The noise candidates are therefore
+not in the MAE; it is 0.94 because 88 % of the matched events are below M 2.5, the smallest magnitude in the training data,
+and the model overestimates them (mean error +1.03, against +0.09 from M 2.5 up); in 2018 it is 1 event of the 32 (`results/final-check-2026-12-26/denominators.txt`). The scorer's UC2
 matching scans the whole 20-year catalog for every candidate, which took hours and exhausted memory for 50 k candidates;
 these scores use `py/score_fast.py`, the course scorer itself with only that function replaced by an indexed version
 that produces the same pairs (self-test on sampled blocks: identical; UC1 of the live run was scored with the unmodified
@@ -302,7 +304,7 @@ inputs; splitting it changes no decision — `Uc2SplitTest`, `Uc2PipelineTest` (
 equal the single engine) and identical outputs of the old and new code on the Dev-tier
 day, runs eq-old-2 / eq-new-2, `results/uc2-split-2026-12-06/` — but keeps the catalog out of the alert path, §5.4.)
 Association: 15 s / 150 km of the first
-station (the 15 s window is measured from the candidate's first trigger, our reading of "within 15 s"); PRELIMINARY at the 3rd station, CONFIRMED at the 4th, DISCARDED if it never reaches 4; `candidate_id` = hash of
+station (the 15 s window is measured from the candidate's first trigger, our reading of "within 15 s"); PRELIMINARY at the 3rd station, CONFIRMED at the 4th, DISCARDED if it never reaches 4. A group becomes a candidate at its 3rd station (the spec's life cycle starts at PRELIMINARY): the groups that stay at one or two stations (28 269 in the 14 days, next to 50 575 candidates) write no row and are not in the DISCARDED share, which would be 0.49 instead of 0.209 with them (`results/final-check-2026-12-26/denominators.txt`); `candidate_id` = hash of
 first trigger time and first station. Matching: the scorer's rule (0–30 s after origin, ≤ 150 km, score
 |Δt|/30 + d/150, greedy one-to-one with the stated ties); on each publication or revision the ±60 s neighbourhood is
 re-matched and replaced matches are retracted (REVISED). UNMATCHED after 24 h of event time; a late catalog entry turns
@@ -347,6 +349,11 @@ versions with `available_at ≤ t`, counted by origin time; the reference logist
 base rate 1 − exp(−7λ) stored beside it; forecasts are never rewritten; labels decided at t + 14 d (PENDING_LABEL before);
 slots before 2019-07-04 are `is_warmup`. Static inputs (`features/f1/cell_rates.csv`): λ and the weekly average from
 2000–2017, mapped fault length per cell.
+
+**Training rows start in 2001.** Within the spec's 2000–2017 window the catalog is read from 2000-01-01, but the slots of
+2000 only build state (`hours_since_m3` looks back up to a year), so v1 and v2 are fitted on the slots of 2001–2017
+(3 477 040 rows for v1). Fitted with the slots of 2000 as well, v1's Brier skill would be 0.288 instead of 0.287 in 2018 and 0.285 instead of
+0.281 in 2019 (`results/final-check-2026-12-26/uc3_train_from_2000.txt`).
 
 | Acceptance check | Result |
 |---|---|
@@ -416,8 +423,8 @@ PRELIMINARY candidates).
 
 | Acceptance check | run_id | Result |
 |---|---|---|
-| MAE 2018 (scorer, training topic 2018 replayed + catalog history) | uc4-eval-2018 | **0.253** (59 predictions) |
-| MAE 2019 live window (14 days) | f6-live14b-v1 (= f6-bounded14-p2) | **0.941** (50 561 predictions) |
+| MAE 2018 (scorer, training topic 2018 replayed + catalog history) | uc4-eval-2018 | **0.253** (over the 32 of 59 predictions matched to a catalog event) |
+| MAE 2019 live window (14 days) | f6-live14b-v1 (= f6-bounded14-p2) | **0.941** (over the 14 878 of 50 561 predictions matched to a catalog event) |
 | … in the M6.4 / M7.1 hours | f6-lat-m64-L1000 / f6-lat-m71-L1000 | 0.73 / 0.64 |
 | Hits / misses / false alarms vs catalog M ≥ 4 within 100 km | f6-live14b-v1 (14 days) | 29 / 78 / 155 |
 | … in the M6.4 / M7.1 hours | f6-lat-m64-L1000 / f6-lat-m71-L1000 | 1 / 4 / 12 and 14 / 26 / 47 |
@@ -851,8 +858,13 @@ before phase 6), and the 5 December fix runs `uc3-features-2`, `uc4-train-featur
 `a1-lat-s0-live`, `a1-lat-s10000-live` (dumped from the local HDFS export; commits `553e76b-dirty` and `18276c6-dirty`
 like the other rows of that night; the two latency runs started before `scripts/stop-live.sh` wrote a live `end_time`, so
 theirs is empty although they produced the numbers in §8). Rows not in the archive: `uc3-features-1` (original UC3 v1
-feature run; its HDFS copy was lost with a container restart before any export); the model file it trained,
-`models/forecast_m3_7d/v1.json`, names it.
+feature run; its HDFS copy was lost with a container restart before any export; the model file it trained,
+`models/forecast_m3_7d/v1.json`, names it) and the two Dev-tier UC2 runs of §5.2, `dev-uc2-live-2` and `dev-uc2-bounded-2`,
+of which only the scorer and Hive outputs were kept (`results/faz3-dev-2026-12-04/`); of `dev-uc1-bounded-2` the main columns
+are in `results/faz2-dev-2026-12-04/hive_queries.txt`. `feature_version` is empty in the rows of the earlier UC4 runs without
+UC3 (`f6-lat-*`, `uc4-eval-2018`, `uc4-train-features-3`, `uc4-train-features-4`, `dev-uc4b-bounded`, `a1-lat-*`): the launcher recorded only UC3's version
+then. They used the UC4 features `uc4-f1`, the only version there is; where a model was loaded, its file (pinned by the
+SHA-256 in the row) names it.
 
 ![experiment_runs, key columns of all 34 rows](img/experiment_runs.png)
 
@@ -877,7 +889,7 @@ feature run; its HDFS copy was lost with a container restart before any export);
    (retracted when the candidate loses its partner); UC3
    keeps a latest-version map and decides labels at t + 14 d, which equals the final catalog.
 5. **Delayed labels and leakage.** UC3 labels need 7 days of future; training splits are by time (2000–2017 / 2018 /
-   2019), v2 adds a 7-day purge between train and validation; aftershock sequences would leak across a random split.
+   2019, with 2000 used only to build state, §5.3), v2 adds a 7-day purge between train and validation; aftershock sequences would leak across a random split.
 
 ## 9. What another track would have done differently
 
