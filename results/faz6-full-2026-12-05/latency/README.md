@@ -43,7 +43,7 @@ Skorlar kursun scorer'ı, pencereyle sınırlı:
 | M7.1 | L1 | −2,66 | −1,92 | 23,49 | 30,67 | 29,19 | 45,26 | 48,95 | 56,34 |
 | M7.1 | L5 | −6,65 | −5,91 | 19,50 | 26,68 | 25,20 | 41,27 | 44,96 | 52,35 |
 
-**Kör bölge:** Ridgecrest ve Trona (merkez üssüne ~15–25 km) her iki olayda da S dalgası alarmdan önce gelir (negatif).
+**Kör bölge:** Ridgecrest ve Trona (merkez üssüne 13,5–20,4 km) her iki olayda da S dalgası alarmdan önce gelir (negatif).
 Alarm origin'den 8–13 s sonra (L 1) yayınlandığından kör bölgenin yarıçapı ≈ 3,5 km/s × (alarm − origin) ≈ 30–45 km
 (derinlik dahil). L 5 her şehirde uyarıyı 4,0–4,1 s kısaltır (M6.4 4,11 s, M7.1 3,99 s; bütçe 13,12 → 17,23 ve 8,19 → 12,18 s).
 
@@ -79,7 +79,7 @@ M ≥ 6 olayın alarmı, olay zamanı ekseninde (duvar saati − replay_offset_m
   (f6-lat-m64-L1000) 12 = M 2,44–3,8 olaylarla eşleşen 7 + eşleşmeyen 5 (3 PENDING_VALIDATION, 2 DISCARDED).
   (Önceki sürümdeki "3'ü M 4,0 ama aday DISCARDED" yanlıştı: DISCARDED adaylar resmi eşleştirmeye hiç girmez.) Model yalnız 3 s P penceresinin Pd, τc ve uzaklığını görür; yoğun artçı
   dizisinde kalibrasyonu M 4 civarında yukarı kayıyor (v1'in sınırı; arka plan gürültüsü özelliği yok).
-- **M6.4'te "origin → ilk trigger" 6,70 s: 3,13 s P yolu + 3,57 s ilişkilendirme kaybı** (`hive_m64_first_trigger.txt`,
+- **M6.4'te "origin → ilk trigger" 6,70 s: 3,13 s P yolu + 3,57 s ilişkilendirme gecikmesi (alarmda ≈ 2,3 s)** (`hive_m64_first_trigger.txt`,
   `infra/hive/m64_first_trigger.hql`). En yakın istasyon CI.CLC'nin TRIGGER_ON'u 17:33:52.128 — analistin P pick'iyle
   aynı milisaniye (origin + 3,13 s); SRT, CCC, TOW2, SLA, LRL, WRC2 1–2,3 s içinde izliyor. Ama bu yedi trigger yeni bir
   aday açmadı: origin'den 9,5 s önce ISA (17:33:39.458), DAW, WBM, POR'un tetiklenmesiyle açılmış `270d0b069fca903f`

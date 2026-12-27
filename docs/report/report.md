@@ -116,7 +116,8 @@ compose file). Flink: `parallelism.default 2`, hashmap state backend, checkpoint
   `region_profiles_pq.slot_start` and `experiment_runs.start_time / end_time` are TIMESTAMP as specified.
 - **Small files.** Bulk formats can only roll on a checkpoint, so each open partition gets one file per checkpoint
   (60 s by default) plus a roll after 5 s without records (`CheckpointOrIdleRollingPolicy`, so that a finished run's
-  files are closed). The 14-day live run left 786 Avro files for 800 k station-health rows; experiment 5 measures what
+  files are closed). The 14-day live run left 12 321 files in its
+  eight tables, 786 of them for 800 k station-health rows (`results/review-2026-12-27/uc2_counts.txt`); experiment 5 measures what
   this costs a query (§6.5). Remedies not applied: a longer checkpoint interval (it also delays exactly-once commits) or
   a periodic compaction into fewer files.
 
@@ -126,8 +127,8 @@ All timestamps in tables, queries and this report are UTC (the M7.1 is 2019-07-0
 Waveforms come from the SCEDC S3 archive through the course producer (cached once, §4); station coordinates and
 sensitivities come from the course's `stations.csv` (derived from the station metadata, D4) — no StationXML is read.
 Catalog, picks and training windows come only from the course package. The 14-day replay holds 59 301 449 messages
-rather than the spec's ~24 M: the course chunker emits alternating 199- and 1-sample chunks (44 786 249 chunks instead of
-~22 M two-second ones, §8) and every one of the 12 partitions receives a heartbeat per event-second (14 515 200).
+rather than the spec's ~24 M: for 35 of the 40 stations the course chunker emits
+alternating 199- and 1-sample chunks (44 786 249 chunks instead of ~24 M two-second ones, §8) and every one of the 12 partitions receives a heartbeat per event-second (14 515 200).
 Measured on the Dev tier first (spec §3.3): the Dev-tier day (5 stations, 1 468 800 messages) took 188.6 MB in Kafka,
 which scales to ≈ 21 GB for 40 stations × 14 days (spec: ~19 GB raw; `results/uc2-split-2026-12-06/devtier_kafka_size.txt`); the station-day files of the full tier are 6.4 GB
 (§4).
@@ -135,13 +136,23 @@ which scales to ≈ 21 GB for 40 stations × 14 days (spec: ~19 GB raw; `results
 ## 4. How to run everything
 
 **Prerequisites.** Docker Desktop (≥ 16 GB for the VM is comfortable; we ran with 15.5 GB), Git Bash on Windows or any
-POSIX shell, Python 3.12 (tested) with `pip install -r requirements.txt` (pyarrow, fastavro, confluent-kafka, obspy, numpy,
-pandas, scikit-learn, matplotlib, Pillow, Markdown). The course archive is not redistributed in this zip: unzip
-`course-assets-v1.zip` at the repository root so that `course-assets-v1/course-assets-v1/` exists — the Flink build
+POSIX shell, Python 3.12 (tested) in a virtual environment `.venv` at the root of this archive: the scripts look for `.venv`
+first and fall back to `python3`, which on Windows is usually only a Store link. The course archive is not redistributed in
+this zip: unpack `course-assets-v1.zip` into a folder of the same name, so that `course-assets-v1/course-assets-v1/` exists
+— the Flink build
 compiles the course's `seismohelpers` Java helpers from there (`flink-job/pom.xml`), and the producers, fixtures, static
-data and scorer are used from there unchanged. Waveforms are fetched once from the public SCEDC bucket
-(`python scripts/prefetch_waveforms.py`; 557 station-day files, 6.4 GB in `cache/waveforms` for
-40 stations × 14 days).
+data and scorer are used from there unchanged. Waveforms are fetched once from the public SCEDC bucket into
+`cache/waveforms` (557 station-day files, 6.4 GB for 40 stations × 14 days); the producers read them from there with `--cache`.
+Commands run at the root of the archive; from the zip, `experiment_runs` takes the code commit from the file `COMMIT`.
+
+```bash
+python -m venv .venv                           # once
+source .venv/Scripts/activate                  # Windows (Git Bash); Linux and macOS: source .venv/bin/activate
+pip install -r requirements.txt
+unzip -q course-assets-v1.zip -d course-assets-v1
+python scripts/prefetch_waveforms.py           # a demo or smoke test needs only: --dates 2019-07-06
+```
+
 `scripts/score.sh` first exports all of `/seismic` from HDFS (`SKIP_EXPORT=1` to reuse an export); for 14-day runs
 filter with `py/export_subset.py` and score with `py/score_fast.py` (§5).
 
@@ -155,7 +166,7 @@ docker run --rm -v "$PWD":/w -v ~/.m2:/root/.m2 -w /w/flink-job maven:3.9.12-ecl
 # (topic name + a FIFO tie-break for the producer's heap, which crashed on equal send times in the 14-day set)
 python py/produce_to.py catalog  seis.catalog.feed --start 2000-01-01T00:00:00Z --end 2020-01-15T00:00:00Z --speed max
 python py/produce_to.py waveform seis.waveform.chunks --stations all \
-       --start 2019-07-04T00:00:00Z --end 2019-07-18T00:00:00Z --speed max
+       --start 2019-07-04T00:00:00Z --end 2019-07-18T00:00:00Z --speed max --cache cache/waveforms
 # live (detached) and bounded (attached) runs of the same job
 bash infra/run-job.sh live    <run_id> --uc 1,2,3,4 --model-versions forecast_m3_7d=v1,eew_magnitude=v1
 bash infra/run-job.sh bounded <run_id> --uc 1,2,3,4 --model-versions forecast_m3_7d=v1,eew_magnitude=v1 \
@@ -175,12 +186,15 @@ python py/produce_to.py catalog seis.catalog.history \
 python py/training_producer.py                       # seis.training.chunks: course training windows, 7 962 windows
 # UC4: features from the training windows (UC1 + UC2 + UC4, no catalog), then fit, register, publish
 bash infra/run-job.sh bounded uc4-train-features-4 --uc 1,2,4 --chunks-topic seis.training.chunks --catalog-topic none
+bash scripts/export.sh bounded:uc4_features_avro      # HDFS -> export/seismic, where the trainers read
 python py/uc4_train.py export/seismic --run-id uc4-train-features-4 --version v1 --report <report.json> --register-only
 # UC3: point-in-time slot features 2000-2020 from the catalog history, then fit v1 and v2
 bash infra/run-job.sh bounded uc3-features-2 --uc 3 --catalog-topic seis.catalog.history \
        --catalog-start 2000-01-01T00:00:00Z --uc3-live-from 2001-01-01T00:00:00Z
+bash scripts/export.sh bounded:region_profiles_pq
 python py/uc3_train.py export/seismic --run-id uc3-features-2 --version v1 --register-only
-python py/uc3_train.py export/seismic --run-id uc3-features-2 --version v2 --log1p --purge-days 7 --output-fields lift
+python py/uc3_train.py export/seismic --run-id uc3-features-2 --version v2 --register-only \
+       --log1p --purge-days 7 --output-fields lift
 bash scripts/publish_ml.sh                           # training_sets, model_registry, training experiment_runs -> Hive
 # UC4 MAE on 2018: training topic 2018 + catalog history, scored with the course scorer
 bash infra/run-job.sh bounded uc4-eval-2018 --uc 1,2,4 --model-versions eew_magnitude=v1 \
@@ -192,13 +206,16 @@ bash scripts/load_catalog_csv.sh                     # course catalog CSV -> HDF
 Rebuild the job jar after training (models and rules are embedded in it). The v1 models were first fitted on the
 feature runs `uc4-train-features-3` and `uc3-features-1` (named inside `models/*/v1.json`); after the provenance fixes
 they were re-fitted with `--register-only` on `uc4-train-features-4` and `uc3-features-2`, which checks that the
-coefficients are identical (relative difference < 1e-6) and registers the model without rewriting its JSON — the
-registered SHA-256 equals the file's. Without `--register-only` the trainer refuses to overwrite an existing version. Experiments: `scripts/exp2_late.sh`,
+coefficients are identical (relative difference < 1e-6) and registers the model without rewriting its JSON. Without `--register-only` the trainer refuses to overwrite an existing
+version. The registered SHA-256 is that of the file on our Windows machine, with CRLF line ends; the same JSON has LF in
+this archive and hashes differently (`eew_magnitude` v1: `1c100a1a…` registered, `dbc58f03…` here; `unix2dos` gives the
+registered value back). The rule files have LF in both. Experiments: `scripts/exp2_late.sh`,
 `scripts/exp3_v2.sh`, `scripts/exp4_kill.sh`, `scripts/exp5_formats.sh`, `scripts/exp5_isolated.sh`; the two
 `--speed 1` windows with the catalog in step: `scripts/latency_instep.sh RUN START END TOPIC_PREFIX` (needs only the two
 days: `python scripts/prefetch_waveforms.py --dates 2019-07-04,2019-07-06`); each evidence folder's README lists its
 exact commands. The report tests (`python -m pytest tests/report`, offline) check every path, image, run_id and ~430
-numbers of this report against the evidence files. Code tests: `mvn test` in `flink-job/` (74 tests: the UC1–UC4
+numbers of this report against the evidence files (`pip install pytest`; run the tests on Linux or in WSL, on Windows the
+shell-script tests need a `bash` that sees the project). Code tests: `mvn test` in `flink-job/` (74 tests: the UC1–UC4
 logic with the course fixtures, the UC1 and UC2 Flink operators on a local MiniCluster, a checkpoint/restore test for
 every operator, the shared model vectors, and against a real Kafka the offset resolution, the bounded stop at the end
 offsets recorded at start and `Launcher.main` end to end — skipped when no Kafka is reachable) and
@@ -229,7 +246,8 @@ English; the stream lines are the records themselves.
 ## 5. Use cases and their acceptance checks (spec §4)
 
 Every use case runs the spec's reference method with the thresholds of `rules/v1.yaml` (`rule_version = v1`). Scores
-come from the course scorer 1.0.0 (`course-assets-v1/scorer/scorer.py`), whose JSON output is stored next to each run.
+come from the course scorer 1.0.0 (`course-assets-v1/scorer/scorer.py`), whose JSON output is stored next to each run
+and printed in Appendix A.
 The official results are on the full tier (40 stations, 14 days; experiment 1, §6.1), as the spec asks; each use case
 was developed on the Dev tier first (5 stations, 2019-07-06, the M7.1 day), whose numbers are kept as the development
 baseline. Hive outputs are kept as beeline text and rendered as terminal-style images from that text (`py/term_png.py`, `img/`).
@@ -246,27 +264,32 @@ twin `f6-bounded14-p2` score identically except where noted; `results/faz6-full-
 | UC3 | forecast_m3_7d v1, live forecasts 2019-07-04 → 12-31 (catalog continues after the 14 days): n / Brier / base-rate Brier / skill | 101 360 / 0.0194 / 0.0290 / 0.331 |
 | UC4 | eew_magnitude v1: predictions / MAE / hits / misses / false alarms | 50 561 / 0.941 / 29 / 78 / 155 |
 
-The full tier is harder than the Dev-tier day: with 40 stations and ~30 000 TRIGGER_ON per day at precision 0.24, the
-reference association (15 s, 150 km from the first station) builds many three-station candidates from noise triggers,
-so the matched rate falls from 0.90 to 0.37. The scorer averages the UC4 error only over predictions whose candidate it
-matches to a catalog event: 14 878 of the 50 561 over the 14 days, 32 of the 59 in 2018. The noise candidates are therefore
-not in the MAE; it is 0.94 because 88 % of the matched events are below M 2.5, the smallest magnitude in the training data,
-and the model overestimates them (mean error +1.03, against +0.09 from M 2.5 up); in 2018 it is 1 event of the 32 (`results/final-check-2026-12-26/denominators.txt`). The scorer's UC2
-matching scans the whole 20-year catalog for every candidate, which took hours and exhausted memory for 50 k candidates;
+The full tier is harder than the Dev-tier day: the matched rate falls from 0.90 to 0.37 (14 886 of 39 983 candidates in the
+bounded run). Candidates that stop at three stations are not the reason: they end DISCARDED and enter neither the matched
+rate nor the false candidates, and every counted candidate has at least four stations (median 10 if matched, 6 if not).
+With 40 stations and ~30 000 TRIGGER_ON per day at precision 0.24, the reference association (15 s, 150 km from the first
+station) also builds many candidates of four and more stations that match no catalog event: 16.9 per hour in the 17 hours
+before the M6.4 and 74.7 per hour over the 14 days, so most of them come with the aftershock sequence and not from the
+quiet background (`results/review-2026-12-27/uc2_counts.txt`). The scorer averages the UC4 error only over predictions whose candidate it
+matches to a catalog event: 14 878 of the 50 561 over the 14 days, 32 of the 59 in 2018. Unmatched candidates are therefore not in the MAE; it is 0.94 because 88 % of the matched events are below M 2.5, the smallest magnitude in the training data,
+and the model overestimates them (mean error +1.03, against +0.09 from M 2.5 up); in 2018 it is 1 event of the 32 (runs `v-14` and `v-uc4eval`, `results/final-check-2026-12-26/denominators.txt`). The scorer's UC2 matching scans the whole 20-year catalog for every candidate, which took hours and exhausted memory for 50 k candidates;
 these scores use `py/score_fast.py`, the course scorer itself with only that function replaced by an indexed version
 that produces the same pairs (self-test on sampled blocks: identical; UC1 of the live run was scored with the unmodified
 scorer, 470 s).
 
 ### 5.1 UC1 — Station triggers
 
-**Method.** `keyBy(partition)` operator: per partition a clock driven by heartbeats (last heartbeat − L − 1 ms), a
-reorder buffer per channel that releases chunks once the partition clock passes their end + L, duplicate detection on
-(SEED id, start), too-late chunks to a side output (`late_chunks_avro`) and counted as gaps. Per station: the course's
+**Method.** `keyBy(partition)` operator: per partition a clock (the latest heartbeat or chunk end read so far), a
+reorder buffer per channel that releases a chunk once the clock has reached its end + L, duplicate detection on
+(SEED id, start). A chunk is too late when a later chunk of its channel has already been released; it goes to a side output
+(`late_chunks_avro`) and counts as a gap. Per station: the course's
 `Dsp` filter and recursive STA/LTA (filter and STA/LTA state are a few doubles per station), TRIGGER_ON above 4.0,
 TRIGGER_OFF below 1.5, reset + 30 s silent warm-up after a gap > 1 s, and minute `station_health` rows. Raw samples are
 held only where the method needs them: chunks wait in the reorder buffer for at most L + 1 s, and an open UC4 candidate
 keeps the 3 s P window of its stations. Duplicate detection remembers chunk starts for 600 s behind the last released
-chunk (`dedup_horizon_s`); a copy arriving later than that is treated as too late, not as a duplicate.
+chunk (`dedup_horizon_s`); a copy arriving later than that is treated as too late, not as a duplicate. When an outage ends, its gap is
+split over the minutes it covered, but only up to 24 h (`max_gap_split_h`): a longer one goes into a single row, so CI.CLC
+has no row for 6 898 minutes of July 11–15 and one row with 413 939 gap seconds (`results/review-2026-12-27/long_gaps.txt`).
 
 **Ordering fixtures.** `OrderingFixturesTest`: the five course fixtures (in order, reversed, duplicated, jittered 5 s,
 gapped 6 s) × L = 1 s and 5 s = **10 / 10 cases** give exactly the expected triggers, duplicates, late chunks and resets
@@ -288,8 +311,8 @@ dropped and counted identically live and bounded (`exp1/README.md`); on the Dev 
 UC1 is experiment 2 (§6.2). The scorer's trigger − pick time is the detection delay on the event-time axis; the
 processing latency of a trigger (chunk arrival → trigger emitted) is part of the UC4 budget in §5.4 (reorder L plus
 heartbeat watermark, ≈ L + 0–1 s). Hive: `img/hive_uc1_full.png` (full tier, live Avro tables of the M7.1 hour run
-f6-instep-m71-L1000: the run's `experiment_runs` row, trigger kinds, station health of the 40 stations, TRIGGER_ON per 5
-minutes — the M7.1 at 03:19:53 doubles the rate; `infra/hive/uc1_window.hql`); the Dev-day view is in
+f6-instep-m71-L1000: the run's `experiment_runs` row, trigger kinds, station health of the 40 stations, TRIGGER_ON per 5 minutes — 107 before the M7.1 at 03:19:53, 74 in the five minutes after it, 181 to 214 from 03:25 on;
+`infra/hive/uc1_window.hql`); the Dev-day view is in
 `results/faz2-dev-2026-12-04/hive_queries.txt`.
 
 ![UC1 in Hive, full tier](img/hive_uc1_full.png)
@@ -304,14 +327,16 @@ inputs; splitting it changes no decision — `Uc2SplitTest`, `Uc2PipelineTest` (
 equal the single engine) and identical outputs of the old and new code on the Dev-tier
 day, runs eq-old-2 / eq-new-2, `results/uc2-split-2026-12-06/` — but keeps the catalog out of the alert path, §5.4.)
 Association: 15 s / 150 km of the first
-station (the 15 s window is measured from the candidate's first trigger, our reading of "within 15 s"); PRELIMINARY at the 3rd station, CONFIRMED at the 4th, DISCARDED if it never reaches 4. A group becomes a candidate at its 3rd station (the spec's life cycle starts at PRELIMINARY): the groups that stay at one or two stations (28 269 in the 14 days, next to 50 575 candidates) write no row and are not in the DISCARDED share, which would be 0.49 instead of 0.209 with them (`results/final-check-2026-12-26/denominators.txt`); `candidate_id` = hash of
+station (the 15 s window is measured from the candidate's first trigger, our reading of "within 15 s"); PRELIMINARY at the 3rd station, CONFIRMED at the 4th, DISCARDED if it never reaches 4. A group becomes a candidate at its 3rd station (the spec's life cycle starts at PRELIMINARY): the groups that stay at one or two stations (28 269 in the 14 days, next to 50 575 candidates) write no row and are not in the DISCARDED share, which would be 0.49 instead of 0.209 with them (run `v-14`, `results/final-check-2026-12-26/denominators.txt`); `candidate_id` = hash of
 first trigger time and first station. Matching: the scorer's rule (0–30 s after origin, ≤ 150 km, score
 |Δt|/30 + d/150, greedy one-to-one with the stated ties); on each publication or revision the ±60 s neighbourhood is
 re-matched and replaced matches are retracted (REVISED). UNMATCHED after 24 h of event time; a late catalog entry turns
-it MATCHED. Two choices beyond the spec: the re-matching is local (±60 s around the change; a chain of re-assignments
-reaching further is not followed — on the full tier 99.6 % of our group matches equal the scorer's global matching), and
+it MATCHED. Three choices beyond the spec: the re-matching is local (±60 s around the change; a chain of re-assignments
+reaching further is not followed — on the full tier 99.6 % of our group matches equal the scorer's global matching);
 a REVISED row is written 600 s after the change (`revision_debounce_s`), so that a burst of catalog revisions produces one
-REVISED row instead of several, which the scorer's final-state rule cannot order.
+REVISED row instead of several, which the scorer's final-state rule cannot order; and REVISED marks a changed partner: a
+revision that leaves the partner in place writes no candidate row, so `catalog_version` is the version at the time of the
+match (older than the final one for 14 435 of the 14 886 matched candidates; the UC4 labels do follow every version, §5.5).
 
 **Scorer** (full tier `results/faz6-full-2026-12-05/exp1/`, Dev baseline `results/faz3-dev-2026-12-04/`):
 
@@ -322,8 +347,7 @@ REVISED row instead of several, which the scorer's final-state rule cannot order
 | dev-uc2-live-2 (Dev baseline), 5 stations, 07-06 | 1 021 | 0.293 | 0.902 | 71 | 370 s / 575 s |
 | dev-uc2-bounded-2 (Dev baseline) | 1 021 | 0.293 | 0.902 | 71 | 374 s / 584 s |
 
-On the full tier the reference association turns noise-trigger coincidences among 40 stations into many candidates
-(§5 above); catalog recall (M ≥ 2.5 within 100 km) is 0.815. The live/bounded differences in time-to-match are the
+On the full tier 25 097 of the 39 983 candidates that are not DISCARDED match no catalog event (§5 above); catalog recall (M ≥ 2.5 within 100 km) is 0.815. The live/bounded differences in time-to-match are the
 unfinished tail (§6.1).
 
 **Examples in Hive, full tier** (`infra/hive/uc2_acceptance.hql` on f6-live14b-v1 / f6-bounded14-p2,
@@ -334,7 +358,8 @@ unfinished tail (§6.1).
   `37432804` version 2 is published at 16:15:46 and takes the match back, REVISED row at 16:25:46.
 - *Late UNMATCHED → MATCHED:* candidate `00380368f50805ca` (first trigger 07-07 05:29:54.9) becomes UNMATCHED after 24 h
   (07-08 05:29:54); its catalog event `38472199` is published on 07-10 02:49:57 and the candidate turns MATCHED.
-- *Busiest aftershock hour:* 07-06 05:00–06:00 UTC, 240 candidates, 119 matched; the final states of live and bounded
+- *Busiest aftershock hour:* 07-06 05:00–06:00 UTC, 240 candidates, 119 matched (the busiest without the DISCARDED ones,
+  202 against 200 at 08:00; with them 08:00 has 242); the final states of live and bounded
   are identical (0 differences, up to the live horizon) and no catalog event is matched twice (one-to-one).
 
 The full-tier 14-day comparison of every candidate state row is in §6.1.
@@ -346,14 +371,16 @@ The full-tier 14-day comparison of every candidate state row is in §6.1.
 **Method.** Catalog-only, single-key operator: per cell a latest-version map `event_id → version` (a revision replaces
 its entry, possibly in another cell); at every 6-hour slot tick, for all 140 cells, the eight reference features from
 versions with `available_at ≤ t`, counted by origin time; the reference logistic model `forecast_m3_7d` v1 and the
-base rate 1 − exp(−7λ) stored beside it; forecasts are never rewritten; labels decided at t + 14 d (PENDING_LABEL before);
+base rate 1 − exp(−7λ) stored beside it; forecasts are never rewritten; labels decided at t + 14 d (PENDING_LABEL before:
+the label table has no row yet, as for 7 840 of the 126 000 forecasts at the end of the catalog);
 slots before 2019-07-04 are `is_warmup`. Static inputs (`features/f1/cell_rates.csv`): λ and the weekly average from
-2000–2017, mapped fault length per cell.
+2000–2017, mapped fault length per cell. `rate_ratio_7d` divides n_7d by the weekly average, but by no less than 0.01
+(`rate_ratio_floor`): 39 of the 140 cells have a smaller average, 17 of them zero, where the ratio would be undefined.
 
 **Training rows start in 2001.** Within the spec's 2000–2017 window the catalog is read from 2000-01-01, but the slots of
 2000 only build state (`hours_since_m3` looks back up to a year), so v1 and v2 are fitted on the slots of 2001–2017
 (3 477 040 rows for v1). Fitted with the slots of 2000 as well, v1's Brier skill would be 0.288 instead of 0.287 in 2018 and 0.285 instead of
-0.281 in 2019 (`results/final-check-2026-12-26/uc3_train_from_2000.txt`).
+0.281 in 2019 (features of run `v-uc3feat`, `results/final-check-2026-12-26/uc3_train_from_2000.txt`).
 
 | Acceptance check | Result |
 |---|---|
@@ -416,7 +443,8 @@ training events, 427 training rows):
 | 3.5–4.0 | 6 / 40 | 2 | 1 | 2 | 1 |
 | ≥ 4.0 | 2 / 13 | 1 | 0 | 0 | 1 |
 
-P-pick mismatches by station (152 station-event mismatches at 32 stations; 123 events excluded for this reason), largest: LMR2 14, WOR 12, ISA 11, SLA 10, TEH 9, SPG2 8,
+P-pick mismatches by station (152 station-event mismatches at 32 stations; they reject 123 candidate rows and leave 45 of the 64
+events above without a training row), largest: LMR2 14, WOR 12, ISA 11, SLA 10, TEH 9, SPG2 8,
 CCC 8. In live runs a PRELIMINARY candidate whose third P window is not complete within 60 s ends INCOMPLETE and one with
 Pd ≤ 0 or undefined τc ends INVALID; neither produces a prediction (full tier: 50 561 predictions for 50 575
 PRELIMINARY candidates).
@@ -471,7 +499,8 @@ is the only place where wall and event times are combined (spec §3.2).
 | M6.4 (f6-lat-m64-L1000) | **−7.25** | **−8.24** | 15.68 | 27.54 | 23.49 | 38.00 | 42.90 | 49.53 |
 | M7.1 (f6-lat-m71-L1000) | **−2.66** | **−1.92** | 23.49 | 30.67 | 29.19 | 45.26 | 48.95 | 56.34 |
 
-**Blind zone:** Ridgecrest and Trona (15–25 km from the epicentre) are reached by the S wave before the alert in both
+**Blind zone:** Ridgecrest (17.6 km from both epicentres) and Trona (13.5 km from the M6.4, 20.4 km from the M7.1;
+`results/review-2026-12-27/distances.txt`) are reached by the S wave before the alert in both
 events; with the alert 8–13 s after origin the blind-zone radius is ≈ 30–45 km. With L = 5 s every lead time is 4.0–4.1 s
 shorter (M6.4 4.11 s, M7.1 3.99 s).
 
@@ -483,18 +512,22 @@ shorter (M6.4 4.11 s, M7.1 3.99 s).
 | P walk-out: first → third station trigger | 0.41 | 0.41 | 2.45 | 2.45 |
 | 3 s P window | 3.00 | 3.00 | 3.00 | 3.00 |
 | chunking: window end → arrival of the chunk that closes it (≤ 2 s chunks + producer/Kafka) | 0.92 | 0.92 | 0.50 | 0.50 |
-| waiting: arrival → features ready (reorder L + heartbeat watermark + UC2 agenda, slack 0) | 2.02 | 6.11 | 1.10 | 5.11 |
-| scoring: ready → emitted | 0.08 | 0.09 | 0.10 | 0.09 |
+| waiting: arrival → features ready (reorder L + heartbeat clock) | 2.02 | 6.11 | 1.10 | 5.11 |
+| scoring: ready → emitted (UC2 association + model) | 0.08 | 0.09 | 0.10 | 0.09 |
 | **origin → alert** | **13.12** | **17.23** | **8.19** | **12.18** |
+
+The features are ready when UC1 has filled the third P window; whatever UC2 adds (its agenda, 0 s of slack here) counts as
+scoring.
 
 The M6.4's 6.70 s is not all physics (`results/faz6-full-2026-12-05/latency/hive_m64_first_trigger.txt`): the
 nearest station CI.CLC triggered at 17:33:52.128, the same millisecond as the analyst P pick (origin + 3.13 s), and six
 more stations followed within 2.3 s. But these triggers fell into the 15 s association window of a candidate that four
 unrelated triggers (ISA, DAW, WBM, POR) had opened 9.5 s *before* the origin; that candidate cannot match the M6.4
 (first trigger before origin; M̂ 2.77, no alert). Only after its window closed did the next trigger (MPM, origin +
-6.70 s) open the candidate that matched. So 3.57 s of the M6.4 budget are lost to the reference association rule in
-foreshock/aftershock activity — a concrete case for a location-consistent association. For the M7.1 the nearest station
-(9.5 km) triggered 1.04 s after the catalog origin, within the uncertainty of origin time and wave speed.
+6.70 s) open the candidate that matched. So the reference association rule moved the first trigger by 3.57 s in foreshock/aftershock activity. The alert waits for the
+third station and lost less, about 2.3 s: CLC, SRT and CCC were complete at origin + 4.79 s, the candidate that matched at
+origin + 7.11 s — a concrete case for a location-consistent association. For the M7.1 the nearest station (CI.CLC, 5.1 km
+from the epicentre, 9.5 km from the hypocentre) triggered 1.04 s after the catalog origin, within the uncertainty of origin time and wave speed.
 
 **Underestimation of large earthquakes: yes.** M̂ was 4.32 for the M6.4 and 4.72 for the M7.1 (both alerted, both about
 2–2.4 units low). Three seconds of P wave see only the start of a rupture that lasts tens of seconds, so Pd and τc
@@ -506,7 +539,23 @@ catalog version UC2 matched at the time, e.g. 7.12 for the M7.1); on the Dev-tie
 candidates that match no catalog event (16 DISCARDED, 8 still PENDING_VALIDATION) in the overlapping aftershock wave
 trains; in the M6.4 hour 7 of 12 are matched to M2.4–3.8 events (`py/uc4_alarm_breakdown.py`, which repeats the
 scorer's decision and splits it by reason; `results/faz6-full-2026-12-05/latency/alarm_breakdown_*.json`). Over the
-14 days (f6-live14b-v1) there are 155 false alarms, about 11 per day.
+14 days there are 155 false alarms, about 11 per day: 52 candidates matched to smaller events (41 of M 3–4, 11 below M 3) and
+103 without a catalog event (55 UNMATCHED, 47 DISCARDED, 1 REVISED that lost its partner).
+
+**Why 78 of the 107 large events are missed** (M ≥ 4 within 100 km, 14 days, f6-bounded14-p2;
+`results/review-2026-12-27/uc4_misses.txt`, the scorer's own matching):
+
+| outcome | events | M 4.0–4.5 | M 4.5–5.0 | M 5.0–5.5 | M ≥ 5.5 |
+|---|---|---|---|---|---|
+| hit | 29 | 15 | 10 | 1 | 3 |
+| matched, but M̂ < 4 | 50 | 37 | 12 | 1 | 0 |
+| no candidate matched | 27 | 21 | 6 | 0 | 0 |
+| matched, no prediction (P window INCOMPLETE) | 1 | 0 | 1 | 0 | 0 |
+
+Two thirds are the model's: it pulls every event towards the middle of its training data, so an M 4.0–4.5 (37 of the 50)
+easily lands below the alert threshold. The other third is association among overlapping aftershocks: for 10 of the 27 no
+candidate starts within 30 s of the origin, for 5 only one that had opened before it, for 8 the candidate went to another
+event and for 4 it stopped at three stations. All three events of M ≥ 5.5 were alerted.
 
 ![UC4 acceptance in Hive, full tier, M7.1 hour](img/hive_uc4_full.png)
 
@@ -544,7 +593,9 @@ The canonical input (no jitter) — 14 days, 2019-07-04 → 07-18, 40 stations, 
 into `seis.waveform.chunks` and read live (`f6-live14b-v1`, `--speed max`, UC1–UC4, forecast_m3_7d v1, eew_magnitude
 v1, rules v1, stopped with a savepoint 120 s after its lag reached 0), then bounded with the same arguments
 (`f6-bounded14-p2`, 217 s). The Flink code, rules and models are identical in both runs (commits `f1cc45d` and
-`8ebf376` differ only in scripts and documents). The comparison runs in Hive (`infra/hive/exp1_reconcile.hql`;
+`8ebf376` differ only in scripts and documents). Later code changes (the UC2 split, the label retraction) do not touch the
+result: the same 14 days, run bounded on a fresh cluster with the final code (`v-14`, commit `15c91787b938`), score like
+`f6-bounded14-p2` in every decision metric (`results/final-check-2026-12-26/`). The comparison runs in Hive (`infra/hive/exp1_reconcile.hql`;
 `exp1/hive_exp1_reconcile.txt`, `.png`), because loading 14 days of export into Python did not fit the machine's memory.
 Keys are deterministic and exclude wall-clock fields; the live horizon is the largest event time live reached in each
 table.
@@ -592,12 +643,12 @@ order exactly, and UC1 decides "too late" on its partition's own clock, which de
 live read of the same topic gives the same decisions (the spike's jittered pair `spike-live-j5` / `spike-bounded-j5`
 was identical, 4 135 too-late chunks in both), and every cell of the table can be reproduced by rerunning one command.
 
-| run_id | jitter | L | chunks accepted | too-late chunks | TRIGGER_ON | candidates | MATCHED | DISCARDED |
-|---|---|---|---|---|---|---|---|---|
-| exp2-j0-L1000 | 0 | 1 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 764 |
-| exp2-j0-L5000 | 0 | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 764 |
-| exp2-j5-L1000 | 5 s | 1 s | 2 191 177 | **1 006 601 (31.5 %)** | **1 578** | **23** | 1 | 22 |
-| exp2-j5-L5000 | 5 s | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 764 |
+| run_id | jitter | L | chunks accepted | too-late chunks | TRIGGER_ON | candidates | MATCHED | REVISED | UNMATCHED | DISCARDED |
+|---|---|---|---|---|---|---|---|---|---|---|
+| exp2-j0-L1000 | 0 | 1 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 443 | 1 680 | 764 |
+| exp2-j0-L5000 | 0 | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 443 | 1 680 | 764 |
+| exp2-j5-L1000 | 5 s | 1 s | 2 191 177 | **1 006 601 (31.5 %)** | **1 578** | **23** | 1 | 0 | 0 | 22 |
+| exp2-j5-L5000 | 5 s | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 443 | 1 680 | 764 |
 
 Duplicates were 0 in every run. Mean reorder delay per chunk: 0 ms (jitter 0), 1 381 ms (j5-L1), 1 999 ms (j5-L5).
 
@@ -610,6 +661,9 @@ Course scorer on the same day (2019-07-06, `--uc 1,2`; `results/denetim4-2026-12
 | exp2-j5-L1000 | 0.172 | **0.060** | 1.0 (1 of 1 not discarded) | 0 | **0.001** | 1.0 |
 | exp2-j5-L5000 | 0.252 | 0.425 | 0.561 | 1 687 | 0.728 | 0.9986 |
 
+The recall 0.060 is not on the same scale as the others: the scorer counts the picks of stations that have a trigger, here 8
+stations with 4 549 picks (272 matched). Over the 25 175 picks of all 40 stations, as in the other rows, it is **0.011**.
+
 exp2-j5-L1000-s0 scores exactly like exp2-j5-L1000. j0-L5000's candidate rows equal j0-L1000's key by key
 (17 399 rows, 0 differences in either direction); its group agreement and p95 time-to-match (583.5 vs 583.8 s) differ
 because the scorer keeps the first row it reads among rows of equal (state rank, catalog_version), and 7 of the 4 611
@@ -619,10 +673,22 @@ candidates have more than one such row — the pick then depends on file order, 
   candidate state rows with their catalog event, in both directions: 0 differences; `infra/hive/exp2_keys.hql`,
   `exp2/hive_exp2_keys.txt`). The price is latency: every chunk waits in the reorder buffer, and every UC4
   alert leaves L later (§5.4: L 5 s shortens every city's warning by 4.0–4.1 s).
-- **L < jitter collapses the reference detector.** A third of the chunks arrive after their partition clock passed
-  end + L; they go to the side output and count as gaps. The spec's rule "after a gap longer than 1 s, reset and stay
+- **L < jitter collapses the reference detector.** A third of the chunks arrive after a later chunk of their channel has been
+  released; they go to the side output and count as gaps. The spec's rule "after a gap longer than 1 s, reset and stay
   silent for a 30 s warm-up" then keeps most stations in warm-up most of the time: TRIGGER_ON drops by 96 % and
   candidates from 4 611 to 23. Nothing fails loudly; only `station_health.chunks_too_late` and `gap_seconds` show it.
+- **The collapse is very uneven.** It splits exactly along the way the course chunker cuts a station's data (§8, item 1;
+  `results/review-2026-12-27/exp2_by_station.txt`):
+
+  | stations | chunks per station-minute | too-late share | TRIGGER_ON, jitter 0 → jitter 5 s, L 1 s |
+  |---|---|---|---|
+  | 5 (AVM, DAW, FDR, POR, WBM) | 30 (whole 2 s chunks) | 10.0 % | 5 415 → 1 575 (−71 %) |
+  | 35 | 60 or more (199 + 1 samples) | 33.0 % | 37 016 → 3 (−99.99 %) |
+
+  The −96 % and 31.5 % above are the mixture of the two groups, and 1 575 of the 1 578 remaining triggers come from the five
+  stations. A one-sample chunk with its own delay can overtake the 199 samples before it, which makes them late; we did not
+  isolate this in a controlled run, so the table shows an association, not a proven cause.
+
 - **UC2 agenda slack.** With jitter > L a trigger *can* reach UC2 behind its watermark, so the experiment 2 runs pass
   an explicit slack of 10 s (all five, jitter 0 included; for other runs `infra/run-job.sh` adds jitter + 2 s
   automatically when the replay jitter exceeds L). A control run with slack 0
@@ -670,7 +736,8 @@ matches columns by name). `PredictionSchemaEvolutionTest` checks both directions
 schema → null; v2 file read with the v1 schema → field ignored).
 
 **Rule v2** raises TRIGGER_ON from 420 616 to 478 679 (+13.8 %); final candidate states (`hive_exp3_states.txt`):
-MATCHED 13 461 → 14 249 (+788), UNMATCHED 23 061 → 28 244 (+5 183), DISCARDED 10 592 → 11 604. The lower threshold buys
+MATCHED 13 461 → 14 249 (+788), UNMATCHED 23 061 → 28 244 (+5 183), DISCARDED 10 592 → 11 604, REVISED 1 422 → 1 427, and in the undecided
+tail of the live runs PENDING_VALIDATION 2 039 → 2 531. The lower threshold buys
 a few more matches at the price of many more unmatched candidates.
 
 **Model v2, same slots** (2019-07-04 → 12-31, warm-up excluded, mature labels, n = 101 360):
@@ -788,9 +855,9 @@ it only keeps up with the Python producer (~10 240 messages/s, see below). Engin
 bounded reads of the same, complete canonical topic — the same job, the same operators and sinks, reading as fast as it
 can (59 301 449 messages = 44 786 249 chunks + 14 515 200
 heartbeats, 12 partitions × 1 209 600 s; UC1–UC4 and the ML platform; duration = `experiment_runs.start_time →
-end_time`). The spec estimates ~24 M messages for 40 stations of 2 s chunks; the course chunker cuts every 2 s of 100 Hz
-data into a 199-sample and a 1-sample chunk, which doubles the chunk count (60 chunks per station-minute in
-`station_health`), and adds one heartbeat per partition per second:
+end_time`). The spec estimates ~24 M messages for 40 stations of 2 s chunks; at 35 of the 40 stations the course chunker cuts
+every 2 s of 100 Hz data into a 199-sample and a 1-sample chunk (60 chunks per station-minute in `station_health` instead of
+30), and the producer adds one heartbeat per partition per second:
 
 | run_id | parallelism | duration | messages/s | × real time |
 |---|---|---|---|---|
@@ -834,8 +901,8 @@ rolls a file per checkpoint — and the rest is the row format, which decodes ev
 
 ## 7. Provenance (experiment 6)
 
-Every run — live, bounded and training — writes one `experiment_runs` row before it starts (live) or when it ends
-(bounded), and a `run_id` can be used only once (the launcher refuses a used id: this is why some attempts in the
+Every run — live, bounded and training — writes one `experiment_runs` row: the launcher before it submits the job, in both
+modes (a bounded run's row gets its end time and result counters when the job ends), the training scripts at their end. A `run_id` can be used only once (the launcher refuses a used id: this is why some attempts in the
 evidence folders have suffixes). The row holds track, run kind, assets version, code commit, rule / feature / model
 versions with SHA-256, the Kafka source offsets per partition, replay speed and offset, L, parallelism, start and end time
 and the run's own result counters (`args.result`, e.g. `uc2_late_items`). A live run is a stream and does not know its
@@ -857,7 +924,8 @@ in-step catalog §5.4, experiments 3 and 4 repeated, second demo rehearsal) are 
 before phase 6), and the 5 December fix runs `uc3-features-2`, `uc4-train-features-4`, `uc3-bounded-w18`,
 `a1-lat-s0-live`, `a1-lat-s10000-live` (dumped from the local HDFS export; commits `553e76b-dirty` and `18276c6-dirty`
 like the other rows of that night; the two latency runs started before `scripts/stop-live.sh` wrote a live `end_time`, so
-theirs is empty although they produced the numbers in §8). Rows not in the archive: `uc3-features-1` (original UC3 v1
+theirs is empty although they produced the numbers in §8). The three runs of the final check (`v-14`, `v-uc4eval`, `v-uc3feat`) have
+their rows in `results/final-check-2026-12-26/experiment_runs.txt`. Rows not in the archive: `uc3-features-1` (original UC3 v1
 feature run; its HDFS copy was lost with a container restart before any export; the model file it trained,
 `models/forecast_m3_7d/v1.json`, names it) and the two Dev-tier UC2 runs of §5.2, `dev-uc2-live-2` and `dev-uc2-bounded-2`,
 of which only the scorer and Hive outputs were kept (`results/faz3-dev-2026-12-04/`); of `dev-uc1-bounded-2` the main columns
@@ -870,19 +938,21 @@ SHA-256 in the row) names it.
 
 ## 8. Hardest data problems
 
-1. **The course chunker emits 199 + 1-sample chunks.** All stations' samples sit 8 ms off the 2 s grid, so
-   `miniseed_to_chunks` produces a 199-sample chunk followed by a 1-sample chunk. The message count doubles (432 000 chunks
-   per Dev day for 5 stations) and any code that assumes 200 samples breaks. We compute every chunk end as
+1. **The course chunker emits 199 + 1-sample chunks.** At 35 of the 40 stations the samples sit slightly off the
+   2 s grid (8 ms at the Dev-tier stations), so `miniseed_to_chunks` produces a 199-sample chunk followed by a 1-sample chunk;
+   only AVM, DAW, FDR, POR and WBM keep whole 2 s chunks. The message count nearly doubles (432 000 chunks per Dev day for 5
+   stations) and any code that assumes 200 samples breaks. We compute every chunk end as
    `start + n·dt` and treat adjacent pieces as contiguous (no gap); health counts and the latency budget are read with this
    in mind.
 2. **Watermarks that do not depend on read speed.** Bounded reading runs partitions at different speeds; the global
    watermark is therefore not a function of the data alone. Decisions that must be identical live and bounded ("too
    late", minute closing) use per-partition clocks; event-time operators downstream (UC2, UC3) are single-key and
    consume a watermark that only advances on heartbeats.
-3. **Jitter larger than L.** A chunk delayed by δ > L is still accepted (the partition clock has not passed its end + L)
-   but its trigger can fall behind the UC2 watermark. UC2's agenda therefore runs a configurable slack behind the
+3. **Jitter larger than L.** A chunk is refused only when a later chunk of its channel has been released, so one delayed by δ > L
+   can still be accepted after the partition clock has passed its end + L; its trigger can then fall behind the UC2 watermark. UC2's agenda therefore runs a configurable slack behind the
    watermark: 0 on canonical input (proved and measured: identical results, and ~9 s lower alert latency — end-to-end
-   p50 1.11 s with slack 0 vs 9.69 s with 10 s, runs `a1-lat-s0-live` / `a1-lat-s10000-live`) and jitter + 2 s
+   p50 1.11 s with slack 0 vs 9.69 s with 10 s, runs `a1-lat-s0-live` / `a1-lat-s10000-live`, a ten-minute
+   window with four predictions each) and jitter + 2 s
    for jittered replays (`infra/run-job.sh` adds it automatically).
 4. **Catalog revisions.** Versions arrive up to 7 days late and can move an event in time and magnitude. UC2 re-matches
    locally (±60 s), writes REVISED rows (debounced 600 s), and re-labels UC4 entities with a new `label_version`
@@ -907,10 +977,12 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
 
 - **Reference methods, modest numbers.** UC1 precision / recall 0.401 / 0.384 on the Dev-tier day and 0.244 / 0.474 on
   the full tier (picks exist only for catalogued events; open triggers swallow new P arrivals during aftershock
-  sequences); UC2 matched rate 0.37 on the full tier, with ~1 800 false candidates per day built from noise triggers; UC4 v1 underestimates large events by 2–2.4 units and
-  produces many false alarms in the aftershock sequence; UC3 v1 collapses when `rate_ratio_7d` leaves its training range
+  sequences); UC2 matched rate 0.37 on the full tier, with ~1 800 candidates per day of four and more stations
+  that match no catalog event; UC4 v1 underestimates large events by 2–2.4 units, misses 78 of 107 events of M ≥ 4 (50 of them
+  because M̂ < 4, §5.4) and produces many false alarms in the aftershock sequence; UC3 v1 collapses when `rate_ratio_7d` leaves its training range
   (fixed in v2, whose design was chosen after looking at 2019 — its 2019 skill is not a blind test).
-- **Course chunker artefact.** 199 + 1-sample chunks double the message count; we treat the pieces as contiguous.
+- **Course chunker artefact.** 199 + 1-sample chunks nearly double the message count; we treat the pieces as contiguous. The
+  late-data result of experiment 2 is mixed up with this cut (§6.2).
 - **UC2** re-matches locally (±60 s), so transitive chains of the global greedy matcher are not followed. In the runs
   reported here (code before `2d75ac1`) a REVISED match that loses its partner kept its last UC4 label; the label is
   now retracted, measured on the full-tier 6 July day (the M7.1 day) with old and new code on the same input: 7 retracted labels,
@@ -935,18 +1007,252 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
   state grows with open candidates and the catalog map (370 k distinct events in the 2000–2020 feature run of UC3).
   Measured checkpoints: 0.32–0.63 MB for UC1 + UC2 + UC4 over one hour of 40 stations (f6-instep-*, ~430 ms), 24.8 MB
   with UC3's catalog map from 2019-06-04 (f6-exp4e, 332 ms); not measured over the 14 days.
-- **Small output files.** Live sinks roll a file per checkpoint and partition (786 Avro files for 14 days of
+- **Small output files.** Live sinks roll a file per checkpoint and partition (12 321 files for the 14-day live run, 786 of them
   station_health); no compaction step (§3.1, §6.5).
 - **Experiment 4 scoring.** The course scorer was run on the repetition with the split UC2 (f6-exp4e), not on f6-exp4d;
   it agrees with the reference except for the live run's undecided tail after the horizon (§6.4).
 - **Latency** is measured from the source deserializer (time in Kafka and the fetcher queue is not included), only in
   the two `--speed 1` windows, with all window runs of a series at the same time on one machine where Kafka, HDFS, Hive
-  and Flink share it (f6-lat-*: a 20-core laptop; f6-instep-*: a 4-core cloud VM).
+  and Flink share it (`f6-lat-*`: a 20-core laptop; `f6-instep-*`: a 4-core cloud VM).
 - **Tooling.** The 14-day reconciliation ran as Hive queries instead of `py/reconcile.py` (the Python tool loads the whole
   export and did not fit in memory); the course scorer's UC2 matching scans the 20-year catalog per candidate, so the
   14-day scores used an indexed but equivalent version of that one function (`py/score_fast.py`, self-test identical on
   sampled blocks); everything else is the course scorer unchanged.
 - `withIdleness` is off by design (every partition gets a heartbeat each second).
+
+## Appendix A — Course scorer output
+
+The JSON the course scorer wrote for the runs behind §5 and §6, copied from the evidence files by
+`py/report_appendix.py`. Only the calibration lists of UC3 are left out here (ten bins per period; the plot is in §5.3).
+
+<!-- scorer-json:begin -->
+
+**§5 and §6.1, UC1 on the full tier, live** (`results/faz6-full-2026-12-05/exp1/scorer_f6-live14b-v1_uc1.json`)
+
+```json
+{"run_id": "f6-live14b-v1", "window": ["2019-07-04T00:00:00Z", "2019-07-18T00:00:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 420616, "picks": 216563, "matched": 102575, "precision": 0.2438685166517679, "recall": 0.47364970008727253,
+"trigger_minus_pick_ms": {"median": 120.0, "p95": 1470.0}}, "station_health": {"rows": 799651, "duplicates": 14,
+"chunks_too_late": 0, "gap_seconds": 587738.81}}
+```
+
+**§5 and §6.1, UC2–UC4 on the full tier, live** (`results/faz6-full-2026-12-05/exp1/scorer_f6-live14b-v1_uc234.json`)
+
+```json
+{"run_id": "f6-live14b-v1", "window": ["2019-07-04T00:00:00Z", "2019-07-18T00:00:00Z"], "scorer_version": "1.0.0", "uc2":
+{"candidates": 50575, "discarded_share": 0.20943153732081068, "matched_rate": 0.3723082309981742,
+"false_candidates_per_day": 1792.642857142857, "catalog_recall_m2_5_within_100km": 0.8150442477876106,
+"group_matches_agreeing_with_official": 0.9959021899771597, "time_to_match_s": {"median": 359.794, "p95": 583.3402}},
+"uc3": {"v1/2019": {"n": 101360, "pending_label": 0, "brier": 0.019425435602254057, "brier_base_rate":
+0.02903658047888748, "brier_skill": 0.3310012652358185}}, "uc4": {"v1": {"predictions": 50561, "mae_magnitude":
+0.940689441215134, "hits": 29, "misses": 78, "false_alarms": 155, "scoring_latency_ms": {"median": 173.0, "p95": 263.0},
+"end_to_end_latency_ms": {"median": 183.0, "p95": 273.0}}}}
+```
+
+**§5 and §6.1, UC1–UC4 on the full tier, bounded** (`results/faz6-full-2026-12-05/exp1/scorer_f6-bounded14-p2.json`)
+
+```json
+{"run_id": "f6-bounded14-p2", "window": ["2019-07-04T00:00:00Z", "2019-07-18T00:00:00Z"], "scorer_version": "1.0.0",
+"uc1": {"triggers": 420616, "picks": 216563, "matched": 102575, "precision": 0.2438685166517679, "recall":
+0.47364970008727253, "trigger_minus_pick_ms": {"median": 120.0, "p95": 1470.0}}, "station_health": {"rows": 799731,
+"duplicates": 14, "chunks_too_late": 0, "gap_seconds": 587738.81}, "uc2": {"candidates": 50575, "discarded_share":
+0.20943153732081068, "matched_rate": 0.3723082309981742, "false_candidates_per_day": 1792.642857142857,
+"catalog_recall_m2_5_within_100km": 0.8150442477876106, "group_matches_agreeing_with_official": 0.9985221013032379,
+"time_to_match_s": {"median": 360.292, "p95": 584.32785}}, "uc3": {"v1/2019": {"n": 101360, "pending_label": 0, "brier":
+0.019425435602254057, "brier_base_rate": 0.02903658047888749, "brier_skill": 0.33100126523581874}}, "uc4": {"v1":
+{"predictions": 50561, "mae_magnitude": 0.940689441215134, "hits": 29, "misses": 78, "false_alarms": 155,
+"scoring_latency_ms": {"median": 241.0, "p95": 34147.0}, "end_to_end_latency_ms": {"median": 244.0, "p95": 34151.0}}}}
+```
+
+**§5.3, UC3 on 2018 and 2019** (`results/fixes-2026-12-05/uc3-score-v1c/scorer.json`)
+
+```json
+{"run_id": "uc3-score-v1c", "window": ["2018-01-01T00:00:00Z", "2020-01-01T00:00:00Z"], "scorer_version": "1.0.0", "uc3":
+{"v1/2018": {"n": 204400, "pending_label": 0, "brier": 0.011257606191734085, "brier_base_rate": 0.015793994582484153,
+"brier_skill": 0.2872223595531058}, "v1/2019": {"n": 204400, "pending_label": 0, "brier": 0.016561744505800686,
+"brier_base_rate": 0.02303836009222582, "brier_skill": 0.2811231164240131}}}
+```
+
+**§5.4, UC4 on 2018** (`results/fixes-2026-12-05/uc4-eval-2018/scorer.json`)
+
+```json
+{"run_id": "uc4-eval-2018", "window": ["2018-01-01T00:00:00Z", "2019-01-01T00:00:00Z"], "scorer_version": "1.0.0", "uc2":
+{"candidates": 63, "discarded_share": 0.047619047619047616, "matched_rate": 0.5333333333333333,
+"false_candidates_per_day": 0.07671232876712329, "catalog_recall_m2_5_within_100km": 0.96875,
+"group_matches_agreeing_with_official": 1.0, "time_to_match_s": {"median": 432.2665, "p95": 91993.23609999985}}, "uc4":
+{"v1": {"predictions": 59, "mae_magnitude": 0.2533214770328092, "hits": 0, "misses": 1, "false_alarms": 0,
+"scoring_latency_ms": {"median": 173.0, "p95": 269.5}, "end_to_end_latency_ms": {"median": 184.0, "p95":
+302.99999999999983}}}}
+```
+
+**§5.4, M7.1 hour, L = 1 s** (`results/faz6-full-2026-12-05/latency/f6-lat-m71-L1000/scorer.json`)
+
+```json
+{"run_id": "f6-lat-m71-L1000", "window": ["2019-07-06T02:45:00Z", "2019-07-06T03:45:00Z"], "scorer_version": "1.0.0",
+"uc1": {"triggers": 1571, "picks": 1084, "matched": 358, "precision": 0.22788033099936347, "recall": 0.33025830258302585,
+"trigger_minus_pick_ms": {"median": 175.5, "p95": 1667.949999999999}}, "station_health": {"rows": 2320, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 0.0}, "uc2": {"candidates": 179, "discarded_share": 0.19553072625698323,
+"matched_rate": 0.6666666666666666, "false_candidates_per_day": 1152.0, "catalog_recall_m2_5_within_100km":
+0.6052631578947368, "group_matches_agreeing_with_official": 0.6458333333333334, "time_to_match_s": {"median": 280.832,
+"p95": 534.3162}}, "uc4": {"v1": {"predictions": 179, "mae_magnitude": 0.6358410434737433, "hits": 14, "misses": 26,
+"false_alarms": 47, "scoring_latency_ms": {"median": 102.0, "p95": 122.0}, "end_to_end_latency_ms": {"median": 1162.0,
+"p95": 2137.1}, "lead_time_s": {"M7.1 38457511": {"Ridgecrest": -2.66, "Trona": -1.92, "Barstow": 23.49, "Bakersfield":
+30.67, "Lancaster": 29.19, "San Bernardino": 45.26, "Los Angeles": 48.95, "Las Vegas": 56.34}}}}}
+```
+
+**§5.4, M7.1 hour, L = 5 s** (`results/faz6-full-2026-12-05/latency/f6-lat-m71-L5000/scorer.json`)
+
+```json
+{"run_id": "f6-lat-m71-L5000", "window": ["2019-07-06T02:45:00Z", "2019-07-06T03:45:00Z"], "scorer_version": "1.0.0",
+"uc1": {"triggers": 1570, "picks": 1084, "matched": 358, "precision": 0.22802547770700637, "recall": 0.33025830258302585,
+"trigger_minus_pick_ms": {"median": 175.5, "p95": 1667.949999999999}}, "station_health": {"rows": 2320, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 0.0}, "uc2": {"candidates": 178, "discarded_share": 0.19662921348314608,
+"matched_rate": 0.6713286713286714, "false_candidates_per_day": 1128.0, "catalog_recall_m2_5_within_100km":
+0.6052631578947368, "group_matches_agreeing_with_official": 0.6458333333333334, "time_to_match_s": {"median": 280.832,
+"p95": 534.3162}}, "uc4": {"v1": {"predictions": 177, "mae_magnitude": 0.6383259252915705, "hits": 14, "misses": 26,
+"false_alarms": 47, "scoring_latency_ms": {"median": 100.0, "p95": 119.0}, "end_to_end_latency_ms": {"median": 5159.0,
+"p95": 6143.4}, "lead_time_s": {"M7.1 38457511": {"Ridgecrest": -6.65, "Trona": -5.91, "Barstow": 19.5, "Bakersfield":
+26.68, "Lancaster": 25.2, "San Bernardino": 41.27, "Los Angeles": 44.96, "Las Vegas": 52.35}}}}}
+```
+
+**§5.4, M6.4 hour, L = 1 s** (`results/faz6-full-2026-12-05/latency/f6-lat-m64-L1000/scorer.json`)
+
+```json
+{"run_id": "f6-lat-m64-L1000", "window": ["2019-07-04T17:00:00Z", "2019-07-04T18:00:00Z"], "scorer_version": "1.0.0",
+"uc1": {"triggers": 1107, "picks": 956, "matched": 353, "precision": 0.3188798554652213, "recall": 0.3692468619246862,
+"trigger_minus_pick_ms": {"median": 150.0, "p95": 1409.3999999999994}}, "station_health": {"rows": 2320, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 0.0}, "uc2": {"candidates": 107, "discarded_share": 0.19626168224299065,
+"matched_rate": 0.5232558139534884, "false_candidates_per_day": 984.0, "catalog_recall_m2_5_within_100km":
+0.543859649122807, "group_matches_agreeing_with_official": 0.7333333333333333, "time_to_match_s": {"median": 273.302,
+"p95": 561.896}}, "uc4": {"v1": {"predictions": 107, "mae_magnitude": 0.7312210338956688, "hits": 1, "misses": 4,
+"false_alarms": 12, "scoring_latency_ms": {"median": 97.0, "p95": 115.69999999999999}, "end_to_end_latency_ms": {"median":
+1163.0, "p95": 2164.6}, "lead_time_s": {"M6.4 38443183": {"Ridgecrest": -7.25, "Trona": -8.24, "Barstow": 15.68,
+"Bakersfield": 27.54, "Lancaster": 23.49, "San Bernardino": 38.0, "Los Angeles": 42.9, "Las Vegas": 49.53}}}}}
+```
+
+**§5.4, M6.4 hour, L = 5 s** (`results/faz6-full-2026-12-05/latency/f6-lat-m64-L5000/scorer.json`)
+
+```json
+{"run_id": "f6-lat-m64-L5000", "window": ["2019-07-04T17:00:00Z", "2019-07-04T18:00:00Z"], "scorer_version": "1.0.0",
+"uc1": {"triggers": 1107, "picks": 956, "matched": 353, "precision": 0.3188798554652213, "recall": 0.3692468619246862,
+"trigger_minus_pick_ms": {"median": 150.0, "p95": 1409.3999999999994}}, "station_health": {"rows": 2320, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 0.0}, "uc2": {"candidates": 107, "discarded_share": 0.19626168224299065,
+"matched_rate": 0.5232558139534884, "false_candidates_per_day": 984.0, "catalog_recall_m2_5_within_100km":
+0.543859649122807, "group_matches_agreeing_with_official": 0.7333333333333333, "time_to_match_s": {"median": 273.302,
+"p95": 561.896}}, "uc4": {"v1": {"predictions": 107, "mae_magnitude": 0.7312210338956688, "hits": 1, "misses": 4,
+"false_alarms": 12, "scoring_latency_ms": {"median": 94.0, "p95": 122.09999999999997}, "end_to_end_latency_ms": {"median":
+5173.0, "p95": 6125.8}, "lead_time_s": {"M6.4 38443183": {"Ridgecrest": -11.36, "Trona": -12.35, "Barstow": 11.57,
+"Bakersfield": 23.43, "Lancaster": 19.38, "San Bernardino": 33.89, "Los Angeles": 38.79, "Las Vegas": 45.42}}}}}
+```
+
+**§6.2, jitter 0, L = 1 s** (`results/denetim4-2026-12-06/exp2_scorer/scorer_exp2-j0-L1000.json`)
+
+```json
+{"run_id": "exp2-j0-L1000", "window": ["2019-07-06T00:00:00Z", "2019-07-07T00:00:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 42431, "picks": 25175, "matched": 10699, "precision": 0.2521505503052014, "recall": 0.4249851042701092,
+"trigger_minus_pick_ms": {"median": 170.0, "p95": 1580.0}}, "station_health": {"rows": 57629, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 46988.0}, "uc2": {"candidates": 4611, "discarded_share": 0.16569073953589242,
+"matched_rate": 0.5614764751754614, "false_candidates_per_day": 1687.0, "catalog_recall_m2_5_within_100km":
+0.7282958199356914, "group_matches_agreeing_with_official": 0.9986111111111111, "time_to_match_s": {"median": 361.894,
+"p95": 583.8094}}}
+```
+
+**§6.2, jitter 0, L = 5 s** (`results/denetim4-2026-12-06/exp2_scorer/scorer_exp2-j0-L5000.json`)
+
+```json
+{"run_id": "exp2-j0-L5000", "window": ["2019-07-06T00:00:00Z", "2019-07-07T00:00:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 42431, "picks": 25175, "matched": 10699, "precision": 0.2521505503052014, "recall": 0.4249851042701092,
+"trigger_minus_pick_ms": {"median": 170.0, "p95": 1580.0}}, "station_health": {"rows": 57629, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 46988.0}, "uc2": {"candidates": 4611, "discarded_share": 0.16569073953589242,
+"matched_rate": 0.5614764751754614, "false_candidates_per_day": 1687.0, "catalog_recall_m2_5_within_100km":
+0.7282958199356914, "group_matches_agreeing_with_official": 0.9976851851851852, "time_to_match_s": {"median": 361.894,
+"p95": 583.5132}}}
+```
+
+**§6.2, jitter 5 s, L = 1 s** (`results/denetim4-2026-12-06/exp2_scorer/scorer_exp2-j5-L1000.json`)
+
+```json
+{"run_id": "exp2-j5-L1000", "window": ["2019-07-06T00:00:00Z", "2019-07-07T00:00:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 1578, "picks": 4549, "matched": 272, "precision": 0.17237008871989862, "recall": 0.05979336117828094,
+"trigger_minus_pick_ms": {"median": 165.0, "p95": 1476.4499999999987}}, "station_health": {"rows": 57633, "duplicates": 0,
+"chunks_too_late": 1006601, "gap_seconds": 1424035.1}, "uc2": {"candidates": 23, "discarded_share": 0.9565217391304348,
+"matched_rate": 1.0, "false_candidates_per_day": 0.0, "catalog_recall_m2_5_within_100km": 0.0008038585209003215,
+"group_matches_agreeing_with_official": 1.0, "time_to_match_s": {"median": 381.644, "p95": 381.644}}}
+```
+
+**§6.2, jitter 5 s, L = 5 s** (`results/denetim4-2026-12-06/exp2_scorer/scorer_exp2-j5-L5000.json`)
+
+```json
+{"run_id": "exp2-j5-L5000", "window": ["2019-07-06T00:00:00Z", "2019-07-07T00:00:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 42431, "picks": 25175, "matched": 10699, "precision": 0.2521505503052014, "recall": 0.4249851042701092,
+"trigger_minus_pick_ms": {"median": 170.0, "p95": 1580.0}}, "station_health": {"rows": 57629, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 46988.0}, "uc2": {"candidates": 4611, "discarded_share": 0.16569073953589242,
+"matched_rate": 0.5614764751754614, "false_candidates_per_day": 1687.0, "catalog_recall_m2_5_within_100km":
+0.7282958199356914, "group_matches_agreeing_with_official": 0.9986111111111111, "time_to_match_s": {"median": 361.894,
+"p95": 583.8094}}}
+```
+
+**§6.3, v1 on one day** (`results/exp3-catchup-exp3cu-v2/scorer_exp3cu-v1.json`)
+
+```json
+{"run_id": "exp3cu-v1", "window": ["2019-07-06T00:00:00Z", "2019-07-07T00:00:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 42431, "picks": 25175, "matched": 10699, "precision": 0.2521505503052014, "recall": 0.4249851042701092,
+"trigger_minus_pick_ms": {"median": 170.0, "p95": 1580.0}}, "station_health": {"rows": 57549, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 46853.032}, "uc2": {"candidates": 4611, "discarded_share": 0.16569073953589242,
+"matched_rate": 0.5614764751754614, "false_candidates_per_day": 1687.0, "catalog_recall_m2_5_within_100km":
+0.7282958199356914, "group_matches_agreeing_with_official": 0.9708333333333333, "time_to_match_s": {"median": 355.821,
+"p95": 569.8574}}, "uc3": {"v1/2019": {"n": 101360, "pending_label": 0, "brier": 0.0194254356022539, "brier_base_rate":
+0.029036580478889382, "brier_skill": 0.3310012652358677}}, "uc4": {"v1": {"predictions": 4604, "mae_magnitude":
+0.6556454144256334, "hits": 21, "misses": 51, "false_alarms": 106, "scoring_latency_ms": {"median": 157.0, "p95":
+697.8499999999995}, "end_to_end_latency_ms": {"median": 166.0, "p95": 715.8499999999995}}}}
+```
+
+**§6.3, v2 on one day** (`results/exp3-catchup-exp3cu-v2/scorer_exp3cu-v2.json`)
+
+```json
+{"run_id": "exp3cu-v2", "window": ["2019-07-06T00:00:00Z", "2019-07-07T00:00:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 47728, "picks": 25175, "matched": 11291, "precision": 0.23656972846128058, "recall": 0.4485004965243297,
+"trigger_minus_pick_ms": {"median": 161.0, "p95": 1570.5}}, "station_health": {"rows": 57549, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 46853.032}, "uc2": {"candidates": 5228, "discarded_share": 0.15837796480489671,
+"matched_rate": 0.5206818181818181, "false_candidates_per_day": 2109.0, "catalog_recall_m2_5_within_100km":
+0.7540192926045016, "group_matches_agreeing_with_official": 0.9694456569183763, "time_to_match_s": {"median": 356.427,
+"p95": 570.228}}, "uc3": {"v2/2019": {"n": 101360, "pending_label": 0, "brier": 0.017117438613974287, "brier_base_rate":
+0.02903658047888934, "brier_skill": 0.4104871051734451}}, "uc4": {"v1": {"predictions": 5221, "mae_magnitude":
+0.6610941370899924, "hits": 23, "misses": 49, "false_alarms": 118, "scoring_latency_ms": {"median": 378.0, "p95": 5064.0},
+"end_to_end_latency_ms": {"median": 383.0, "p95": 5071.0}}}}
+```
+
+**§6.4, killed live run** (`results/exp4-f6-exp4e/scorer_f6-exp4e.json`)
+
+```json
+{"run_id": "f6-exp4e", "window": ["2019-07-06T02:45:00Z", "2019-07-06T04:05:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 2107, "picks": 1612, "matched": 509, "precision": 0.24157570004746085, "recall": 0.31575682382133996,
+"trigger_minus_pick_ms": {"median": 231.0, "p95": 1713.6}}, "station_health": {"rows": 3520, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 0.0}, "uc2": {"candidates": 234, "discarded_share": 0.20085470085470086,
+"matched_rate": 0.6684491978609626, "false_candidates_per_day": 1116.0, "catalog_recall_m2_5_within_100km":
+0.5297297297297298, "group_matches_agreeing_with_official": 0.976, "time_to_match_s": {"median": 335.7405, "p95":
+556.0864999999999}}, "uc3": {"v1/2019": {"n": 101360, "pending_label": 0, "brier": 0.019425435602253915,
+"brier_base_rate": 0.02903658047888933, "brier_skill": 0.3310012652358659}}, "uc4": {"v1": {"predictions": 234,
+"mae_magnitude": 0.5871566790593817, "hits": 16, "misses": 29, "false_alarms": 60, "scoring_latency_ms": {"median": 97.0,
+"p95": 290.79999999999995}, "end_to_end_latency_ms": {"median": 245.5, "p95": 482.35}}}}
+```
+
+**§6.4, its bounded reference** (`results/exp4-f6-exp4e/scorer_f6-exp4e-ref.json`)
+
+```json
+{"run_id": "f6-exp4e-ref", "window": ["2019-07-06T02:45:00Z", "2019-07-06T04:05:00Z"], "scorer_version": "1.0.0", "uc1":
+{"triggers": 2107, "picks": 1612, "matched": 509, "precision": 0.24157570004746085, "recall": 0.31575682382133996,
+"trigger_minus_pick_ms": {"median": 231.0, "p95": 1713.6}}, "station_health": {"rows": 3600, "duplicates": 0,
+"chunks_too_late": 0, "gap_seconds": 0.0}, "uc2": {"candidates": 234, "discarded_share": 0.20085470085470086,
+"matched_rate": 0.6684491978609626, "false_candidates_per_day": 1116.0, "catalog_recall_m2_5_within_100km":
+0.5297297297297298, "group_matches_agreeing_with_official": 1.0, "time_to_match_s": {"median": 340.899, "p95": 560.226}},
+"uc3": {"v1/2019": {"n": 101360, "pending_label": 0, "brier": 0.019425435602253918, "brier_base_rate":
+0.029036580478889334, "brier_skill": 0.3310012652358659}}, "uc4": {"v1": {"predictions": 234, "mae_magnitude":
+0.5871566790593817, "hits": 16, "misses": 29, "false_alarms": 60, "scoring_latency_ms": {"median": 305.0, "p95": 1208.45},
+"end_to_end_latency_ms": {"median": 308.5, "p95": 1217.8999999999999}}}}
+```
+
+<!-- scorer-json:end -->
 
 ## References
 

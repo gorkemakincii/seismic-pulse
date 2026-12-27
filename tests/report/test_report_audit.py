@@ -204,6 +204,8 @@ def _plot_slot(slot, key):
 
 
 # ------------------------------------------------------------------------------------------------ iddia tablosu
+
+
 class Claim:
     """Rapordaki bir ifade (regex) -> kaynak dosya değeri.
 
@@ -429,11 +431,15 @@ for _mag, _lab in (("M2.5", r"2\.5–3\.0"), ("M3.0", r"3\.0–3\.5"), ("M3.5", 
         ck(1, "excluded", _reg_without(_mag, 0)), ck(2, "events", _reg_without(_mag, 1)),
         ck(3, "P not confirmed", _reg_out(_mag, "p_not_confirmed_1s")), ck(4, "no PRELIMINARY", _reg_out(_mag, "no_preliminary_candidate")),
         ck(5, "INCOMPLETE", _reg_out(_mag, "status_INCOMPLETE")), ck(6, "P not conf. + INCOMPLETE", _reg_out(_mag, "p_not_confirmed_1s+status_INCOMPLETE")))
-add("C39_pick_mismatch", "§5.4: 152 istasyon-olay uyuşmazlığı, 32 istasyon, 123 olay",
-    r"\(" + NUM + r" station-event mismatches at " + NUM + r" stations; " + NUM + r" events excluded for this reason\)",
+_MAGS = ("M2.5", "M3.0", "M3.5", "M4.0")
+add("C39_pick_mismatch", "§5.4: 152 istasyon-olay uyuşmazlığı, 32 istasyon; 123 aday satırı elenir, 64 olayın 45'i bu yüzden satırsız",
+    r"\(" + NUM + r" station-event mismatches at " + NUM + r" stations; they reject " + NUM + r" candidate rows and leave " + NUM
+    + r" of the " + NUM + r"\s+events above without a training row\)",
     ck(1, "mismatch total", lambda: float(sum(jv(REG, "p_mismatch_by_station").values()))),
     ck(2, "stations", lambda: float(len(jv(REG, "p_mismatch_by_station")))),
-    ck(3, "events excluded", S(REG, "excluded", "p_not_confirmed_1s")))
+    ck(3, "candidate rows rejected", S(REG, "excluded", "p_not_confirmed_1s")),
+    ck(4, "events", lambda: sum(_reg_out(m, k)() for m in _MAGS for k in ("p_not_confirmed_1s", "p_not_confirmed_1s+status_INCOMPLETE"))),
+    ck(5, "events without a row", lambda: sum(_reg_without(m, 0)() for m in _MAGS)))
 add("C40_train_rows", "§5.4: 491 eğitim olayı, 427 eğitim satırı",
     r"\(`results/fixes-2026-12-05/uc4_train_v1_register\.json`;\s+" + NUM + r"\s+training events, " + NUM + r" training rows\)",
     ck(1, "events", S(REG, "events")), ck(2, "rows", S(REG, "training_rows")))
@@ -481,23 +487,25 @@ for _run, _lab, _pat in (
         ("exp2-j0-L1000", "0 \\| 1 s", None), ("exp2-j0-L5000", "0 \\| 5 s", None), ("exp2-j5-L1000", "5 s \\| 1 s", "j5"),
         ("exp2-j5-L5000", "5 s \\| 5 s", None)):
     if _pat is None:
-        pat = r"\| " + _run + r" \| " + _lab + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \|"
+        pat = r"\| " + _run + r" \| " + _lab + r" \|" + r"".join([r" " + NUM + r" \|"] * 8)
         add("C53_exp2_" + _run, "Deney 2 tablosu: %s (chunks, too-late, TRIGGER_ON, aday, MATCHED, DISCARDED)" % _run, pat,
             ck(1, "chunks accepted", cell(E2H, _run, "chunks")), ck(2, "too-late", cell(E2H, _run, "too_late")),
             ck(3, "TRIGGER_ON", cell(E2H, _run, "trigger_on")))
         # aday/matched/discarded ikinci Hive tablosunda; run_id ile
         CLAIMS[-1].checks += [ck(4, "candidates", lambda r=_run: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0]["candidates"])),
                               ck(5, "MATCHED", lambda r=_run: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0]["matched"])),
-                              ck(6, "DISCARDED", lambda r=_run: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0]["discarded"]))]
+                              *[ck(g, k.upper(), lambda r=_run, k=k: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0][k]))
+                                for g, k in ((6, "revised"), (7, "unmatched"), (8, "discarded"))]]
     else:
         pat = (r"\| exp2-j5-L1000 \| 5 s \| 1 s \| " + NUM + r" \| \*\*" + NUM + r" \(" + NUM + r" %\)\*\* \| \*\*" + NUM + r"\*\* \| \*\*" + NUM
-               + r"\*\* \| " + NUM + r" \| " + NUM + r" \|")
+               + r"\*\* \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \|")
         add("C53_exp2_" + _run, "Deney 2 tablosu: %s (31.5 %% too-late)" % _run, pat,
             ck(1, "chunks accepted", cell(E2H, _run, "chunks")), ck(2, "too-late", cell(E2H, _run, "too_late")),
             ck(3, "too-late %", _toolate_pct), ck(4, "TRIGGER_ON", cell(E2H, _run, "trigger_on")),
             ck(5, "candidates", lambda: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0]["candidates"])),
             ck(6, "MATCHED", lambda: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0]["matched"])),
-            ck(7, "DISCARDED", lambda: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0]["discarded"])))
+            *[ck(g, k.upper(), lambda k=k: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0][k]))
+              for g, k in ((7, "revised"), (8, "unmatched"), (9, "discarded"))])
 for _run in ("exp2-j0-L1000", "exp2-j0-L5000", "exp2-j5-L5000"):
     add("C54_exp2_scorer_" + _run, "Deney 2 scorer tablosu: %s (P, R, matched rate, false/gün, katalog recall, grup uyumu)" % _run,
         r"\| " + _run + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \|",
@@ -642,6 +650,76 @@ add("C81_spike_j5", "§2 spike jitter 5: IDENTICAL 100/100, aynı 4 135 geç chu
     ck(2, "bounded rows", S("results/spike-dev-2026-12-04/compare_j5.json", "bounded_rows")),
     ck(3, "late live", S("results/spike-dev-2026-12-04/compare_j5.json", "too_late_live")))
 
+# --- 27 Aralık review'unun sayıları (results/review-2026-12-27) ---
+RV = "results/review-2026-12-27/"
+
+
+def rx(name, pattern, group=1):
+    """Kanıt metnindeki (betik çıktısı) bir sayı."""
+    return lambda: float(re.search(pattern, read(RV + name), re.M).group(group).rstrip("%"))
+
+
+def _miss(outcome, idx):
+    """uc4_misses.txt satırı: olay, medyan M, dört büyüklük aralığı; 'no match' satırları toplanır."""
+    def g():
+        rows = [ln for ln in read(RV + "uc4_misses.txt").splitlines() if ln.startswith(outcome)]
+        assert rows, outcome
+        return sum(float(ln[54:].split()[0 if idx == 0 else idx + 1]) for ln in rows)
+    return g
+
+
+for _lab, _key in (("hit", "hit "), ("matched, but M̂ < 4", "matched, M_hat < 4"), ("no candidate matched", "no match:"),
+                   (r"matched, no prediction \(P window INCOMPLETE\)", "matched, no prediction")):
+    add("C80_miss_" + _key.strip().replace(" ", "_").strip(":"), "§5.4 kaçırma tablosu, satır '%s'" % _lab,
+        r"\| " + _lab + r" \|" + r"".join([r" " + NUM + r" \|"] * 5),
+        *[ck(j + 1, "sütun %d" % j, _miss(_key, j)) for j in range(5)])
+add("C81_miss_total", "§5.4: 107 büyük olayın 78'i kaçırıldı (scorer ile aynı)",
+    r"\*\*Why " + NUM + r" of the " + NUM + r" large events are missed\*\*",
+    ck(1, "misses", S(A_B, "uc4", "v1", "misses")), ck(2, "events", lambda: jv(A_B, "uc4", "v1", "misses") + jv(A_B, "uc4", "v1", "hits")))
+add("C82_false_alarms", "§5.4: 155 yanlış alarmın dökümü",
+    r"there are " + NUM + r" false alarms, about 11 per day: " + NUM + r" candidates matched to smaller events \(" + NUM + r" of M 3–4, " + NUM
+    + r" below M 3\) and\s+" + NUM + r" without a catalog event \(" + NUM + r" UNMATCHED, " + NUM + r" DISCARDED, " + NUM + r" REVISED",
+    ck(1, "FA", S(A_B, "uc4", "v1", "false_alarms")),
+    ck(2, "küçük olay", lambda: rx("uc4_misses.txt", r"matched to M 3-4 (\d+)")() + rx("uc4_misses.txt", r"matched to M < 3 (\d+)")()),
+    ck(3, "M 3-4", rx("uc4_misses.txt", r"matched to M 3-4 (\d+)")), ck(4, "M < 3", rx("uc4_misses.txt", r"matched to M < 3 (\d+)")),
+    ck(5, "eşsiz", lambda: sum(rx("uc4_misses.txt", "event, %s (\\d+)" % st)() for st in ("UNMATCHED", "DISCARDED", "REVISED"))),
+    ck(6, "UNMATCHED", rx("uc4_misses.txt", r"event, UNMATCHED (\d+)")), ck(7, "DISCARDED", rx("uc4_misses.txt", r"event, DISCARDED (\d+)")),
+    ck(8, "REVISED", rx("uc4_misses.txt", r"event, REVISED (\d+)")))
+for _lab, _key in ((r"5 \(AVM, DAW, FDR, POR, WBM\) \| 30 \(whole 2 s chunks\)", "30"), (r"35 \| 60 or more \(199 \+ 1 samples\)", r"60\+")):
+    _line = r"^ +" + _key + r" +\d+ +\d+ +\d+ +([\d.]+)% +(\d+) +(\d+)"
+    add("C83_exp2_group_" + _key[:2], "§6.2: istasyon grubuna göre geç chunk ve TRIGGER_ON (%s chunk/dk)" % _key[:2],
+        r"\| " + _lab + r" \| " + NUM + r" % \| " + NUM + r" → " + NUM + r" \(",
+        *[ck(g, n, rx("exp2_by_station.txt", _line, g)) for g, n in ((1, "geç %"), (2, "ON j0"), (3, "ON j5-L1"))])
+add("C84_exp2_recall_scale", "§6.2: recall 0.060 → bütün istasyonların pick'leriyle 0.011",
+    r"here " + NUM + r"\s+stations with " + NUM + r" picks \(" + NUM + r" matched\)\. Over the " + NUM + r" picks of all 40 stations, as in the other rows, it is \*\*"
+    + NUM + r"\*\*",
+    ck(1, "istasyon", rx("exp2_by_station.txt", r"with a TRIGGER_ON in exp2-j5-L1000: (\d+)")), ck(2, "picks", S(e2("exp2-j5-L1000"), "uc1", "picks")),
+    ck(3, "matched", S(e2("exp2-j5-L1000"), "uc1", "matched")), ck(4, "bütün picks", S(e2("exp2-j0-L1000"), "uc1", "picks")),
+    ck(5, "recall", lambda: jv(e2("exp2-j5-L1000"), "uc1", "matched") / jv(e2("exp2-j0-L1000"), "uc1", "picks")))
+add("C85_uc2_unmatched", "§5: matched rate paydası, istasyon medyanları, saatlik eşleşmeyen aday",
+    r"\(" + NUM + r" of " + NUM + r" candidates in the\s+bounded run\)[\s\S]*?\(median " + NUM + r" if matched, " + NUM + r" if not\)[\s\S]*?match no catalog event: " + NUM
+    + r" per hour in the 17 hours\s+before the M6\.4 and " + NUM + r" per hour",
+    ck(1, "matched", rx("uc2_counts.txt", r"matched (\d+), matched rate")), ck(2, "DISCARDED hariç", rx("uc2_counts.txt", r"not DISCARDED (\d+)")),
+    ck(3, "medyan eşli", rx("uc2_counts.txt", r"median matched ([\d.]+)")), ck(4, "medyan eşsiz", rx("uc2_counts.txt", r"median unmatched ([\d.]+)")),
+    ck(5, "sessiz saatler", rx("uc2_counts.txt", r"17:00:00Z ([\d.]+)")), ck(6, "14 gün", rx("uc2_counts.txt", r"whole window ([\d.]+)")))
+add("C86_long_gap", "§5.1: 24 saatten uzun kesintide dakika satırı yok",
+    r"has no row for " + NUM + r" minutes of July 11–15 and one row with " + NUM + r" gap seconds",
+    ck(1, "dakika", rx("long_gaps.txt", r"CI\.CLC\.\.HHZ': (\d+)")), ck(2, "boşluk", rx("long_gaps.txt", r"largest gap in one row: (\d+)")))
+add("C87_distances", "§5.4: kör bölge uzaklıkları ve M6.4 alarm kaybı",
+    r"Ridgecrest \(" + NUM + r" km from both epicentres\) and Trona \(" + NUM + r" km from the M6\.4, " + NUM + r" km from the M7\.1[\s\S]*?complete at origin \+ " + NUM
+    + r" s, the candidate that matched at\s+origin \+ " + NUM + r" s",
+    ck(1, "Ridgecrest", rx("distances.txt", r"Ridgecrest ([\d.]+)")), ck(2, "Trona M6.4", rx("distances.txt", r"^M6.*Trona ([\d.]+)")),
+    ck(3, "Trona M7.1", rx("distances.txt", r"^M7.*Trona ([\d.]+)")), ck(4, "CLC adayı", rx("distances.txt", r"its third at \+([\d.]+)")),
+    ck(5, "eşleşen aday", rx("distances.txt", r"that matched \+([\d.]+)")))
+add("C88_revised_choice", "§5.2: eşi aynı kalan revizyon satır yazmaz",
+    r"for " + NUM + r" of the " + NUM + r" matched candidates; the UC4 labels",
+    ck(1, "eski sürüm", rx("uc2_counts.txt", r"final version (\d+)")), ck(2, "eşli", rx("uc2_counts.txt", r"with a partner (\d+)")))
+add("C89_exp3_other_states", "Deney 3: REVISED ve PENDING_VALIDATION v1 -> v2",
+    r"REVISED " + NUM + r" → " + NUM + r", and in the undecided\s+tail of the live runs PENDING_VALIDATION " + NUM + r" → " + NUM,
+    *[ck(g, st + " " + r[-2:], lambda r=r, st=st: _state(r, st)) for g, (st, r) in enumerate(
+        ((x, "f6-live14b-" + v) for x in ("REVISED", "PENDING_VALIDATION") for v in ("v1", "v2")), 1)])
+
+
 # ------------------------------------------------------------------------------------------------ test sınıfı
 class ClaimTests(unittest.TestCase):
     maxDiff = None
@@ -714,8 +792,8 @@ def _exists(tok):
         elif p.exists():
             return True
     if _ALL_FILES is None:
-        _ALL_FILES = [str(p.relative_to(ROOT)) for p in repo_files()]
-        _ALL_FILES += ["course-assets-v1/" + str(p.relative_to(ROOT / "course-assets-v1")) for p in (ROOT / "course-assets-v1").rglob("*")
+        _ALL_FILES = [p.relative_to(ROOT).as_posix() for p in repo_files()]
+        _ALL_FILES += ["course-assets-v1/" + p.relative_to(ROOT / "course-assets-v1").as_posix() for p in (ROOT / "course-assets-v1").rglob("*")
                        ] if (ROOT / "course-assets-v1").exists() else []
     t = tok.rstrip("/")
     if "*" in t:
@@ -780,14 +858,14 @@ class PathTests(unittest.TestCase):
                       % (REPORT_PATH.stat().st_mtime - pdf.stat().st_mtime))
         if not shutil.which("pdftotext"):
             self.skipTest("pdftotext yok: PDF içeriği doğrulanamadı")
-        txt = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True).stdout
+        txt = subprocess.run(["pdftotext", "-enc", "UTF-8", "-layout", str(pdf), "-"], capture_output=True, encoding="utf-8").stdout
         missing = [s for s in ("0.941", "29 / 78 / 155", "doi:10.7909/C3WD3xH1", "doi:10.7914/SN/CI", "f6-exp4d", "−7.25", "Honest limits")
                    if s not in txt]
         self.assertEqual([], missing, "PDF metninde bulunmayan anahtar ifadeler: %s" % missing)
 
 
 # ================================================================================================ b. run_id'ler
-RUN_PREFIX = r"(?:f6|exp2|uc3|uc4|dev|a1|spike|demo|train)"
+RUN_PREFIX = r"(?:f6|exp2|uc3|uc4|dev|a1|spike|demo|train|v)"
 RUN_RE = re.compile(r"(?<![\w/\-.])(" + RUN_PREFIX + r"-[A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)*)")
 
 
@@ -847,7 +925,7 @@ class RunIdTests(unittest.TestCase):
         (spike koşuları raporda açıkça satırsız diye belirtilmiştir ve hariç tutulur.)"""
         dumps = [F6 / "experiment_runs_all.txt", DEN4 / "experiment_runs_table.txt", RESULTS / "faz1-dev-2026-12-04" / "hive_experiment_runs.txt",
                  RESULTS / "faz2-dev-2026-12-04" / "hive_queries.txt", RESULTS / "faz3-dev-2026-12-04" / "hive_uc2_acceptance.txt"]
-        dumps += sorted(RESULTS.glob("provenance-*/experiment_runs*.txt"))
+        dumps += sorted(RESULTS.glob("provenance-*/experiment_runs*.txt")) + [RESULTS / "final-check-2026-12-26" / "experiment_runs.txt"]
         blob = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in dumps if p.exists())
         # §7'de "Rows not in the archive: ..." cümlesinde açıkça adı geçenler bilinen eksik sayılır (görünür kalır)
         m = re.search(r"Rows not in the archive:(.*?)(?:\n\n|$)", R, re.S)
@@ -970,6 +1048,14 @@ class Section82Tests(unittest.TestCase):
                 problems.append(key + ": scorer çıktısına atıf yok")
         self.assertEqual([], problems, "\n".join(problems))
 
+    def test_d6b_appendix_equals_scorer_files(self):
+        """Ek A, py/report_appendix.py'nin kanıt dosyalarından ürettiği metnin aynısı (spec §8.2: the scorer's output)."""
+        import sys
+        sys.path.insert(0, str(ROOT / "py"))
+        import report_appendix as ra
+        self.assertEqual(ra.render(), R[R.index(ra.BEGIN): R.index(ra.END) + len(ra.END)],
+                         "Ek A eski: python py/report_appendix.py docs/report/report.md")
+
     def test_d7_hard_problems_other_track_limits(self):
         self._need(r"(?m)^## 8\. Hardest data problems", "en zor veri problemleri")
         self._need(r"(?m)^## 9\. What another track would have done differently", "diğer track")
@@ -994,9 +1080,9 @@ class Section82Tests(unittest.TestCase):
         """Bilgi: spec AI kullanımı beyanı istemiyor; sadece rapor başlığında teslim tarihi 30 Aralık 2026 doğru mu."""
         self.assertRegex(R, r"Submission:\*\* 30 December 2026")
 
-    def test_d11_report_length_is_about_850_lines(self):
-        n = len(R.splitlines())
-        self.assertTrue(700 <= n <= 1000, "rapor %d satır (beklenen ~850)" % n)
+    def test_d11_report_body_length(self):
+        n = len(R.split("## Appendix A")[0].splitlines())   # Ek A (scorer JSON'ları) sayılmaz
+        self.assertTrue(700 <= n <= 1100, "rapor gövdesi %d satır (beklenen ~1 030)" % n)
 
     def test_d12_submission_zip_script_and_contents_rules(self):
         """§8.2 zip: package.sh var, rapor PDF'i/MD'yi, rules/models/schemas/hive DDL'i git'te izlenen dosyalardan alır.
@@ -1332,7 +1418,7 @@ class ConsistencyTests(unittest.TestCase):
 
     def test_h10_small_files_discussed_and_measured(self):
         self.assertRegex(R, r"(?m)^- \*\*Small files\.\*\*")
-        self.assertIn("786 Avro files", R)
+        self.assertRegex(R, r"12 321 files in its\s+eight tables, 786 of them")
 
     def test_h11_pitfall_accuracy_and_random_split(self):
         self.assertRegex(R, r"never counts? PENDING_LABEL|never counted as 0")

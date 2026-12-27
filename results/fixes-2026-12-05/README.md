@@ -89,7 +89,7 @@ evaluation 118 160 — hepsi IDENTICAL.
 ## A7 — UC4 2018 MAE'si kurs scorer'ından (S5) ve dışlananlar (S6)
 
 `uc4-eval-2018`: eğitim topic'i (`seis.training.chunks`) 2018 kısmı + `seis.catalog.history` + eew_magnitude v1,
-bounded, `--uc 1,2,4`; scorer `--start 2018-01-01 --end 2019-01-01`: **MAE 0,253** (59 eşleşen tahmin; Python doğrulama
+bounded, `--uc 1,2,4`; scorer `--start 2018-01-01 --end 2019-01-01`: **MAE 0,253** (59 tahminin eşleşen 32'si; Python doğrulama
 bölmesi 0,242, 28 satır, P pick süzgeçli). `uc4_train_v1_register.json`: `events_by_magnitude_and_outcome` (M ≥ 4: 13 olayın
 11'i eğitim satırı, 2'si P doğrulanamadı) ve `p_mismatch_by_station`.
 

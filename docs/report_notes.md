@@ -7,7 +7,8 @@ Background for the report's "Hardest data problems" and "Honest limits" sections
 
 - **The course chunker produces 199 + 1-sample chunks.** `seismohelpers.miniseed_to_chunks` emits alternating 199- and
   1-sample chunks instead of 2 s chunks because of an 8 ms grid shift (all 5 Dev-tier stations; about twice the message
-  count: 432 000 chunks for 5 stations on the Dev day; 60 chunks per station-minute on the full tier). Chunk ends are
+  count: 432 000 chunks for 5 stations on the Dev day). On the full tier 35 of the 40 stations send 60 chunks per minute;
+  AVM, DAW, FDR, POR and WBM keep whole 2 s chunks (30 per minute), and experiment 2 hurts them far less (report §6.2). Chunk ends are
   always computed as `start + n·dt`; no sample count is assumed.
 - **UC4 training windows cover only part of the stations.** In `training_windows/index.csv` the windows of an event cover
   a median 62 % (at least 5 %) of the stations active that year according to `stations_by_year.csv` — most likely only

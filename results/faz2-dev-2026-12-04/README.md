@@ -1,6 +1,6 @@
 # Faz 2 — UC1 istasyon trigger'ları (2026-12-04)
 
-Bitti kriteri (ROADMAP Faz 2): 10/10 fixture vakası geçiyor; Dev tier scorer JSON'u kayıtlı. **Karşılandı.**
+Bitti kriteri (Faz 2): 10/10 fixture vakası geçiyor; Dev tier scorer JSON'u kayıtlı. **Karşılandı.**
 
 ## Kabul kontrolü 1 — sıralama fixture'ları
 

@@ -7,7 +7,7 @@ Her alarm için olay zamanı ekseninde (duvar saati − replay_offset_ms; speed 
   pencere    3 s P penceresi (spec: "3 s window")
   chunk      pencere sonu → onu kapatan chunk'ın kaynağa varışı (chunk'ın bitmesini bekleme, en fazla 2 s, + producer
              ve Kafka; varış anı kaynağın deserializer'ında ölçülür)
-  bekleme    kaynağa varış → özellik hazır (sıralama tamponu L + heartbeat'li watermark + UC2 ajandası)
+  bekleme    kaynağa varış → özellik hazır (sıralama tamponu L + heartbeat'li partition saati; UC2 ajandası buraya değil, skora girer)
   skor       hazır → yayın (model + ML platform; scorer'ın "scoring latency"si)
   toplam     origin → alarm yayını
     python py/latency_budget.py export/seismic RUN... [--json OUT]
