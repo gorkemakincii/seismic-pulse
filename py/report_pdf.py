@@ -23,6 +23,8 @@ code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f3f3f3; 
 pre { background: #f5f5f5; border: 1px solid #ddd; padding: 4pt; font-size: 6.3pt; line-height: 1.22;
       white-space: pre; overflow: hidden; page-break-inside: avoid; }  /* diyagram: satır kaydırma yok (≤ 125 karakter) */
 pre code { background: none; padding: 0; font-size: inherit; }  /* code'un 8.6pt'si pre içinde taşırıyordu */
+h1, h2, h3, p:has(+ pre), p:has(+ table) { page-break-after: avoid; }  /* başlık, bloğundan ayrı sayfaya düşmez */
+table:has(th:nth-child(10)) { font-size: 7.6pt; } table:has(th:nth-child(10)) :is(th, td) { padding: 2pt 3pt; white-space: nowrap; }
 img { max-width: 100%; page-break-inside: avoid; } hr { border: 0; border-top: 1px solid #ccc; }
 """
 
