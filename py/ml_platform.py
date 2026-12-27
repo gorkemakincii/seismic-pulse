@@ -72,8 +72,15 @@ def register(model_path, training_run_id, training_rows, metrics, out_root, run_
 
 
 def code_commit():
-    """git HEAD (12), eğitimi etkileyen dosyalarda değişiklik varsa -dirty (infra/run-job.sh ile aynı kural)."""
+    """git HEAD (12), eğitimi etkileyen dosyalarda değişiklik varsa -dirty; teslim zip'inde (.git yok) kökteki COMMIT
+    dosyası (infra/run-job.sh ile aynı kural)."""
     import subprocess
+    if not os.path.exists(os.path.join(ROOT, ".git")):
+        try:
+            with open(os.path.join(ROOT, "COMMIT"), encoding="utf-8") as f:
+                return f.read().strip() or "unknown"
+        except OSError:
+            return "unknown"
     try:
         c = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "--short=12", "HEAD"], text=True).strip()
         dirty = subprocess.check_output(["git", "-C", ROOT, "status", "--porcelain", "--", "py", "models", "features",

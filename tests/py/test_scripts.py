@@ -76,3 +76,51 @@ PY_TOOLS = sorted(os.path.relpath(os.path.join(b, f), ROOT) for d in ("py", "scr
 @pytest.mark.parametrize("path", PY_TOOLS)
 def test_python_tool_compiles(path, tmp_path):
     py_compile.compile(os.path.join(ROOT, path), cfile=str(tmp_path / "x.pyc"), doraise=True)
+
+
+# ------------------------------------------------------------------ teslim zip'i: .git yok, kökte COMMIT dosyası var
+def _tree_without_git(tmp_path, commit):
+    """run-job.sh + flink-run.sh, git'siz bir klasörde; `docker` yerine argümanlarını yazdıran bir betik."""
+    (tmp_path / "infra").mkdir()
+    for f in ("run-job.sh", "flink-run.sh"):
+        shutil.copy(os.path.join(ROOT, "infra", f), tmp_path / "infra" / f)
+        os.chmod(tmp_path / "infra" / f, 0o755)
+    if commit is not None:
+        (tmp_path / "COMMIT").write_text(commit, encoding="utf-8")
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "docker").write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n', encoding="utf-8")
+    os.chmod(fake / "docker", 0o755)
+    return dict(os.environ, PATH=f"{fake}{os.pathsep}{os.environ['PATH']}", GIT_CEILING_DIRECTORIES=str(tmp_path.parent))
+
+
+@pytest.mark.parametrize("commit, expected", [("0123456789ab\n", "0123456789ab"), ("0123456789ab\r\n", "0123456789ab"),
+                                              (None, "unknown")])
+def test_run_job_works_without_a_git_repository(tmp_path, commit, expected):
+    env = _tree_without_git(tmp_path, commit)
+    r = subprocess.run(["bash", str(tmp_path / "infra" / "run-job.sh"), "bounded", "x1", "--uc", "1"],
+                       capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    args = r.stdout.splitlines()
+    assert args[args.index("--code-commit") + 1] == expected
+    assert "fatal" not in r.stderr
+
+
+@pytest.mark.parametrize("commit, expected", [("0123456789ab\n", "0123456789ab"), (None, "unknown")])
+def test_code_commit_works_without_a_git_repository(tmp_path, monkeypatch, capfd, commit, expected):
+    import ml_platform
+    if commit is not None:
+        (tmp_path / "COMMIT").write_text(commit, encoding="utf-8")
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    monkeypatch.setattr(ml_platform, "ROOT", str(tmp_path))
+    assert ml_platform.code_commit() == expected
+    assert "fatal" not in capfd.readouterr().err
+
+
+@pytest.mark.parametrize("path", [p for p in SCRIPTS if "produce_to.py\" waveform"
+                                  in open(os.path.join(ROOT, p), encoding="utf-8").read()])
+def test_waveform_producer_uses_the_prefetched_cache(path):
+    """scripts/prefetch_waveforms.py cache/waveforms'a indirir; --cache verilmezse producer 6,4 GB'ı yeniden indirir."""
+    text = open(os.path.join(ROOT, path), encoding="utf-8").read().replace("\\\n", " ")
+    calls = [ln for ln in text.splitlines() if 'produce_to.py" waveform' in ln]
+    assert calls and all("--cache" in ln for ln in calls), calls

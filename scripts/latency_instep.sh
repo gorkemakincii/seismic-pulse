@@ -24,7 +24,7 @@ W=$(( $(date +%s%3N) + ${LEAD_S:-120} * 1000 ))   # katalog geçmişi ve job ba�
   --pace-until "$END" --speed 1 --wall-zero "$W" --log "$LOG" > "$OUT/catalog_producer.log" 2>&1 &
 CP=$!
 "$PY" "$ROOT/py/produce_to.py" waveform "$WT" --stations all --start "$START" --end "$END" --speed 1 \
-  --wall-zero "$W" --log "$LOG" > "$OUT/waveform_producer.log" 2>&1 &
+  --wall-zero "$W" --cache "$ROOT/cache/waveforms" --log "$LOG" > "$OUT/waveform_producer.log" 2>&1 &
 WP=$!
 for i in $(seq 1 120); do grep -q "\"topic\": \"$WT\"" "$LOG" 2>/dev/null && break; sleep 1; done
 grep -q "\"topic\": \"$WT\"" "$LOG" || { echo "waveform producer did not start"; kill $CP $WP; exit 1; }

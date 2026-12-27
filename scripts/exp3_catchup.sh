@@ -27,7 +27,7 @@ TARGET=$(( END_MS - 10000 ))   # son heartbeat − (L + 2 s) − heartbeat tanec
 if K --list | grep -qx "$TOPIC"; then echo "topic exists: $TOPIC"; exit 1; fi
 K --create --topic "$TOPIC" --partitions 12 --replication-factor 1 --config retention.ms=-1 --config max.message.bytes=2097152
 "$PY" "$ROOT/py/produce_to.py" waveform "$TOPIC" --stations all --start $START --end $END --speed max \
-  --log "$LOG" > "$OUT/producer.log" 2>&1 &
+  --cache "$ROOT/cache/waveforms" --log "$LOG" > "$OUT/producer.log" 2>&1 &
 PP=$!
 for i in $(seq 1 120); do grep -q "\"topic\": \"$TOPIC\"" "$LOG" 2>/dev/null && break; sleep 1; done
 "$ROOT/infra/run-job.sh" live "$V1" --uc 1,2,3,4 --model-versions forecast_m3_7d=v1,eew_magnitude=v1 \
