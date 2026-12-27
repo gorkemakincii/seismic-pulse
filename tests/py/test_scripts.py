@@ -124,3 +124,16 @@ def test_waveform_producer_uses_the_prefetched_cache(path):
     text = open(os.path.join(ROOT, path), encoding="utf-8").read().replace("\\\n", " ")
     calls = [ln for ln in text.splitlines() if 'produce_to.py" waveform' in ln]
     assert calls and all("--cache" in ln for ln in calls), calls
+
+
+@pytest.mark.parametrize("ready", [True, False])
+def test_wait_ready_fails_loudly_when_a_service_stays_down(tmp_path, ready):
+    """Rapor §4: `compose up`tan sonra HDFS ve HiveServer2 beklenir; hazır olmazsa zincir durur (hata kodu, servis adı)."""
+    fake = tmp_path / "bin" / "docker"
+    fake.parent.mkdir()
+    fake.write_text("#!/bin/sh\n" + ("echo 'Live datanodes (1)'\n" if ready else "case \"$*\" in *beeline*) exit 1;; esac\necho 'Live datanodes (1)'\n"))
+    fake.chmod(0o755)
+    env = dict(os.environ, PATH=str(fake.parent) + os.pathsep + os.environ["PATH"])
+    r = subprocess.run(["bash", os.path.join(ROOT, "infra", "wait-ready.sh"), "1"], env=env, capture_output=True, text=True)
+    assert (r.returncode == 0) is ready, r.stdout + r.stderr
+    assert "HiveServer2" in (r.stdout if ready else r.stderr)

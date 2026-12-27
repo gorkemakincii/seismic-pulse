@@ -36,8 +36,9 @@ python -m venv .venv && source .venv/Scripts/activate     # Linux and macOS: sou
 pip install -r requirements.txt
 unzip -q course-assets-v1.zip -d course-assets-v1         # gives course-assets-v1/course-assets-v1/
 python scripts/prefetch_waveforms.py --dates 2019-07-06   # the demo day; without --dates all 14 days (6.4 GB)
-bash infra/compose.sh up -d --build && bash infra/topics.sh && bash scripts/hive.sh -f infra/hive/contract.hql
-docker run --rm -v "$PWD":/w -v ~/.m2:/root/.m2 -w /w/flink-job maven:3.9.12-eclipse-temurin-21 mvn -q package
+bash infra/compose.sh up -d --build && bash infra/wait-ready.sh
+bash infra/topics.sh && bash scripts/hive.sh -f infra/hive/contract.hql
+bash infra/build-job.sh         # job jar and Java tests, in a Maven container
 python py/produce_to.py catalog seis.catalog.feed --start 2000-01-01T00:00:00Z --end 2020-01-15T00:00:00Z --speed max
 bash scripts/demo.sh            # 6-minute replay around the M7.1: triggers, candidates and alerts arriving, then Hive
 ```

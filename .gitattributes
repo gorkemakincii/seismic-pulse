@@ -1,1 +1,3 @@
 *.sh text eol=lf
+# koşuların kaydettiği SHA-256, LF dosyanındır; jar her makinede aynı kural dosyasını taşısın
+rules/*.yaml text eol=lf
