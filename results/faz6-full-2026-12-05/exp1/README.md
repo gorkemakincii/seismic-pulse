@@ -87,8 +87,9 @@ sınırında öldürüldü). Öz-test (`score_fast_selftest.txt`): üç ardış�
 - **Tekrar yok:** her tabloda satır sayısı = farklı anahtar sayısı (trigger 841 176, aday durum satırı 180 821 /
   182 908, tahmin 50 561 + 126 000 — iki koşuda; `hive_exp1_extra.txt`).
 - **Tam tier Dev tier'den kötü:** matched rate 0,37 (Dev günü 0,90) ve günde ~1 800 yanlış aday. 40 istasyonda trigger
-  hassasiyeti 0,24 iken (günde ~30 000 ON) referans ilişkilendirme (ilk istasyondan 15 s, 150 km) gürültü trigger'larından
-  çok sayıda 3 istasyonlu aday kurar; 5 istasyonlu Dev tier'de bu nadirdir. UC4'ün MAE'si 14 günde 0,94 (2018 eğitim
+  hassasiyeti 0,24 iken (günde ~30 000 ON) referans ilişkilendirme (ilk istasyondan 15 s, 150 km) katalogda eşi olmayan, en az
+  4 istasyonlu çok sayıda aday kurar (3 istasyonda kalanlar DISCARDED, orana girmez): M6.4'ten önceki sakin saatlerde saatte
+  16,9, 14 günde 74,7, yani çoğu artçı dizisinden (`results/review-2026-12-27/uc2_counts.txt`). UC4'ün MAE'si 14 günde 0,94 (2018 eğitim
   pencerelerinde 0,25): adayların çoğu küçük olaylarla ya da hiçbir olayla eşleşmez, model küçük olaylarda yukarı
   sapar (Dev tier: M < 3 için +0,54).
 - **Girdi:** kanonik topic'in ilk producer denemesi (`producer_14d.log`) heap eşitliği hatasıyla çöktü (`0dd4686`);

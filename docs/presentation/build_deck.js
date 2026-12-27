@@ -137,14 +137,14 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("UC1 and UC2 on the full tier: 40 stations, 14 days", { placeholder: "title" });
 stat(s, "uc1 p", 0.6, 1.6, 2.9, "0.244", "UC1 precision vs P picks", C.accent1);
 stat(s, "uc1 r", 3.6, 1.6, 2.9, "0.474", "UC1 recall; median trigger − pick 120 ms", C.accent1);
-stat(s, "uc2 matched", 6.6, 1.6, 2.9, "0.372", "UC2 matched rate of 50 575 candidates", C.accent2);
+stat(s, "uc2 matched", 6.6, 1.6, 2.9, "0.372", "UC2 matched rate: 14 886 of 39 983 candidates (DISCARDED excluded)", C.accent2);
 stat(s, "uc2 recall", 9.6, 1.6, 3.1, "0.815", "catalog recall, M ≥ 2.5 within 100 km", C.accent2);
 s.addText(bullets([
   "Course scorer; live f6-live14b-v1 and bounded f6-bounded14-p2 score identically",
-  "Reference methods give modest numbers: ~30 000 triggers a day, noise coincidences form 3-station candidates (1 793 false per day)",
-  "Hive: REVISED example 002a13753cf00ef3, late UNMATCHED → MATCHED 00380368f50805ca, busiest hour 240 candidates with 0 live ↔ bounded differences",
+  "Reference methods give modest numbers: ~30 000 triggers a day form 1 793 candidates a day of ≥ 4 stations that match no catalog event, most of them during the aftershock sequence",
+  "Hive: REVISED example 002a13753cf00ef3, late UNMATCHED → MATCHED 00380368f50805ca, busiest hour (07-06 05:00, not counting DISCARDED): 240 candidates, 0 live ↔ bounded differences",
 ]), { objectName: "uc12 bullets", isTextBox: true, x: 0.6, y: 3.3, w: 12.1, h: 3.0, fontSize: 16, color: C.text1, paraSpaceAfter: 8 });
-s.addNotes("Dev-tier baseline (5 stations, 07-06): UC1 0.401/0.384, UC2 matched 0.902. Full tier is harder because noise triggers among 40 stations build many candidates.");
+s.addNotes("Dev-tier baseline (5 stations, 07-06): UC1 0.401/0.384, UC2 matched 0.902. The matched rate leaves out the 10 592 DISCARDED candidates (3 stations); every counted one has at least 4 stations. Unmatched candidates per hour: 16.9 in the 17 quiet hours before the M6.4, 74.7 over the 14 days (results/review-2026-12-27).");
 
 // ---------------------------------------------------------------- 6 UC3
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
@@ -181,7 +181,7 @@ stat(s, "uc4 origin", 8.8, 3.2, 3.9, "8.2 s", "origin → alert for the M7.1; L 
 s.addText("Blind zone: Ridgecrest and Trona. M̂ saturates (M7.1 → 4.72): 3 s of P wave cannot size a large event. Same with the catalog in step (split UC2).", {
   objectName: "uc4 note", isTextBox: true, x: 8.8, y: 4.9, w: 3.9, h: 1.8, fontSize: 14, color: C.text1, valign: "top", margin: 0,
 });
-s.addNotes("Run f6-lat-m71-L1000 (M7.1) and f6-lat-m64-L1000 (M6.4). Two --speed 1 windows, L = 1 s and 5 s. MAE 0.253 on 2018, 0.941 over the 14 live days; 29 hits, 78 misses, 155 false alarms against catalog M >= 4 within 100 km.");
+s.addNotes("Run f6-lat-m71-L1000 (M7.1) and f6-lat-m64-L1000 (M6.4). Two --speed 1 windows, L = 1 s and 5 s. MAE 0.253 on 2018, 0.941 over the 14 live days; 29 hits, 78 misses, 155 false alarms against catalog M >= 4 within 100 km. Why 78 misses: 50 matched but the model said below 4 (37 of them M 4.0-4.5), 27 with no matching candidate among overlapping aftershocks, 1 without a prediction. All three events of M >= 5.5 were alerted. Breakdown: report section 5.4, results/review-2026-12-27/uc4_misses.txt.");
 
 // ---------------------------------------------------------------- 8 Kappa
 pres.addSection({ title: "Experiments" });
@@ -204,7 +204,7 @@ s.addNotes("Exp 3 ran as a parallel live job from offset 0 with its own consumer
 // ---------------------------------------------------------------- 9 robustness
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Experiments" });
 s.addText("Robustness: late data, a killed worker, throughput", { placeholder: "title" });
-stat(s, "exp2 stat", 0.6, 1.6, 3.8, "−96 %", "TRIGGER_ON when jitter 5 s > L 1 s: 31.5 % of chunks too late, warm-ups after every gap", C.accent1);
+stat(s, "exp2 stat", 0.6, 1.6, 3.8, "−96 %", "TRIGGER_ON when jitter 5 s > L 1 s, 31.5 % of chunks too late: −71 % at 5 stations with whole chunks, −99.99 % at the other 35", C.accent1);
 stat(s, "exp4 stat", 0.6, 3.5, 3.8, "0 / 0", "lost / duplicated rows in HDFS after a TaskManager SIGKILL in the M7.1 hour; first output 27.7 s after the kill", C.accent5);
 s.addChart(pres.charts.BAR, [{ name: "messages/s", labels: ["p = 1", "p = 2", "p = 4"], values: [186, 273, 315] }], {
   objectName: "throughput chart", x: 4.8, y: 1.5, w: 4.2, h: 4.6, barDir: "col", chartColors: [HEX.accent2], showLegend: false,
@@ -215,16 +215,16 @@ s.addChart(pres.charts.BAR, [{ name: "messages/s", labels: ["p = 1", "p = 2", "p
 });
 stat(s, "exp5 stat", 9.4, 1.6, 3.3, "7.2×", "smaller station health in Parquet than Avro", C.accent2);
 stat(s, "exp5 query", 9.4, 3.5, 3.3, "4.9×", "faster Hive query (1.9× at equal file count: small files cost the rest)", C.accent2);
-s.addNotes("Runs exp2-j5-L1000 (late data), f6-exp4d (kill), f6-bounded14-p1/p2/p4 (throughput: 186 483 / 273 279 / 315 433 messages/s). Identical output at p = 1/2/4. Sub-linear scaling: UC2-UC4 are single-key operators, and Kafka, HDFS and Hive share the laptop.");
+s.addNotes("Late data: the split follows the course chunker (30 whole chunks a minute at 5 stations, 60 pieces of 199 + 1 samples at 35); an association, not isolated in a controlled run. Recall over all picks 0.011 (the scorer prints 0.060 because it counts only stations with triggers). Runs exp2-j5-L1000 (late data), f6-exp4d (kill), f6-bounded14-p1/p2/p4 (throughput: 186 483 / 273 279 / 315 433 messages/s). Identical output at p = 1/2/4. Sub-linear scaling: UC2-UC4 are single-key operators, and Kafka, HDFS and Hive share the laptop.");
 
 // ---------------------------------------------------------------- 10 honest limits
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Experiments" });
 s.addText("What we would tell the next group", { placeholder: "title" });
 card(s, "limit 1", 0.6, 1.6, 3.9, 2.4, "Catalog in step: fixed, measured", "One UC2 operator waited for the catalog watermark: in step, alerts were delayed up to 44 s. Split UC2: same decisions and latency.", C.accent1);
 card(s, "limit 2", 4.7, 1.6, 3.9, 2.4, "Modest reference models", "UC1 recall 0.47, UC4 underestimates large events by 2–2.4 units, UC3 v1 collapses outside its range.", C.accent3);
-card(s, "limit 3", 8.8, 1.6, 3.9, 2.4, "Course chunker", "199 + 1-sample chunks: 59.3 M messages instead of ~24 M; we treat the pieces as contiguous.", C.accent4);
+card(s, "limit 3", 8.8, 1.6, 3.9, 2.4, "Course chunker", "199 + 1-sample chunks at 35 of 40 stations: 59.3 M messages instead of ~24 M; we treat the pieces as contiguous.", C.accent4);
 card(s, "limit 4", 0.6, 4.3, 3.9, 2.4, "v2: parallel, catch-up at 1 day", "14 days ran side by side; a late v2 caught up one full-tier day in 49 s; course scorer: v2 skill 0.41.", C.accent2);
-card(s, "limit 5", 4.7, 4.3, 3.9, 2.4, "Small files", "One file per checkpoint and partition: 786 Avro files for 14 days of station health; no compaction.", C.accent5);
+card(s, "limit 5", 4.7, 4.3, 3.9, 2.4, "Small files", "One file per checkpoint and partition: 12 321 files from the 14-day live run, 786 of station health; no compaction.", C.accent5);
 card(s, "limit 6", 8.8, 4.3, 3.9, 2.4, "One laptop", "Latency only at --speed 1 in two windows; Kafka, HDFS, Hive and Flink share 20 cores.", C.accent6);
 s.addNotes("Report section 10 lists all limits with evidence; docs/report_notes.md has the design rationale.");
 

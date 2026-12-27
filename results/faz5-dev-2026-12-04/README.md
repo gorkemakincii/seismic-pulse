@@ -1,6 +1,6 @@
 # Faz 5 — UC4 erken büyüklük tahmini + ortak ML platformu (2026-12-04)
 
-Bitti kriteri (ROADMAP Faz 5): MAE 2018 + 2019, hit/miss/false alarm, gecikme p50/p95, şehir başına lead time + kör
+Bitti kriteri (Faz 5): MAE 2018 + 2019, hit/miss/false alarm, gecikme p50/p95, şehir başına lead time + kör
 bölge, L = 1 s / 5 s gecikme bütçesi, büyük depremlerin küçümsenmesi.
 
 **Durum:** kod, eğitim, ML platformu, MAE (2018 doğrulama + 2019 Dev tier günü), hit/miss/false alarm, küçümseme ve

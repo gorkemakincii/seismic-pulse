@@ -1,6 +1,6 @@
 # Faz 4 — UC3 bölge profilleri ve 7 günlük tahmin (2026-12-04)
 
-Bitti kriteri (ROADMAP Faz 4): scorer UC3 + 2 grafik + fixture testleri. **Karşılandı.**
+Bitti kriteri (Faz 4): scorer UC3 + 2 grafik + fixture testleri. **Karşılandı.**
 
 Girdi: kursun katalog feed'inin tamamı (2000-01-01 → 2020-01-15, 797 911 kayıt; heartbeat'lerle 11,3 M mesaj),
 `catalog_producer.py --speed max`. UC3 yalnız katalogla çalışır (`--uc 3` waveform okumaz). rule_version v1,

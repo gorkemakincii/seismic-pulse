@@ -9,14 +9,19 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 BG, FG, DIM, PROMPT = (24, 26, 33), (220, 223, 228), (130, 136, 150), (120, 200, 120)
-FONT = "C:/Windows/Fonts/consola.ttf"
+# eş aralıklı yazı tipi şart: orantılı yazı tipinde tablo sütunları kayar
+FONTS = ("C:/Windows/Fonts/consola.ttf", "DejaVuSansMono.ttf", "LiberationMono-Regular.ttf", "/System/Library/Fonts/Menlo.ttc")
 
 
 def render(lines, cmd, out, size=15):
-    try:
-        font = ImageFont.truetype(FONT, size)
-    except OSError:
-        font = ImageFont.load_default()
+    for name in FONTS:
+        try:
+            font = ImageFont.truetype(name, size)
+            break
+        except OSError:
+            continue
+    else:
+        sys.exit("term_png: no monospaced font found (" + ", ".join(FONTS) + ")")
     w = int(font.getlength("M"))
     h = size + 4
     cols = max([len(cmd) + 2] + [len(x) for x in lines])

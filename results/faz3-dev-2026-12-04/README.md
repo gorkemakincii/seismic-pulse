@@ -1,6 +1,6 @@
 # Faz 3 — UC2 adaylar ve katalog eşleştirme (2026-12-04)
 
-Bitti kriteri (ROADMAP Faz 3): scorer UC2 çıktısı + 3 örnek sorgu kayıtlı. **Karşılandı.**
+Bitti kriteri (Faz 3): scorer UC2 çıktısı + 3 örnek sorgu kayıtlı. **Karşılandı.**
 
 Girdi: Dev tier (CLC, JRC2, SLA, SRT, TOW2), 2019-07-06 tam gün, `--speed max`, jitter yok; katalog feed'i
 2019-06-04 → 2020-01-15 (`catalog_producer.py --speed max`, 124 124 kayıt). L = 1 s, rule_version v1. Kod: `d474bf5`.

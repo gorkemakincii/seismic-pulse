@@ -262,3 +262,10 @@ HDFS'in volume'u yok, yeniden başlatmadan önce `export/` yedeğinin güncel ol
 
 ### 10 Ara — teslim hazırlığı
 İsim / öğrenci no rapor satır 3 ve slayt 1'de (Görkem Ege Akıncı — 05220000315, Mert Akyıldız — 05220000358); AI kullanımı beyan edilmiyor (grup kararı). PDF ve slaytlar yeniden üretildi, zip `bash scripts/package.sh` ile. Rapor testleri 187 geçti; 2 kırmızı yalnız Windows ortamından (test_a1: kurs paketi `course-assets-v1/course-assets-v1/` iç içe; test_a4: pdftotext çıktısı cp1252 okunuyor, UTF-8 ile içerik kontrolü geçti).
+
+### 27 Ara — ikinci son inceleme ve düzeltmeler (branch `review2-duzeltmeleri`)
+Bütün iş spec'e göre yeniden okundu, kritik koşular tekrarlandı (kill testi 0 / 0; sayılar raporla aynı). Düzeltilenler: zip'ten
+(git'siz) job ve eğitim başlatma (`COMMIT` dosyası), iki betikte eksik `--cache`, rapor §4'ün adımları (`.venv`, `unzip -d`,
+`export.sh`, `--register-only`). Raporda matched rate'in açıklaması, 35/40 istasyon, 78 kaçırma ve 155 yanlış alarmın dökümü,
+deney 2'nin istasyon ayrımı, 45 olay, uzaklıklar; yeni Ek A (scorer JSON'ları, `py/report_appendix.py`). Yeni sayıların kanıtı:
+`results/review-2026-12-27/`. Resmi koşular, kurallar ve modeller değişmedi.

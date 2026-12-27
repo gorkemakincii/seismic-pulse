@@ -156,7 +156,7 @@ def main():
               "metrics": metrics}
     text = json.dumps(report, indent=1)
     if a.report:
-        os.makedirs(os.path.dirname(a.report), exist_ok=True)
+        os.makedirs(os.path.dirname(a.report) or ".", exist_ok=True)
         open(a.report, "w").write(text)
     print(text)
 

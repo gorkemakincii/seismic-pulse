@@ -1,6 +1,6 @@
 # Faz 1 — ortak altyapı, Dev tier denemesi (2026-12-04)
 
-Bitti kriteri (ROADMAP Faz 1): boş bir job live ve bounded koşup experiment_runs'a yazıyor, scorer hata vermeden okuyor. **Karşılandı.**
+Bitti kriteri (Faz 1): boş bir job live ve bounded koşup experiment_runs'a yazıyor, scorer hata vermeden okuyor. **Karşılandı.**
 
 Kod: commit `f87540f` (experiment_runs.code_commit). Girdi: topic'te spike'ın `--jitter 5` verisi (Dev tier, 03:00–03:20).
 

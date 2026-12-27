@@ -31,8 +31,9 @@ import java.util.TreeMap;
  *   <li>run_id benzersiz mi (experiment_runs'ta dosyası yoksa devam);</li>
  *   <li>kaynak offset'leri sabitlenir: başlangıç (--start ya da earliest), bounded için son (--end ya da şu anki latest);</li>
  *   <li>aynı {@link Pipeline#build} grafiği kurulur;</li>
- *   <li>live: job gönderilir, experiment_runs satırı hemen yazılır (end_time boş);
- *       bounded: job bitene kadar beklenir (attached çalıştırılmalı), satır bitişte yazılır.</li>
+ *   <li>experiment_runs satırı iki modda da job gönderilmeden önce yazılır (end_time boş). live: job gönderilir, end_time'ı
+ *       scripts/stop-live.sh yazar; bounded: job bitene kadar beklenir (attached çalıştırılmalı), bitişte aynı satıra
+ *       end_time ve sonuç sayaçları eklenir.</li>
  * </ol>
  */
 public final class Launcher {

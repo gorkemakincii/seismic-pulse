@@ -1,0 +1,7 @@
+chunks/min stations  accepted  too late   share ON jitter 0 ON j5-L1
+        30        5    194487     21513   10.0%        5415     1575
+       60+       35   1996690    985088   33.0%       37016        3
+stations with 30 chunks/min: CI.AVM..HHZ, CI.DAW..HHZ, CI.FDR..HHZ, CI.POR..HHZ, CI.WBM..HHZ
+stations with a TRIGGER_ON in exp2-j5-L1000: 8
+exp2-j0-L1000: picks scored 25175, matched 10699, recall 0.4250, over the 25175 picks of all 40 stations 0.4250
+exp2-j5-L1000: picks scored 4549, matched 272, recall 0.0598, over the 25175 picks of all 40 stations 0.0108

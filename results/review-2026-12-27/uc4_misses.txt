@@ -1,0 +1,10 @@
+f6-bounded14-p2: events M >= 4 within 100 km 107, hits 29, misses 78
+outcome                                                events  median M   M 4.0-4.5   M 4.5-5.0   M 5.0-5.5    M >= 5.5
+matched, M_hat < 4                                         50      4.25          37          12           1           0
+hit                                                        29      4.49          15          10           1           3
+no match: no candidate                                     10      4.26           8           2           0           0
+no match: candidate went to another event                   8      4.28           5           3           0           0
+no match: only a candidate opened before the origin         5      4.19           4           1           0           0
+no match: only DISCARDED candidates                         4      4.13           4           0           0           0
+matched, no prediction                                      1      4.50           0           1           0           0
+false alarms 155: no catalog event, UNMATCHED 55, no catalog event, DISCARDED 47, matched to M 3-4 41, matched to M < 3 11, no catalog event, REVISED 1

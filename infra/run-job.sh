@@ -4,15 +4,21 @@
 #   infra/run-job.sh bounded RUN_ID [--start ISO --end ISO ...]        (attached; satır başta, end_time bitişte)
 #   SAVEPOINT=<chk yolu> infra/run-job.sh live RUN_ID ... --resume       (aynı run_id ile checkpoint'ten devam)
 #   PARALLELISM=4 infra/run-job.sh bounded RUN_ID ...                    (job paralelliği; varsayılan küme ayarı 2)
-# Ekler: --code-commit (git HEAD, değişiklik varsa -dirty), --replay-speed/--replay-offset-ms (replay_log.jsonl'deki
+# Ekler: --code-commit (git HEAD, değişiklik varsa -dirty; teslim zip'inde COMMIT dosyası), --replay-speed/--replay-offset-ms (replay_log.jsonl'deki
 # son waveform satırı; REPLAY_LOG ile değiştirilebilir).
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })"
 export MSYS_NO_PATHCONV=1  # Git Bash (Windows): docker exec yolları çevrilmesin; ROOT zaten C:/... biçimindedir
 MODE=$1; RUN_ID=$2; shift 2 || { echo "usage: $0 live|bounded RUN_ID [arguments]"; exit 2; }
-COMMIT=$(git -C "$ROOT" rev-parse --short=12 HEAD)
-# jar'a giren her şey: kod, kurallar, modeller, statik özellik dosyaları (takip edilmeyen dosyalar dahil)
-[[ -z "$(git -C "$ROOT" status --porcelain -- flink-job/src flink-job/pom.xml rules models features)" ]] || COMMIT="$COMMIT-dirty"
+if [[ -e "$ROOT/.git" ]]; then
+  COMMIT=$(git -C "$ROOT" rev-parse --short=12 HEAD)
+  # jar'a giren her şey: kod, kurallar, modeller, statik özellik dosyaları (takip edilmeyen dosyalar dahil)
+  [[ -z "$(git -C "$ROOT" status --porcelain -- flink-job/src flink-job/pom.xml rules models features)" ]] || COMMIT="$COMMIT-dirty"
+elif [[ -f "$ROOT/COMMIT" ]]; then   # teslim zip'i: scripts/package.sh paketlenen commit'i bu dosyaya yazar
+  COMMIT=$(tr -d '[:space:]' < "$ROOT/COMMIT")
+else
+  COMMIT=unknown
+fi
 REPLAY_LOG=${REPLAY_LOG:-$ROOT/replay_log.jsonl}
 # Windows'ta python3 yok (ya da Store yönlendiricisi): önce projenin venv'i
 PY=""; for c in "$ROOT/.venv/Scripts/python.exe" "$ROOT/.venv/bin/python" python3 python; do
@@ -21,7 +27,7 @@ done
 extra=()
 if [[ -f "$REPLAY_LOG" ]]; then
   [[ -n "$PY" ]] || { echo "run-job: python not found, cannot read replay_offset_ms" >&2; exit 2; }
-  # Job'ın okuduğu chunk topic'ine yazan son waveform başlangıç satırı (producer job'dan önce başlatılır, STATUS §4;
+  # Job'ın okuduğu chunk topic'ine yazan son waveform başlangıç satırı (producer job'dan önce başlatılır;
   # kursun producer'ı topic yazmaz → seis.waveform.chunks; py/produce_to.py topic'i ekler). Seçilen satır yazdırılır.
   TOPIC=seis.waveform.chunks; prev=""; UCS=""; LAT=1000; SLACK=""
   for x in "$@"; do
