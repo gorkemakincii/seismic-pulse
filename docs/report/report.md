@@ -158,10 +158,10 @@ filter with `py/export_subset.py` and score with `py/score_fast.py` (§5).
 
 ```bash
 bash infra/compose.sh up -d --build            # Kafka, HDFS, Hive, Flink (first time: builds the Flink image)
+bash infra/wait-ready.sh                       # until HDFS and HiveServer2 answer; creates the HDFS directories
 bash infra/topics.sh                           # source and derived topics, retention -1
 bash scripts/hive.sh -f infra/hive/contract.hql
-# build the job (Java 21, Maven) — tests run in a Linux container
-docker run --rm -v "$PWD":/w -v ~/.m2:/root/.m2 -w /w/flink-job maven:3.9.12-eclipse-temurin-21 mvn -q package
+bash infra/build-job.sh                        # job jar and Java tests in a Linux container (Java 21, Maven)
 # canonical replay set: produced once and kept (retention -1); py/produce_to.py runs the course producers unchanged
 # (topic name + a FIFO tie-break for the producer's heap, which crashed on equal send times in the 14-day set)
 python py/produce_to.py catalog  seis.catalog.feed --start 2000-01-01T00:00:00Z --end 2020-01-15T00:00:00Z --speed max
@@ -206,8 +206,8 @@ bash scripts/load_catalog_csv.sh                     # course catalog CSV -> HDF
 Rebuild the job jar after training (models and rules are embedded in it). The v1 models were first fitted on the
 feature runs `uc4-train-features-3` and `uc3-features-1` (named inside `models/*/v1.json`); after the provenance fixes
 they were re-fitted with `--register-only` on `uc4-train-features-4` and `uc3-features-2`, which checks that the
-coefficients are identical (relative difference < 1e-6) and registers the model without rewriting its JSON. Without `--register-only` the trainer refuses to overwrite an existing
-version. The registered SHA-256 is that of the file on our Windows machine, with CRLF line ends; the same JSON has LF in
+coefficients are identical (UC3: relative difference < 1e-6, UC4: absolute < 1e-9) and registers the model without
+rewriting its JSON. Without `--register-only` the trainer refuses to overwrite an existing version. The registered SHA-256 is that of the file on our Windows machine, with CRLF line ends; the same JSON has LF in
 this archive and hashes differently (`eew_magnitude` v1: `1c100a1a…` registered, `dbc58f03…` here; `unix2dos` gives the
 registered value back). The rule files have LF in both. Experiments: `scripts/exp2_late.sh`,
 `scripts/exp3_v2.sh`, `scripts/exp4_kill.sh`, `scripts/exp5_formats.sh`, `scripts/exp5_isolated.sh`; the two
@@ -336,7 +336,7 @@ reaching further is not followed — on the full tier 99.6 % of our group matche
 a REVISED row is written 600 s after the change (`revision_debounce_s`), so that a burst of catalog revisions produces one
 REVISED row instead of several, which the scorer's final-state rule cannot order; and REVISED marks a changed partner: a
 revision that leaves the partner in place writes no candidate row, so `catalog_version` is the version at the time of the
-match (older than the final one for 14 435 of the 14 886 matched candidates; the UC4 labels do follow every version, §5.5).
+match (older than the final one for 14 429 of the 14 886 matched candidates; the UC4 labels do follow every version, §5.5).
 
 **Scorer** (full tier `results/faz6-full-2026-12-05/exp1/`, Dev baseline `results/faz3-dev-2026-12-04/`):
 
@@ -1022,8 +1022,9 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
 
 ## Appendix A — Course scorer output
 
-The JSON the course scorer wrote for the runs behind §5 and §6, copied from the evidence files by
-`py/report_appendix.py`. Only the calibration lists of UC3 are left out here (ten bins per period; the plot is in §5.3).
+The JSON the course scorer wrote for the main runs of §5 and §6, copied from the evidence files by
+`py/report_appendix.py`. Only the calibration lists of UC3 are left out here (ten bins per period; the plot is in §5.3). The
+scorer output of the other runs is next to them under `results/`.
 
 <!-- scorer-json:begin -->
 

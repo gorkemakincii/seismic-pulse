@@ -142,7 +142,7 @@ stat(s, "uc2 recall", 9.6, 1.6, 3.1, "0.815", "catalog recall, M ≥ 2.5 within 
 s.addText(bullets([
   "Course scorer; live f6-live14b-v1 and bounded f6-bounded14-p2 score identically",
   "Reference methods give modest numbers: ~30 000 triggers a day form 1 793 candidates a day of ≥ 4 stations that match no catalog event, most of them during the aftershock sequence",
-  "Hive: REVISED example 002a13753cf00ef3, late UNMATCHED → MATCHED 00380368f50805ca, busiest hour 240 candidates with 0 live ↔ bounded differences",
+  "Hive: REVISED example 002a13753cf00ef3, late UNMATCHED → MATCHED 00380368f50805ca, busiest hour (07-06 05:00, not counting DISCARDED): 240 candidates, 0 live ↔ bounded differences",
 ]), { objectName: "uc12 bullets", isTextBox: true, x: 0.6, y: 3.3, w: 12.1, h: 3.0, fontSize: 16, color: C.text1, paraSpaceAfter: 8 });
 s.addNotes("Dev-tier baseline (5 stations, 07-06): UC1 0.401/0.384, UC2 matched 0.902. The matched rate leaves out the 10 592 DISCARDED candidates (3 stations); every counted one has at least 4 stations. Unmatched candidates per hour: 16.9 in the 17 quiet hours before the M6.4, 74.7 over the 14 days (results/review-2026-12-27).");
 

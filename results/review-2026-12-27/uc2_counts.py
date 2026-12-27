@@ -4,7 +4,7 @@
 
 1) stations per candidate and the unmatched candidates per hour, before the M6.4 and over the whole window;
 2) candidates per clock hour with and without DISCARDED (the "busiest hour");
-3) matched candidates whose last row carries an older catalog_version than the final one (same partner, no REVISED row);
+3) matched candidates whose last row in time carries an older catalog_version than the final one (same partner, no REVISED row);
 4) files a live run left per table (LIVE_DIR: the run's rows copied file by file with py/export_subset.py).
 """
 import collections
@@ -41,7 +41,13 @@ def main(export, run, live_dir, start, end):
         h = collections.Counter((c["first_trigger_event_ms"] - t0) // 3_600_000 for c in group.values())
         print(f"busiest hours, {name}:", ", ".join(
             f"07-{4 + int(x) // 24:02d} {int(x) % 24:02d}:00 {n}" for x, n in h.most_common(3)))
-    partner = [(c["catalog_event_id"], c["catalog_version"]) for c in kept.values() if c.get("catalog_event_id")]
+    # last row by state_event_ms: the scorer's final row breaks ties of (state, version) by file order
+    last = {}
+    for r in S.load(export, "candidates_avro", run):
+        k = r["candidate_id"]
+        if k in kept and (k not in last or r["state_event_ms"] > last[k]["state_event_ms"]):
+            last[k] = r
+    partner = [(c["catalog_event_id"], c["catalog_version"]) for c in last.values() if c.get("catalog_event_id")]
     print(f"candidates with a partner {len(partner)}, row older than the partner's final version "
           f"{sum(v < cat[e]['version'] for e, v in partner)}")
     files = {t: sum(len(f) for _, _, f in os.walk(os.path.join(live_dir, t))) for t in sorted(os.listdir(live_dir))}

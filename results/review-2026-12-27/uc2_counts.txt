@@ -3,5 +3,5 @@ stations: DISCARDED {3: 10592} | not DISCARDED min 4 median matched 10.0 median 
 unmatched per hour: 2019-07-04T00:00:00Z..2019-07-04T17:00:00Z 16.9, whole window 74.7
 busiest hours, all candidates: 07-06 08:00 242, 07-06 05:00 240, 07-06 07:00 235
 busiest hours, without DISCARDED: 07-06 05:00 202, 07-06 08:00 200, 07-06 07:00 191
-candidates with a partner 14886, row older than the partner's final version 14435
+candidates with a partner 14886, row older than the partner's final version 14429
 files of the live run: 12321 {'candidates_avro': 1683, 'evaluation_avro': 3325, 'labels_avro': 3335, 'predictions_avro': 1214, 'region_profiles_pq': 450, 'station_health_avro': 786, 'triggers_avro': 764, 'uc4_features_avro': 764}
