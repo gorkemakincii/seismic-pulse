@@ -1,0 +1,3 @@
+f6-bounded14-p2: 40 stations, 20160 minutes, gap seconds 587739
+minutes without a row: {'CI.CLC..HHZ': 6898}
+largest gap in one row: 413939 s at CI.CLC..HHZ (70% of all gap seconds)

@@ -1,0 +1,4 @@
+M6.4 38443183: epicentral km Ridgecrest 17.6, Trona 13.5; nearest station CI.CLC..HHZ 14.9 km epicentral, 18.3 km hypocentral
+M7.1 38457511: epicentral km Ridgecrest 17.6, Trona 20.4; nearest station CI.CLC..HHZ 5.1 km epicentral, 9.5 km hypocentral
+M6.4: first three stations after the P arrival CI.CLC +3.13 s, CI.SRT +4.58 s, CI.CCC +4.79 s
+M6.4: third trigger of the candidate that matched +7.11 s; a candidate opened by CI.CLC would have had its third at +4.79 s: 2.32 s later
