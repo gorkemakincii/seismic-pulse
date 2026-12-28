@@ -10,4 +10,5 @@ scikit-learn==1.9.1
 matplotlib==3.11.2
 pillow==13.0.0
 Markdown==3.11.4
+pypdf==6.21.4
 requests==2.34.2

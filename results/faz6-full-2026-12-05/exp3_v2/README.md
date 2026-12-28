@@ -64,7 +64,8 @@ durumda rastgele seçiyordu ve birkaç adayı CONFIRMED/PRELIMINARY gösteriyord
 Kursun scorer'ı v1 koşusunu (f6-live14b-v1) deney 1'de skorladı (`../exp1/scorer_f6-live14b-v1_uc*.json`: UC1
 P / R 0,244 / 0,474, UC2 matched rate 0,372, UC3 skill 0,331, UC4 MAE 0,941). v2 koşusu scorer'la skorlanmadı: 14 günün
 alt kümesini çıkarma işi makinenin belleği daraldığında durduruldu; v1 ↔ v2 karşılaştırması bu yüzden Hive'da (yukarıdaki
-sayılar) ve UC3 için aşağıdaki Brier tablosunda (aynı slotlar, olgun etiketler).
+sayılar) ve UC3 için aşağıdaki Brier tablosunda (aynı slotlar, olgun etiketler). (28 Aralık: 14 günlük v2, bounded koşu
+`f7-bounded14-v2` ile skorlandı: `results/exp3-v2-14days-2026-12-28/`.)
 
 **Model v2, aynı slotlar (2019-07-04 → 2019-12-31, warm-up dışı, olgun etiket; n = 101 360):**
 
