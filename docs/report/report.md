@@ -67,6 +67,7 @@ partition's own clock (last heartbeat − L − 1) and turned idleness off (ever
 After that every live/bounded comparison in the project has been identical up to the explained tail.
 
 ![Spike: live Avro and bounded Parquet read by Hive](img/hive_spike.png)
+*Figure 1. Technology spike: live Avro and bounded Parquet read by Hive (spike-live-j0, spike-bounded-j0)*
 
 ## 3. Deployment
 
@@ -223,8 +224,10 @@ The screenshots are from the rehearsal `demo-prova2`, recorded before the script
 English; the stream lines are the records themselves.
 
 ![demo stream](img/demo_stream.png)
+*Figure 2. Live demo: triggers, candidate states and UC4 alerts as they arrive on Kafka (rehearsal demo-prova2)*
 
 ![demo: the same run queried in Hive after the stop](img/demo_hive.png)
+*Figure 3. Live demo: the same run queried in Hive after the stop (demo-prova2)*
 
 ## 5. Use cases and their acceptance checks (spec §4)
 
@@ -293,6 +296,7 @@ minutes — the M7.1 at 03:19:53 doubles the rate; `infra/hive/uc1_window.hql`);
 `results/faz2-dev-2026-12-04/hive_queries.txt`.
 
 ![UC1 in Hive, full tier](img/hive_uc1_full.png)
+*Figure 4. UC1 in Hive, full tier, M7.1 hour (f6-instep-m71-L1000)*
 
 ### 5.2 UC2 — Candidates and catalog matching
 
@@ -340,6 +344,7 @@ unfinished tail (§6.1).
 The full-tier 14-day comparison of every candidate state row is in §6.1.
 
 ![UC2 acceptance in Hive](img/hive_uc2.png)
+*Figure 5. UC2 acceptance in Hive: REVISED, late UNMATCHED → MATCHED and the busiest hour (f6-live14b-v1, f6-bounded14-p2)*
 
 ### 5.3 UC3 — Regional profiles and forecasting
 
@@ -380,6 +385,13 @@ The same Brier comes out of three independent computations to 12 decimals: the P
 scorer (final catalog) and Flink's own delayed-label join (`evaluation_avro`, labels at t + 14 d). Live = bounded
 (`uc3-bounded-3/reconcile.json`): region profiles, predictions, labels and evaluation identical.
 
+**Calibration (2019, v1, all 204 400 cell-slots, uc3-score-v1c).** 97 % of the slots have a forecast below 0.1, and there the
+model is well calibrated (mean forecast 0.011, observed 0.013). Between 0.1 and 0.4 it is under-confident: mean forecasts of
+0.14, 0.24 and 0.34 verify at 0.18, 0.39 and 0.59. From 0.4 to 0.9 the bins follow the diagonal more closely but hold only 31–79
+slots each, so they say little. The top bin is over-confident: 383 slots with a mean forecast of 0.99 verify at 0.90. In 2018, a
+year without a large sequence, the error between 0.1 and 0.4 has the opposite sign (0.14, 0.23 and 0.34 verify at 0.09, 0.06 and
+0.06), so one fixed recalibration curve would not correct both years (`results/fixes-2026-12-05/uc3-score-v1c/scorer.json`).
+
 **What the model saw in the Ridgecrest cell.** Before the M6.4 (slot 2019-07-04 12:00) the cell had one event in 7 days,
 three in 30 and no M ≥ 3 since the live state began on 2019-06-04 (hours_since_m3 at its cap of 8 760 h, which with
 30 days of warm-up means "none in the last 30 days", not "none in a year"): forecast 0.011, below the base rate 0.050 — no
@@ -393,10 +405,13 @@ towards 0 because the raw `rate_ratio_7d` (≈ 2 700, far outside training) has 
 features, experiment 3) removes this.
 
 ![UC3 n_30d check in Hive](img/hive_uc3_n30d.png)
+*Figure 6. UC3: n_30d of three cells against an independent Hive query (f6-live14b-v1)*
 
 ![UC3 calibration 2019 (uc3-score-v1c)](../../results/fixes-2026-12-05/uc3_calibration_2019.png)
+*Figure 7. UC3 calibration in 10 bins, 2019, model v1 (uc3-score-v1c)*
 
 ![Ridgecrest cell 4–17 July 2019 (uc3-live-3)](../../results/fixes-2026-12-05/uc3_ridgecrest_cell.png)
+*Figure 8. UC3 forecasts of the Ridgecrest cell, 4–17 July 2019, with the M6.4 and M7.1 marked (uc3-live-3)*
 
 ### 5.4 UC4 — Experimental early magnitude and alert latency
 
@@ -509,6 +524,7 @@ scorer's decision and splits it by reason; `results/faz6-full-2026-12-05/latency
 14 days (f6-live14b-v1) there are 155 false alarms, about 11 per day.
 
 ![UC4 acceptance in Hive, full tier, M7.1 hour](img/hive_uc4_full.png)
+*Figure 9. UC4 acceptance in Hive, full tier, M7.1 hour (f6-instep-m71-L1000)*
 
 ### 5.5 The shared ML platform (spec §4.5)
 
@@ -532,6 +548,7 @@ files `scripts/publish_ml.sh` publishes to `/seismic/bounded/model_registry/`; t
 row is in the full `experiment_runs` dump, `results/faz6-full-2026-12-05/experiment_runs_all.txt`).
 
 ![model registry](img/ml_registry.png)
+*Figure 10. Model registry: three model versions with training run, commit and SHA-256*
 
 ## 6. Experiments (spec §5)
 
@@ -567,7 +584,9 @@ reached decisions that the bounded run takes at the end of its input (watermark 
 minutes of the 40 stations (80 rows), the 24-hour UNMATCHED decision for the candidates of the last day (2 034 rows), 53
 MATCHED/REVISED rows from catalog versions published after the horizon, and the 872 UC4 labels that follow from them.
 Nothing differs in value, nothing exists only live, and nothing is missing before the horizon: **0 unexplained
-differences.** One detail: 229 (station, minute) keys carry two health rows in *both* runs — when a long outage ends,
+differences.** The 14 846 matches count candidates that hold a catalog event in their final state. The same live run ends with 13 461 MATCHED
+and 1 422 REVISED candidates, 14 883 in all (`exp3_v2/hive_exp3_states.txt`); the other 37 are REVISED rows without an event, candidates that lost their
+partner to another candidate or to a revision and found no new one. One detail: 229 (station, minute) keys carry two health rows in *both* runs — when a long outage ends,
 the part of the gap learned after the minute's row was written arrives as an additional row for that minute (rows are
 additive; `HealthGapTest`, the scorer sums them), so health is compared as a multiset of rows.
 
@@ -581,6 +600,7 @@ exactly the 59 301 449 messages of the successful producer run (sum of the 12 pa
 crashed on the producer's heap tie, `exp1/canonical_topic_offsets.txt`).
 
 ![Experiment 1 in Hive](../../results/faz6-full-2026-12-05/exp1/hive_exp1_reconcile.png)
+*Figure 11. Experiment 1 in Hive: f6-live14b-v1 against f6-bounded14-p2*
 
 ### 6.2 Experiment 2 — Late-data sensitivity
 
@@ -592,14 +612,15 @@ order exactly, and UC1 decides "too late" on its partition's own clock, which de
 live read of the same topic gives the same decisions (the spike's jittered pair `spike-live-j5` / `spike-bounded-j5`
 was identical, 4 135 too-late chunks in both), and every cell of the table can be reproduced by rerunning one command.
 
-| run_id | jitter | L | chunks accepted | too-late chunks | TRIGGER_ON | candidates | MATCHED | DISCARDED |
-|---|---|---|---|---|---|---|---|---|
-| exp2-j0-L1000 | 0 | 1 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 764 |
-| exp2-j0-L5000 | 0 | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 764 |
-| exp2-j5-L1000 | 5 s | 1 s | 2 191 177 | **1 006 601 (31.5 %)** | **1 578** | **23** | 1 | 22 |
-| exp2-j5-L5000 | 5 s | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 764 |
+| run_id | jitter | L | chunks accepted | too-late chunks | TRIGGER_ON | candidates | MATCHED | REVISED | DISCARDED |
+|---|---|---|---|---|---|---|---|---|---|
+| exp2-j0-L1000 | 0 | 1 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 443 | 764 |
+| exp2-j0-L5000 | 0 | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 443 | 764 |
+| exp2-j5-L1000 | 5 s | 1 s | 2 191 177 | **1 006 601 (31.5 %)** | **1 578** | **23** | 1 | 0 | 22 |
+| exp2-j5-L5000 | 5 s | 5 s | 3 197 778 | 0 | 42 431 | 4 611 | 1 724 | 443 | 764 |
 
-Duplicates were 0 in every run. Mean reorder delay per chunk: 0 ms (jitter 0), 1 381 ms (j5-L1), 1 999 ms (j5-L5).
+MATCHED and REVISED are final states: a REVISED candidate was matched and then changed by a later catalog version, so the
+scorer's matched rate below counts candidates from both columns. Duplicates were 0 in every run. Mean reorder delay per chunk: 0 ms (jitter 0), 1 381 ms (j5-L1), 1 999 ms (j5-L5).
 
 Course scorer on the same day (2019-07-06, `--uc 1,2`; `results/denetim4-2026-12-06/exp2_scorer/`):
 
@@ -633,6 +654,7 @@ candidates have more than one such row — the pick then depends on file order, 
   detections silently, too large an L only costs latency, linearly.
 
 ![Experiment 2 in Hive](../../results/faz6-full-2026-12-05/exp2/hive_exp2.png)
+*Figure 12. Experiment 2 in Hive: jitter and L (exp2-j0-L1000 to exp2-j5-L5000)*
 
 ### 6.3 Experiment 3 — Reprocessing with v2
 
@@ -707,6 +729,7 @@ selection criterion was the 2018 validation skill (0.293 for v2 against 0.287 fo
 `train-forecast_m3_7d-v2`, `exp3_v2/uc3_train_v2.json`), but the 2019 numbers are not a fully blind test.
 
 ![Experiment 3 in Hive](../../results/faz6-full-2026-12-05/exp3_v2/hive_exp3.png)
+*Figure 13. Experiment 3 in Hive: v1 beside v2 (f6-live14b-v1, f6-live14b-v2)*
 
 ### 6.4 Experiment 4 — Fault tolerance
 
@@ -777,6 +800,7 @@ runs are loss-free. An automated counterpart of the kill: `Uc1RestoreTest` … `
 the uninterrupted run, with restores after every step as well as sparse ones.
 
 ![Experiment 4 in Hive](../../results/faz6-full-2026-12-05/exp4/f6-exp4d/hive_exp4.png)
+*Figure 14. Experiment 4 in Hive: killed run against its reference (f6-exp4d, f6-exp4d-ref)*
 
 ### 6.5 Experiment 5 — Performance
 
@@ -831,6 +855,7 @@ rolls a file per checkpoint — and the rest is the row format, which decodes ev
 `exp5/query_times.txt` but not used.)
 
 ![Experiment 5: bytes and isolated query timings](img/hive_exp5.png)
+*Figure 15. Experiment 5: bytes and isolated query timings, Avro against Parquet (f6-live14b-v1, f6-bounded14-p2)*
 
 ## 7. Provenance (experiment 6)
 
@@ -867,6 +892,7 @@ then. They used the UC4 features `uc4-f1`, the only version there is; where a mo
 SHA-256 in the row) names it.
 
 ![experiment_runs, key columns of all 34 rows](img/experiment_runs.png)
+*Figure 16. experiment_runs: key columns of all 34 rows*
 
 ## 8. Hardest data problems
 

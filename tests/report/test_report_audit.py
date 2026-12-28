@@ -469,6 +469,12 @@ add("C51_exp1_matches", "Deney 1: ufka kadar eşleşme sayısı (live = bounded 
     r"\| … of which matches \| " + NUM + r" \| " + NUM + r" \|",
     ck(1, "bounded matches", lambda: hive_first_col(E1H, "final_candidates_to_live_horizon")[3]),
     ck(2, "live matches", lambda: hive_first_col(E1H, "final_candidates_to_live_horizon")[4]))
+add("C51b_exp1_partnerless", "Deney 1: MATCHED + REVISED = 14 883; eşsiz REVISED 37",
+    NUM + r" MATCHED\s+and " + NUM + r" REVISED candidates, " + NUM + r" in all \([^)]*\); the other " + NUM + r" are",
+    ck(1, "MATCHED", lambda: _state("f6-live14b-v1", "MATCHED")), ck(2, "REVISED", lambda: _state("f6-live14b-v1", "REVISED")),
+    ck(3, "toplam", lambda: _state("f6-live14b-v1", "MATCHED") + _state("f6-live14b-v1", "REVISED")),
+    ck(4, "eşsiz", lambda: _state("f6-live14b-v1", "MATCHED") + _state("f6-live14b-v1", "REVISED")
+       - float(hive_first_col(E1H, "final_candidates_to_live_horizon")[4])))
 add("C52_exp1_labels", "Deney 1: UC3 / UC4 etiket sayıları ve ufuk sonrası 872",
     r"\| UC3 labels / UC4 labels [^|]*\| " + NUM + r" / " + NUM + r" \| " + NUM + r" / " + NUM + r" \| " + NUM + r" / " + NUM + r" \| 0 \| 0 \| 0 / " + NUM + r" \|",
     ck(1, "UC3 live", lambda: hive_first_col(E1H, "labels_forecast_m3_7d")[0]), ck(2, "UC4 live", lambda: hive_first_col(E1H, "labels_eew_magnitude")[0]),
@@ -476,28 +482,49 @@ add("C52_exp1_labels", "Deney 1: UC3 / UC4 etiket sayıları ve ufuk sonrası 87
     ck(5, "UC3 same", lambda: hive_first_col(E1H, "labels_forecast_m3_7d")[2]), ck(6, "UC4 same", lambda: hive_first_col(E1H, "labels_eew_magnitude")[2]),
     ck(7, "UC4 only bounded", lambda: hive_first_col(E1H, "labels_eew_magnitude")[5]))
 
+
+def _cal(year, b, field):
+    return lambda: float(J(UC3S)["uc3"]["v1/%s" % year]["calibration"][b][field])
+
+
+add("C52b_uc3_calibration", "§5.3: kalibrasyon paragrafı 2019 (uc3-score-v1c)",
+    r"mean forecast " + NUM + r", observed " + NUM + r"\)\. Between 0\.1 and 0\.4 it is under-confident: mean forecasts of\s+"
+    + NUM + r", " + NUM + r" and " + NUM + r" verify at " + NUM + r", " + NUM + r" and " + NUM,
+    ck(1, "bin0 f", _cal(2019, 0, "mean_forecast")), ck(2, "bin0 o", _cal(2019, 0, "observed")),
+    *[ck(2 + i, "bin%d f" % i, _cal(2019, i, "mean_forecast")) for i in (1, 2, 3)],
+    *[ck(5 + i, "bin%d o" % i, _cal(2019, i, "observed")) for i in (1, 2, 3)])
+add("C52c_uc3_calibration_top", "§5.3: en üst kalibrasyon dilimi 2019",
+    NUM + r" slots with a mean forecast of " + NUM + r" verify at " + NUM + r"\. In 2018",
+    ck(1, "n", _cal(2019, 9, "n")), ck(2, "f", _cal(2019, 9, "mean_forecast")), ck(3, "o", _cal(2019, 9, "observed")))
+add("C52d_uc3_calibration_2018", "§5.3: 2018 kalibrasyonu 0.1–0.4",
+    r"opposite sign \(" + NUM + r", " + NUM + r" and " + NUM + r" verify at " + NUM + r", " + NUM + r" and\s+" + NUM + r"\)",
+    *[ck(i, "bin%d f" % i, _cal(2018, i, "mean_forecast")) for i in (1, 2, 3)],
+    *[ck(3 + i, "bin%d o" % i, _cal(2018, i, "observed")) for i in (1, 2, 3)])
+
 # --- Deney 2 ---
 for _run, _lab, _pat in (
         ("exp2-j0-L1000", "0 \\| 1 s", None), ("exp2-j0-L5000", "0 \\| 5 s", None), ("exp2-j5-L1000", "5 s \\| 1 s", "j5"),
         ("exp2-j5-L5000", "5 s \\| 5 s", None)):
     if _pat is None:
-        pat = r"\| " + _run + r" \| " + _lab + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \|"
-        add("C53_exp2_" + _run, "Deney 2 tablosu: %s (chunks, too-late, TRIGGER_ON, aday, MATCHED, DISCARDED)" % _run, pat,
+        pat = r"\| " + _run + r" \| " + _lab + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \|"
+        add("C53_exp2_" + _run, "Deney 2 tablosu: %s (chunks, too-late, TRIGGER_ON, aday, MATCHED, REVISED, DISCARDED)" % _run, pat,
             ck(1, "chunks accepted", cell(E2H, _run, "chunks")), ck(2, "too-late", cell(E2H, _run, "too_late")),
             ck(3, "TRIGGER_ON", cell(E2H, _run, "trigger_on")))
         # aday/matched/discarded ikinci Hive tablosunda; run_id ile
         CLAIMS[-1].checks += [ck(4, "candidates", lambda r=_run: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0]["candidates"])),
                               ck(5, "MATCHED", lambda r=_run: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0]["matched"])),
-                              ck(6, "DISCARDED", lambda r=_run: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0]["discarded"]))]
+                              ck(6, "REVISED", lambda r=_run: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0]["revised"])),
+                              ck(7, "DISCARDED", lambda r=_run: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == r and "candidates" in x][0]["discarded"]))]
     else:
         pat = (r"\| exp2-j5-L1000 \| 5 s \| 1 s \| " + NUM + r" \| \*\*" + NUM + r" \(" + NUM + r" %\)\*\* \| \*\*" + NUM + r"\*\* \| \*\*" + NUM
-               + r"\*\* \| " + NUM + r" \| " + NUM + r" \|")
+               + r"\*\* \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \|")
         add("C53_exp2_" + _run, "Deney 2 tablosu: %s (31.5 %% too-late)" % _run, pat,
             ck(1, "chunks accepted", cell(E2H, _run, "chunks")), ck(2, "too-late", cell(E2H, _run, "too_late")),
             ck(3, "too-late %", _toolate_pct), ck(4, "TRIGGER_ON", cell(E2H, _run, "trigger_on")),
             ck(5, "candidates", lambda: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0]["candidates"])),
             ck(6, "MATCHED", lambda: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0]["matched"])),
-            ck(7, "DISCARDED", lambda: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0]["discarded"])))
+            ck(7, "REVISED", lambda: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0]["revised"])),
+            ck(8, "DISCARDED", lambda: float([x for t in hive_tables(E2H) for x in t if x.get("run_id") == "exp2-j5-L1000" and "candidates" in x][0]["discarded"])))
 for _run in ("exp2-j0-L1000", "exp2-j0-L5000", "exp2-j5-L5000"):
     add("C54_exp2_scorer_" + _run, "Deney 2 scorer tablosu: %s (P, R, matched rate, false/gün, katalog recall, grup uyumu)" % _run,
         r"\| " + _run + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \| " + NUM + r" \|",
