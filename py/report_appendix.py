@@ -28,6 +28,8 @@ FILES = [
     ("§6.2, jitter 0, L = 5 s", "results/denetim4-2026-12-06/exp2_scorer/scorer_exp2-j0-L5000.json"),
     ("§6.2, jitter 5 s, L = 1 s", "results/denetim4-2026-12-06/exp2_scorer/scorer_exp2-j5-L1000.json"),
     ("§6.2, jitter 5 s, L = 5 s", "results/denetim4-2026-12-06/exp2_scorer/scorer_exp2-j5-L5000.json"),
+    ("§6.3, UC1 of v2 on the 14 days", "results/exp3-v2-14days-2026-12-28/scorer_f7-bounded14-v2_uc1.json"),
+    ("§6.3, UC2–UC4 of v2 on the 14 days", "results/exp3-v2-14days-2026-12-28/scorer_f7-bounded14-v2_uc234.json"),
     ("§6.3, v1 on one day", "results/exp3-catchup-exp3cu-v2/scorer_exp3cu-v1.json"),
     ("§6.3, v2 on one day", "results/exp3-catchup-exp3cu-v2/scorer_exp3cu-v2.json"),
     ("§6.4, killed live run", "results/exp4-f6-exp4e/scorer_f6-exp4e.json"),

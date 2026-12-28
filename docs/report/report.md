@@ -25,7 +25,7 @@ start and end time. Evidence for each section lives under `results/<phase>-<date
 | UC4 hits / misses / false alarms, full tier 14 days | f6-live14b-v1 (= f6-bounded14-p2) | 29 / 78 / 155 |
 | Exp. 1 reconciliation, 14 days full tier | f6-live14b-v1 ↔ f6-bounded14-p2 | 0 unexplained differences; all differences are the live run's unfinished tail |
 | Exp. 2 late data | exp2-j5-L1000 | L < jitter: 31.5 % too-late chunks, TRIGGER_ON −96 %; L ≥ jitter: identical to jitter 0 |
-| Exp. 3 v2 reprocessing | f6-live14b-v2 (exp3cu-v2) | rule on 3.5: TRIGGER_ON +13.8 %; forecast v2 skill 0.331 → 0.411 (Hive; course scorer 0.4105); old files readable via Avro resolution; a late v2 caught up one full-tier day in 49 s |
+| Exp. 3 v2 reprocessing | f6-live14b-v2 (exp3cu-v2) | rule on 3.5: TRIGGER_ON +13.8 %; forecast v2 skill 0.331 → 0.411 (Hive; course scorer 0.4105); course scorer on the 14 days (f7-bounded14-v2): UC1 recall 0.474 → 0.496, precision 0.244 → 0.225; old files readable via Avro resolution; a late v2 caught up one full-tier day in 49 s |
 | Exp. 4 fault tolerance | f6-exp4d (f6-exp4e, split UC2) | HDFS exactly-once (0 lost, 0 duplicated, UC1–UC4); Kafka at-least-once; kill → first output 27.7 s (29.7 s); course scorer: killed run = reference up to the horizon |
 | UC4 with the catalog in step (spec §3.2) | f6-instep-m71-L1000, f6-instep-m71-L1000-old | split UC2: same decisions and latencies as with the catalog ahead; single UC2 operator: alerts delayed up to 44 s |
 | Exp. 5 throughput p = 1 / 2 / 4 | f6-bounded14-p1/-p2/-p4 | 186 k / 273 k / 315 k messages/s, identical output; station health in Parquet 7.2× smaller (triggers 1.46×), query 4.9× faster (1.9× at equal file count) |
@@ -67,6 +67,7 @@ partition's own clock (last heartbeat − L − 1) and turned idleness off (ever
 After that every live/bounded comparison in the project has been identical up to the explained tail.
 
 ![Spike: live Avro and bounded Parquet read by Hive](img/hive_spike.png)
+*Figure 1. Technology spike: live Avro and bounded Parquet read by Hive (spike-live-j0, spike-bounded-j0)*
 
 ## 3. Deployment
 
@@ -240,8 +241,10 @@ The screenshots are from the rehearsal `demo-prova2`, recorded before the script
 English; the stream lines are the records themselves.
 
 ![demo stream](img/demo_stream.png)
+*Figure 2. Live demo: triggers, candidate states and UC4 alerts as they arrive on Kafka (rehearsal demo-prova2)*
 
 ![demo: the same run queried in Hive after the stop](img/demo_hive.png)
+*Figure 3. Live demo: the same run queried in Hive after the stop (demo-prova2)*
 
 ## 5. Use cases and their acceptance checks (spec §4)
 
@@ -316,6 +319,7 @@ f6-instep-m71-L1000: the run's `experiment_runs` row, trigger kinds, station hea
 `results/faz2-dev-2026-12-04/hive_queries.txt`.
 
 ![UC1 in Hive, full tier](img/hive_uc1_full.png)
+*Figure 4. UC1 in Hive, full tier, M7.1 hour (f6-instep-m71-L1000)*
 
 ### 5.2 UC2 — Candidates and catalog matching
 
@@ -365,6 +369,7 @@ unfinished tail (§6.1).
 The full-tier 14-day comparison of every candidate state row is in §6.1.
 
 ![UC2 acceptance in Hive](img/hive_uc2.png)
+*Figure 5. UC2 acceptance in Hive: REVISED, late UNMATCHED → MATCHED and the busiest hour (f6-live14b-v1, f6-bounded14-p2)*
 
 ### 5.3 UC3 — Regional profiles and forecasting
 
@@ -407,6 +412,13 @@ The same Brier comes out of three independent computations to 12 decimals: the P
 scorer (final catalog) and Flink's own delayed-label join (`evaluation_avro`, labels at t + 14 d). Live = bounded
 (`uc3-bounded-3/reconcile.json`): region profiles, predictions, labels and evaluation identical.
 
+**Calibration (2019, v1, all 204 400 cell-slots, uc3-score-v1c).** 97 % of the slots have a forecast below 0.1, and there the
+model is well calibrated (mean forecast 0.011, observed 0.013). Between 0.1 and 0.4 it is under-confident: mean forecasts of
+0.14, 0.24 and 0.34 verify at 0.18, 0.39 and 0.59. From 0.4 to 0.9 the bins follow the diagonal more closely but hold only 31–79
+slots each, so they say little. The top bin is over-confident: 383 slots with a mean forecast of 0.99 verify at 0.90. In 2018, a
+year without a large sequence, the error between 0.1 and 0.4 has the opposite sign (0.14, 0.23 and 0.34 verify at 0.09, 0.06 and
+0.06), so one fixed recalibration curve would not correct both years (`results/fixes-2026-12-05/uc3-score-v1c/scorer.json`).
+
 **What the model saw in the Ridgecrest cell.** Before the M6.4 (slot 2019-07-04 12:00) the cell had one event in 7 days,
 three in 30 and no M ≥ 3 since the live state began on 2019-06-04 (hours_since_m3 at its cap of 8 760 h, which with
 30 days of warm-up means "none in the last 30 days", not "none in a year"): forecast 0.011, below the base rate 0.050 — no
@@ -420,10 +432,13 @@ towards 0 because the raw `rate_ratio_7d` (≈ 2 700, far outside training) has 
 features, experiment 3) removes this.
 
 ![UC3 n_30d check in Hive](img/hive_uc3_n30d.png)
+*Figure 6. UC3: n_30d of three cells against an independent Hive query (f6-live14b-v1)*
 
 ![UC3 calibration 2019 (uc3-score-v1c)](../../results/fixes-2026-12-05/uc3_calibration_2019.png)
+*Figure 7. UC3 calibration in 10 bins, 2019, model v1 (uc3-score-v1c)*
 
 ![Ridgecrest cell 4–17 July 2019 (uc3-live-3)](../../results/fixes-2026-12-05/uc3_ridgecrest_cell.png)
+*Figure 8. UC3 forecasts of the Ridgecrest cell, 4–17 July 2019, with the M6.4 and M7.1 marked (uc3-live-3)*
 
 ### 5.4 UC4 — Experimental early magnitude and alert latency
 
@@ -558,6 +573,7 @@ candidate starts within 30 s of the origin, for 5 only one that had opened befor
 event and for 4 it stopped at three stations. All three events of M ≥ 5.5 were alerted.
 
 ![UC4 acceptance in Hive, full tier, M7.1 hour](img/hive_uc4_full.png)
+*Figure 9. UC4 acceptance in Hive, full tier, M7.1 hour (f6-instep-m71-L1000)*
 
 ### 5.5 The shared ML platform (spec §4.5)
 
@@ -581,6 +597,7 @@ files `scripts/publish_ml.sh` publishes to `/seismic/bounded/model_registry/`; t
 row is in the full `experiment_runs` dump, `results/faz6-full-2026-12-05/experiment_runs_all.txt`).
 
 ![model registry](img/ml_registry.png)
+*Figure 10. Model registry: three model versions with training run, commit and SHA-256*
 
 ## 6. Experiments (spec §5)
 
@@ -618,7 +635,9 @@ reached decisions that the bounded run takes at the end of its input (watermark 
 minutes of the 40 stations (80 rows), the 24-hour UNMATCHED decision for the candidates of the last day (2 034 rows), 53
 MATCHED/REVISED rows from catalog versions published after the horizon, and the 872 UC4 labels that follow from them.
 Nothing differs in value, nothing exists only live, and nothing is missing before the horizon: **0 unexplained
-differences.** One detail: 229 (station, minute) keys carry two health rows in *both* runs — when a long outage ends,
+differences.** The 14 846 matches count candidates that hold a catalog event in their final state. The same live run ends with 13 461 MATCHED
+and 1 422 REVISED candidates, 14 883 in all (`exp3_v2/hive_exp3_states.txt`); the other 37 are REVISED rows without an event, candidates
+that lost their partner to another candidate or to a revision and found no new one. One detail: 229 (station, minute) keys carry two health rows in *both* runs — when a long outage ends,
 the part of the gap learned after the minute's row was written arrives as an additional row for that minute (rows are
 additive; `HealthGapTest`, the scorer sums them), so health is compared as a multiset of rows.
 
@@ -632,6 +651,7 @@ exactly the 59 301 449 messages of the successful producer run (sum of the 12 pa
 crashed on the producer's heap tie, `exp1/canonical_topic_offsets.txt`).
 
 ![Experiment 1 in Hive](../../results/faz6-full-2026-12-05/exp1/hive_exp1_reconcile.png)
+*Figure 11. Experiment 1 in Hive: f6-live14b-v1 against f6-bounded14-p2*
 
 ### 6.2 Experiment 2 — Late-data sensitivity
 
@@ -699,6 +719,7 @@ candidates have more than one such row — the pick then depends on file order, 
   detections silently, too large an L only costs latency, linearly.
 
 ![Experiment 2 in Hive](../../results/faz6-full-2026-12-05/exp2/hive_exp2.png)
+*Figure 12. Experiment 2 in Hive: jitter and L (exp2-j0-L1000 to exp2-j5-L5000)*
 
 ### 6.3 Experiment 3 — Reprocessing with v2
 
@@ -706,9 +727,9 @@ Two live jobs read the canonical topics from the earliest offset **at the same t
 (`seismic-<run_id>`), writing to the same Hive tables under their `rule_version` / `model_version` partitions
 (`scripts/exp3_v2.sh start|compare`; `exp3_v2/hive_exp3.txt`, `exp3_v2/hive_exp3.png`). v2 started 18 s after v1, both from offset 0 while the producer
 was still writing, so v2 runs beside v1 rather than catching up on history v1 had already processed; re-processing the
-retained log after the fact is what the bounded runs of experiment 1 do. The course scorer covers v1 (§5); v2 is compared
-in Hive (the 14-day export subset for scoring it was stopped when the machine ran short of memory; a one-day repetition
-scored by the course scorer follows below):
+retained log after the fact is what the bounded runs of experiment 1 do. The pair is compared in Hive; the course
+scorer covers v1 (§5) and, on the same 14 days, a bounded v2 run (`f7-bounded14-v2`, below), because the export of the live v2 run
+for the scorer did not fit the laptop's memory:
 
 | run_id | rules | forecast_m3_7d | eew_magnitude |
 |---|---|---|---|
@@ -739,6 +760,21 @@ schema → null; v2 file read with the v1 schema → field ignored).
 MATCHED 13 461 → 14 249 (+788), UNMATCHED 23 061 → 28 244 (+5 183), DISCARDED 10 592 → 11 604, REVISED 1 422 → 1 427, and in the undecided
 tail of the live runs PENDING_VALIDATION 2 039 → 2 531. The lower threshold buys
 a few more matches at the price of many more unmatched candidates.
+
+**Course scorer, v1 and v2 on the 14 days.** `f7-bounded14-v2` read the same 59 301 449 messages, written again on a fresh cluster (4-core
+cloud VM), from the earliest offset after the log was complete, in 398 s (`results/exp3-v2-14days-2026-12-28/`). It has the
+TRIGGER_ON, candidate, DISCARDED and UC4 prediction counts of `f6-live14b-v2`:
+
+| 14 days, 40 stations | f6-bounded14-p2 (rules v1, forecast v1) | f7-bounded14-v2 (rules v2, forecast v2) |
+|---|---|---|
+| UC1 TRIGGER_ON / precision / recall | 420 616 / 0.244 / 0.474 | 478 679 / 0.225 / 0.496 |
+| UC2 candidates / DISCARDED share / matched rate | 50 575 / 0.209 / 0.372 | 58 055 / 0.200 / 0.337 |
+| UC2 false candidates per day / catalog recall | 1 793 / 0.815 | 2 199 / 0.831 |
+| UC4 predictions / MAE / hits / misses / false alarms | 50 561 / 0.941 / 29 / 78 / 155 | 58 040 / 0.963 / 32 / 75 / 190 |
+| UC3 forecast 2019 (n = 101 360) Brier / skill | 0.01943 / 0.331 | 0.01712 / **0.4105** |
+
+The lower threshold gains recall and loses precision at every stage: three more of the 107 large events are alerted, for 35 more false
+alarms. We therefore keep rules v1 as the default; forecast v2 is better than v1 and does not depend on the detector rule.
 
 **Model v2, same slots** (2019-07-04 → 12-31, warm-up excluded, mature labels, n = 101 360):
 Brier 0.01943 → 0.01712, **skill 0.331 → 0.411** (base-rate Brier 0.02904 in both). On the aftershock days 07-06 … 07-10
@@ -774,6 +810,7 @@ selection criterion was the 2018 validation skill (0.293 for v2 against 0.287 fo
 `train-forecast_m3_7d-v2`, `exp3_v2/uc3_train_v2.json`), but the 2019 numbers are not a fully blind test.
 
 ![Experiment 3 in Hive](../../results/faz6-full-2026-12-05/exp3_v2/hive_exp3.png)
+*Figure 13. Experiment 3 in Hive: v1 beside v2 (f6-live14b-v1, f6-live14b-v2)*
 
 ### 6.4 Experiment 4 — Fault tolerance
 
@@ -844,6 +881,7 @@ runs are loss-free. An automated counterpart of the kill: `Uc1RestoreTest` … `
 the uninterrupted run, with restores after every step as well as sparse ones.
 
 ![Experiment 4 in Hive](../../results/faz6-full-2026-12-05/exp4/f6-exp4d/hive_exp4.png)
+*Figure 14. Experiment 4 in Hive: killed run against its reference (f6-exp4d, f6-exp4d-ref)*
 
 ### 6.5 Experiment 5 — Performance
 
@@ -898,6 +936,7 @@ rolls a file per checkpoint — and the rest is the row format, which decodes ev
 `exp5/query_times.txt` but not used.)
 
 ![Experiment 5: bytes and isolated query timings](img/hive_exp5.png)
+*Figure 15. Experiment 5: bytes and isolated query timings, Avro against Parquet (f6-live14b-v1, f6-bounded14-p2)*
 
 ## 7. Provenance (experiment 6)
 
@@ -925,7 +964,8 @@ before phase 6), and the 5 December fix runs `uc3-features-2`, `uc4-train-featur
 `a1-lat-s0-live`, `a1-lat-s10000-live` (dumped from the local HDFS export; commits `553e76b-dirty` and `18276c6-dirty`
 like the other rows of that night; the two latency runs started before `scripts/stop-live.sh` wrote a live `end_time`, so
 theirs is empty although they produced the numbers in §8). The three runs of the final check (`v-14`, `v-uc4eval`, `v-uc3feat`) have
-their rows in `results/final-check-2026-12-26/experiment_runs.txt`. Rows not in the archive: `uc3-features-1` (original UC3 v1
+their rows in `results/final-check-2026-12-26/experiment_runs.txt`; that of `f7-bounded14-v2` (28 December) is in
+`results/exp3-v2-14days-2026-12-28/experiment_runs.txt`. Rows not in the archive: `uc3-features-1` (original UC3 v1
 feature run; its HDFS copy was lost with a container restart before any export; the model file it trained,
 `models/forecast_m3_7d/v1.json`, names it) and the two Dev-tier UC2 runs of §5.2, `dev-uc2-live-2` and `dev-uc2-bounded-2`,
 of which only the scorer and Hive outputs were kept (`results/faz3-dev-2026-12-04/`); of `dev-uc1-bounded-2` the main columns
@@ -935,6 +975,7 @@ then. They used the UC4 features `uc4-f1`, the only version there is; where a mo
 SHA-256 in the row) names it.
 
 ![experiment_runs, key columns of all 34 rows](img/experiment_runs.png)
+*Figure 16. experiment_runs: key columns of all 34 rows*
 
 ## 8. Hardest data problems
 
@@ -1000,8 +1041,8 @@ The full list with explanations is `docs/report_notes.md` (kept in the archive).
   matching waits for the catalog, and the in-step runs reproduce every decision and latency of the pre-written-catalog
   runs (§5.4). Catalog-driven outputs (matching, UC3) still follow the catalog's one-heartbeat-per-minute pace.
 - **Experiment 3 at two scales.** The 14-day v1 ↔ v2 comparison is a parallel run (v2 started 18 s after v1 while the
-  producer was still writing); the catch-up of a late v2 was measured on one full-tier day (49 s for the whole day), not
-  on the 14 days. The course scorer scored v2 on that day and the v2 forecasts over 2019, not v2's 14-day UC1/UC2/UC4.
+  producer was still writing); the catch-up of a late live v2 was measured on one full-tier day (49 s for the whole day). On the
+  14 days a v2 that starts after the log is complete was run bounded, not live, and that run is the one the course scorer scored.
 - **State size.** STA/LTA and the filters keep a few doubles per station, but the UC1 reorder buffer and the UC4 P
   windows hold raw samples (bounded by L + 1 s and 3 s per station), and UC2, UC3 and UC4 are single-key operators whose
   state grows with open candidates and the catalog map (370 k distinct events in the 2000–2020 feature run of UC3).
@@ -1191,6 +1232,28 @@ scorer output of the other runs is next to them under `results/`.
 "matched_rate": 0.5614764751754614, "false_candidates_per_day": 1687.0, "catalog_recall_m2_5_within_100km":
 0.7282958199356914, "group_matches_agreeing_with_official": 0.9986111111111111, "time_to_match_s": {"median": 361.894,
 "p95": 583.8094}}}
+```
+
+**§6.3, UC1 of v2 on the 14 days** (`results/exp3-v2-14days-2026-12-28/scorer_f7-bounded14-v2_uc1.json`)
+
+```json
+{"run_id": "f7-bounded14-v2", "window": ["2019-07-04T00:00:00Z", "2019-07-18T00:00:00Z"], "scorer_version": "1.0.0",
+"uc1": {"triggers": 478679, "picks": 216563, "matched": 107496, "precision": 0.2245680299323764, "recall":
+0.4963728799471747, "trigger_minus_pick_ms": {"median": 110.0, "p95": 1440.0}}, "station_health": {"rows": 799731,
+"duplicates": 14, "chunks_too_late": 0, "gap_seconds": 587738.81}}
+```
+
+**§6.3, UC2–UC4 of v2 on the 14 days** (`results/exp3-v2-14days-2026-12-28/scorer_f7-bounded14-v2_uc234.json`)
+
+```json
+{"run_id": "f7-bounded14-v2", "window": ["2019-07-04T00:00:00Z", "2019-07-18T00:00:00Z"], "scorer_version": "1.0.0",
+"uc2": {"candidates": 58055, "discarded_share": 0.1998794246834898, "matched_rate": 0.33734472885406125,
+"false_candidates_per_day": 2198.6428571428573, "catalog_recall_m2_5_within_100km": 0.8305309734513274,
+"group_matches_agreeing_with_official": 0.998851308232291, "time_to_match_s": {"median": 360.575, "p95":
+585.0998999999999}}, "uc3": {"v2/2019": {"n": 101360, "pending_label": 0, "brier": 0.017117438613974283,
+"brier_base_rate": 0.02903658047888935, "brier_skill": 0.41048710517344555}}, "uc4": {"v1": {"predictions": 58040,
+"mae_magnitude": 0.9632522088450373, "hits": 32, "misses": 75, "false_alarms": 190, "scoring_latency_ms": {"median":
+242.0, "p95": 52264.59999999995}, "end_to_end_latency_ms": {"median": 246.0, "p95": 52269.64999999994}}}}
 ```
 
 **§6.3, v1 on one day** (`results/exp3-catchup-exp3cu-v2/scorer_exp3cu-v1.json`)

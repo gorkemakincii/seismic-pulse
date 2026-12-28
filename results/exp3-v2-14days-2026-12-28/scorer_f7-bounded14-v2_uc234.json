@@ -1,0 +1,108 @@
+{
+ "run_id": "f7-bounded14-v2",
+ "window": [
+  "2019-07-04T00:00:00Z",
+  "2019-07-18T00:00:00Z"
+ ],
+ "scorer_version": "1.0.0",
+ "uc2": {
+  "candidates": 58055,
+  "discarded_share": 0.1998794246834898,
+  "matched_rate": 0.33734472885406125,
+  "false_candidates_per_day": 2198.6428571428573,
+  "catalog_recall_m2_5_within_100km": 0.8305309734513274,
+  "group_matches_agreeing_with_official": 0.998851308232291,
+  "time_to_match_s": {
+   "median": 360.575,
+   "p95": 585.0998999999999
+  }
+ },
+ "uc3": {
+  "v2/2019": {
+   "n": 101360,
+   "pending_label": 0,
+   "brier": 0.017117438613974283,
+   "brier_base_rate": 0.02903658047888935,
+   "brier_skill": 0.41048710517344555,
+   "calibration": [
+    {
+     "bin": "0.0-0.1",
+     "n": 97547,
+     "mean_forecast": 0.010297494590862296,
+     "observed": 0.010938316913897916
+    },
+    {
+     "bin": "0.1-0.2",
+     "n": 1557,
+     "mean_forecast": 0.14156290204140268,
+     "observed": 0.14836223506743737
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 745,
+     "mean_forecast": 0.24308684158845303,
+     "observed": 0.38523489932885907
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 419,
+     "mean_forecast": 0.3494769362433267,
+     "observed": 0.568019093078759
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 355,
+     "mean_forecast": 0.4424033426773688,
+     "observed": 0.6507042253521127
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 195,
+     "mean_forecast": 0.5432870893149873,
+     "observed": 0.676923076923077
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 172,
+     "mean_forecast": 0.6564974719473886,
+     "observed": 0.9127906976744186
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 210,
+     "mean_forecast": 0.7474157344339256,
+     "observed": 0.8285714285714286
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 96,
+     "mean_forecast": 0.8601337498499957,
+     "observed": 0.875
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 64,
+     "mean_forecast": 0.9249275644571446,
+     "observed": 1.0
+    }
+   ]
+  }
+ },
+ "uc4": {
+  "v1": {
+   "predictions": 58040,
+   "mae_magnitude": 0.9632522088450373,
+   "hits": 32,
+   "misses": 75,
+   "false_alarms": 190,
+   "scoring_latency_ms": {
+    "median": 242.0,
+    "p95": 52264.59999999995
+   },
+   "end_to_end_latency_ms": {
+    "median": 246.0,
+    "p95": 52269.64999999994
+   }
+  }
+ }
+}

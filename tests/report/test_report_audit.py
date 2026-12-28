@@ -475,12 +475,37 @@ add("C51_exp1_matches", "Deney 1: ufka kadar eşleşme sayısı (live = bounded 
     r"\| … of which matches \| " + NUM + r" \| " + NUM + r" \|",
     ck(1, "bounded matches", lambda: hive_first_col(E1H, "final_candidates_to_live_horizon")[3]),
     ck(2, "live matches", lambda: hive_first_col(E1H, "final_candidates_to_live_horizon")[4]))
+add("C51b_exp1_partnerless", "Deney 1: MATCHED + REVISED = 14 883; eşsiz REVISED 37",
+    NUM + r" MATCHED\s+and " + NUM + r" REVISED candidates, " + NUM + r" in all \([^)]*\); the other " + NUM + r" are",
+    ck(1, "MATCHED", lambda: _state("f6-live14b-v1", "MATCHED")), ck(2, "REVISED", lambda: _state("f6-live14b-v1", "REVISED")),
+    ck(3, "toplam", lambda: _state("f6-live14b-v1", "MATCHED") + _state("f6-live14b-v1", "REVISED")),
+    ck(4, "eşsiz", lambda: _state("f6-live14b-v1", "MATCHED") + _state("f6-live14b-v1", "REVISED")
+       - float(hive_first_col(E1H, "final_candidates_to_live_horizon")[4])))
 add("C52_exp1_labels", "Deney 1: UC3 / UC4 etiket sayıları ve ufuk sonrası 872",
     r"\| UC3 labels / UC4 labels [^|]*\| " + NUM + r" / " + NUM + r" \| " + NUM + r" / " + NUM + r" \| " + NUM + r" / " + NUM + r" \| 0 \| 0 \| 0 / " + NUM + r" \|",
     ck(1, "UC3 live", lambda: hive_first_col(E1H, "labels_forecast_m3_7d")[0]), ck(2, "UC4 live", lambda: hive_first_col(E1H, "labels_eew_magnitude")[0]),
     ck(3, "UC3 bounded", lambda: hive_first_col(E1H, "labels_forecast_m3_7d")[1]), ck(4, "UC4 bounded", lambda: hive_first_col(E1H, "labels_eew_magnitude")[1]),
     ck(5, "UC3 same", lambda: hive_first_col(E1H, "labels_forecast_m3_7d")[2]), ck(6, "UC4 same", lambda: hive_first_col(E1H, "labels_eew_magnitude")[2]),
     ck(7, "UC4 only bounded", lambda: hive_first_col(E1H, "labels_eew_magnitude")[5]))
+
+
+def _cal(year, b, field):
+    return lambda: float(J(UC3S)["uc3"]["v1/%s" % year]["calibration"][b][field])
+
+
+add("C52b_uc3_calibration", "§5.3: kalibrasyon paragrafı 2019 (uc3-score-v1c)",
+    r"mean forecast " + NUM + r", observed " + NUM + r"\)\. Between 0\.1 and 0\.4 it is under-confident: mean forecasts of\s+"
+    + NUM + r", " + NUM + r" and " + NUM + r" verify at " + NUM + r", " + NUM + r" and " + NUM,
+    ck(1, "bin0 f", _cal(2019, 0, "mean_forecast")), ck(2, "bin0 o", _cal(2019, 0, "observed")),
+    *[ck(2 + i, "bin%d f" % i, _cal(2019, i, "mean_forecast")) for i in (1, 2, 3)],
+    *[ck(5 + i, "bin%d o" % i, _cal(2019, i, "observed")) for i in (1, 2, 3)])
+add("C52c_uc3_calibration_top", "§5.3: en üst kalibrasyon dilimi 2019",
+    NUM + r" slots with a mean forecast of " + NUM + r" verify at " + NUM + r"\. In 2018",
+    ck(1, "n", _cal(2019, 9, "n")), ck(2, "f", _cal(2019, 9, "mean_forecast")), ck(3, "o", _cal(2019, 9, "observed")))
+add("C52d_uc3_calibration_2018", "§5.3: 2018 kalibrasyonu 0.1–0.4",
+    r"opposite sign \(" + NUM + r", " + NUM + r" and " + NUM + r" verify at " + NUM + r", " + NUM + r" and\s+" + NUM + r"\)",
+    *[ck(i, "bin%d f" % i, _cal(2018, i, "mean_forecast")) for i in (1, 2, 3)],
+    *[ck(3 + i, "bin%d o" % i, _cal(2018, i, "observed")) for i in (1, 2, 3)])
 
 # --- Deney 2 ---
 for _run, _lab, _pat in (
@@ -649,6 +674,22 @@ add("C81_spike_j5", "§2 spike jitter 5: IDENTICAL 100/100, aynı 4 135 geç chu
     ck(1, "identical rows", S("results/spike-dev-2026-12-04/compare_j5.json", "identical_rows")),
     ck(2, "bounded rows", S("results/spike-dev-2026-12-04/compare_j5.json", "bounded_rows")),
     ck(3, "late live", S("results/spike-dev-2026-12-04/compare_j5.json", "too_late_live")))
+
+# --- v2'nin 14 günlük scorer sonucu (results/exp3-v2-14days-2026-12-28) ---
+V2D = "results/exp3-v2-14days-2026-12-28/"
+V2A, V2B = V2D + "scorer_f7-bounded14-v2_uc1.json", V2D + "scorer_f7-bounded14-v2_uc234.json"
+for _i, (_lab, _keys) in enumerate((
+        ("UC1 TRIGGER_ON / precision / recall", [("uc1", "triggers"), ("uc1", "precision"), ("uc1", "recall")]),
+        ("UC2 candidates / DISCARDED share / matched rate", [("uc2", "candidates"), ("uc2", "discarded_share"), ("uc2", "matched_rate")]),
+        ("UC2 false candidates per day / catalog recall", [("uc2", "false_candidates_per_day"), ("uc2", "catalog_recall_m2_5_within_100km")]),
+        ("UC4 predictions / MAE / hits / misses / false alarms", [("uc4", "v1", k) for k in ("predictions", "mae_magnitude", "hits", "misses", "false_alarms")]),
+        ("UC3 forecast 2019 (n = 101 360) Brier / skill", [("uc3", "@", "brier"), ("uc3", "@", "brier_skill")]))):
+    _k, _nk = _keys, len(_keys)
+    _row = r" / ".join([NUMB] * _nk)
+    add("C59_v2_14d_%d" % _i, "§6.3: 14 günlük v1 / v2 scorer tablosu, satır '%s'" % _lab,
+        r"(?s)Course scorer, v1 and v2 on the 14 days.*?\| " + re.escape(_lab) + r" \| " + _row + r" \| " + _row + r" \|",
+        *[ck(j + 1, "v1 " + p[-1], S(A_B, *[x if x != "@" else "v1/2019" for x in p])) for j, p in enumerate(_k)],
+        *[ck(_nk + j + 1, "v2 " + p[-1], S(V2A if p[0] == "uc1" else V2B, *[x if x != "@" else "v2/2019" for x in p])) for j, p in enumerate(_k)])
 
 # --- 27 Aralık review'unun sayıları (results/review-2026-12-27) ---
 RV = "results/review-2026-12-27/"

@@ -1,0 +1,2 @@
+f7-bounded14-v2: TRIGGER_ON 478679, candidates 58055, DISCARDED 11604, MATCHED 14284, REVISED 1435, UNMATCHED 30732
+f7-bounded14-v2: REVISED without a catalog event 49
