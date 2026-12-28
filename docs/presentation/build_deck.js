@@ -160,7 +160,7 @@ s.addTable([
 s.addText("v1 collapses to ~0 when n_7d passes 5 000 (raw rate_ratio_7d ≈ 2 700); v2 uses log features. v2's design saw 2019 — not a blind test.", {
   objectName: "uc3 note", isTextBox: true, x: 8.4, y: 4.4, w: 4.3, h: 1.7, fontSize: 14, color: C.text1, valign: "top", margin: 0,
 });
-s.addNotes("v1 skills from the course scorer (v2 0.411 from Hive on the same slots, f6-live14b-v2); mature labels only, PENDING_LABEL never counted as 0. n_30d of three cells matches an independent Hive query.");
+s.addNotes("v1 skills from the course scorer (v2 0.411 from Hive on the same slots, f6-live14b-v2; course scorer 0.4105, f7-bounded14-v2); mature labels only, PENDING_LABEL never counted as 0. n_30d of three cells matches an independent Hive query.");
 
 // ---------------------------------------------------------------- 7 UC4 latency + lead time
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
@@ -195,11 +195,11 @@ card(s, "exp1 card", 0.6, 1.6, 5.9, 3.2, "Exp 1 · Reconciliation, 14 days",
   ]), C.accent2);
 card(s, "exp3 card", 6.8, 1.6, 5.9, 3.2, "Exp 3 · v2 rule and model",
   bullets([
-    "Rule: TRIGGER_ON at 3.5 instead of 4.0 → +13.8 % triggers",
-    "Forecast v2 (log features, 7-day purge, new field lift): skill 0.331 → 0.411 (Hive, same slots)",
+    "Rule: TRIGGER_ON at 3.5 instead of 4.0 → +13.8 % triggers; UC1 recall 0.474 → 0.496, precision 0.244 → 0.225",
+    "Forecast v2 (log features, 7-day purge, new field lift): skill 0.331 → 0.411 (Hive and course scorer)",
     "Avro schema evolution: old files readable through the v2 table; roll back by pointing queries at v1",
   ]), C.accent5);
-s.addNotes("Exp 3 ran as a parallel live job from offset 0 with its own consumer group, started 18 s after v1; that 14-day v2 run is compared in Hive. The course scorer scored v2 on the one-day catch-up run exp3cu-v2 (forecast skill 0.4105, same as Hive).");
+s.addNotes("Exp 3 ran as a parallel live job from offset 0 with its own consumer group, started 18 s after v1; that 14-day v2 run is compared in Hive. The course scorer scored v2 on the same 14 days with a bounded run, f7-bounded14-v2 (same trigger and candidate counts): UC2 catalog recall 0.815 → 0.831, matched rate 0.372 → 0.337; UC4 hits 29 → 32, false alarms 155 → 190; forecast skill 0.4105. A late v2 caught up one full-tier day in 49 s (exp3cu-v2).");
 
 // ---------------------------------------------------------------- 9 robustness
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Experiments" });
@@ -223,7 +223,7 @@ s.addText("What we would tell the next group", { placeholder: "title" });
 card(s, "limit 1", 0.6, 1.6, 3.9, 2.4, "Catalog in step: fixed, measured", "One UC2 operator waited for the catalog watermark: in step, alerts were delayed up to 44 s. Split UC2: same decisions and latency.", C.accent1);
 card(s, "limit 2", 4.7, 1.6, 3.9, 2.4, "Modest reference models", "UC1 recall 0.47, UC4 underestimates large events by 2–2.4 units, UC3 v1 collapses outside its range.", C.accent3);
 card(s, "limit 3", 8.8, 1.6, 3.9, 2.4, "Course chunker", "199 + 1-sample chunks at 35 of 40 stations: 59.3 M messages instead of ~24 M; we treat the pieces as contiguous.", C.accent4);
-card(s, "limit 4", 0.6, 4.3, 3.9, 2.4, "v2: parallel, catch-up at 1 day", "14 days ran side by side; a late v2 caught up one full-tier day in 49 s; course scorer: v2 skill 0.41.", C.accent2);
+card(s, "limit 4", 0.6, 4.3, 3.9, 2.4, "v2: parallel, catch-up at 1 day", "14 days ran side by side; a late v2 caught up one full-tier day in 49 s; the scorer's 14-day v2 run is bounded, not live.", C.accent2);
 card(s, "limit 5", 4.7, 4.3, 3.9, 2.4, "Small files", "One file per checkpoint and partition: 12 321 files from the 14-day live run, 786 of station health; no compaction.", C.accent5);
 card(s, "limit 6", 8.8, 4.3, 3.9, 2.4, "One laptop", "Latency only at --speed 1 in two windows; Kafka, HDFS, Hive and Flink share 20 cores.", C.accent6);
 s.addNotes("Report section 10 lists all limits with evidence; docs/report_notes.md has the design rationale.");
